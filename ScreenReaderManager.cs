@@ -134,6 +134,7 @@ namespace Wasteland2AccessibilityMod
         /// </summary>
         private static void Output(string text, bool interrupt)
         {
+            ModLog.Debug((interrupt ? "[Say!] " : "[Say] ") + text);
             try
             {
                 switch (ModConfig.OutputMode)

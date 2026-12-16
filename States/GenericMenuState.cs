@@ -23,7 +23,7 @@ namespace Wasteland2AccessibilityMod.States
             return "Menu. Up and Down move, Enter activates, Escape closes. " +
                    "Left and Right adjust the focused control, with Shift for a ten percent jump " +
                    "and Control for twenty five percent. Tab moves to the next element, " +
-                   "Page Up and Page Down switch Options tabs, Delete removes the selected save. " +
+                   "Page Up and Page Down switch Options tabs, I explains the focused option, Delete removes the selected save. " +
                    "In the save-name field, type a name, Enter saves, Escape cancels and restores the prior name.";
         }
 
@@ -281,11 +281,15 @@ namespace Wasteland2AccessibilityMod.States
             // Check for selection changes and announce (only for menus without a control list;
             // control-list menus announce directly in NavigateControlList to avoid the game's
             // UICamera.selectedObject overrides causing spurious announcements)
-            if (optionsControls == null || optionsControls.Count == 0)
+            if (cachedOptionsMenu == null && (optionsControls == null || optionsControls.Count == 0))
                 CheckAndAnnounceSelection();
 
+            // An options panel fills its list a moment after it first opens: keep looking.
+            if (cachedOptionsMenu != null && !selectionEnsured)
+                EnsureSelection(cachedOptionsMenu);
+
             // Force an initial announcement after activation delay
-            if (!initialAnnouncementDone && Time.realtimeSinceStartup - activationTime >= ANNOUNCEMENT_DELAY)
+            if (selectionEnsured && !initialAnnouncementDone && Time.realtimeSinceStartup - activationTime >= ANNOUNCEMENT_DELAY)
             {
                 initialAnnouncementDone = true;
                 ForceAnnounceCurrentSelection();
@@ -302,6 +306,11 @@ namespace Wasteland2AccessibilityMod.States
                 if (Input.GetKeyDown(KeyCode.PageDown))
                 {
                     SwitchOptionsTab(1);
+                    return true;
+                }
+                if (Input.GetKeyDown(KeyCode.I))
+                {
+                    AnnounceOptionTooltip();
                     return true;
                 }
             }
@@ -511,86 +520,68 @@ namespace Wasteland2AccessibilityMod.States
             return sb.ToString();
         }
 
-        private string GetActiveTabName(OptionsMenu menu)
+        // ========== Options Tabs ==========
+
+        private struct OptionsTab
         {
-            if (menu.gameplayPanel != null && menu.gameplayPanel.activeSelf) return "Gameplay";
-            if (menu.displayPanel != null && menu.displayPanel.activeSelf) return "Display";
-            if (menu.controlsPanel != null && menu.controlsPanel.activeSelf) return "Controls";
-            if (menu.audioPanel != null && menu.audioPanel.activeSelf) return "Audio";
-            return "Unknown";
+            public string Name;
+            public GameObject Panel;
+            public UIButton Button;
         }
 
-        // ========== Options Tab Switching ==========
+        /// <summary>The tabs in the order of OptionsMenu.ChangePanels. The last one is the patch's own.</summary>
+        private static OptionsTab[] GetOptionsTabs(OptionsMenu menu)
+        {
+            return new[]
+            {
+                new OptionsTab { Name = "Gameplay", Panel = menu.gameplayPanel, Button = menu.gameplayButton },
+                new OptionsTab { Name = "Display", Panel = menu.displayPanel, Button = menu.displayButton },
+                new OptionsTab { Name = "Controls", Panel = menu.controlsPanel, Button = menu.controlsButton },
+                new OptionsTab { Name = "Audio", Panel = menu.audioPanel, Button = menu.audioButton },
+                new OptionsTab { Name = "Modding", Panel = menu.moddingPanel, Button = menu.moddingButton }
+            };
+        }
+
+        /// <summary>Index of the open tab; -1 while the menu is still being built.</summary>
+        private static int GetActiveTab(OptionsTab[] tabs)
+        {
+            return Array.FindIndex(tabs, t => t.Panel != null && t.Panel.activeSelf);
+        }
+
+        private string GetActiveTabName(OptionsMenu menu)
+        {
+            OptionsTab[] tabs = GetOptionsTabs(menu);
+            int active = GetActiveTab(tabs);
+            return active >= 0 ? tabs[active].Name : "";
+        }
 
         private void SwitchOptionsTab(int direction)
         {
-            if (cachedOptionsMenu == null) return;
+            OptionsTab[] tabs = GetOptionsTabs(cachedOptionsMenu);
+            int tab = GetActiveTab(tabs);
+            if (tab < 0) return;
 
-            // Find current tab index
-            int currentTab = 0;
-            if (cachedOptionsMenu.gameplayPanel.activeSelf) currentTab = 0;
-            else if (cachedOptionsMenu.displayPanel.activeSelf) currentTab = 1;
-            else if (cachedOptionsMenu.controlsPanel.activeSelf) currentTab = 2;
-            else if (cachedOptionsMenu.audioPanel.activeSelf) currentTab = 3;
+            // The game hides a tab by hiding its button.
+            do tab = (tab + direction + tabs.Length) % tabs.Length;
+            while (!tabs[tab].Button.gameObject.activeSelf);
 
-            // Calculate new tab (with wrapping)
-            int newTab = (currentTab + direction + 4) % 4;
+            typeof(OptionsMenu).GetMethod($"On{tabs[tab].Name}Clicked", BindingFlags.Instance | BindingFlags.NonPublic)
+                .Invoke(cachedOptionsMenu, new object[] { null });
+            ScreenReaderManager.SpeakInterrupt($"Options, {tabs[tab].Name}");
 
-            // Skip controls tab if it's hidden
-            if (newTab == 2 && cachedOptionsMenu.controlsButton != null &&
-                !cachedOptionsMenu.controlsButton.gameObject.activeSelf)
-            {
-                newTab = (newTab + direction + 4) % 4;
-            }
-
-            // Switch to new tab using reflection to call private methods
-            SwitchToTab(newTab);
-
-            // Clear cached controls for the new panel
             optionsControls = null;
             optionsControlIndex = -1;
-
-            // Announce the new tab
-            string tabName = GetActiveTabName(cachedOptionsMenu);
-            ModLog.Debug($"[GenericMenuState] Switched to tab: {tabName}");
-            ScreenReaderManager.SpeakInterrupt($"Options, {tabName}");
-
-            // Select first control in new tab after a short delay
             selectionEnsured = false;
-            EnsureSelection(cachedOptionsMenu);
-
-            // Force re-announce after switching
             initialAnnouncementDone = false;
             activationTime = Time.realtimeSinceStartup;
         }
 
-        private void SwitchToTab(int tabIndex)
+        /// <summary>Speaks the explanation the game shows when the mouse rests on the option.</summary>
+        private void AnnounceOptionTooltip()
         {
-            if (cachedOptionsMenu == null) return;
-
-            // Use reflection to call private On*Clicked methods
-            string methodName;
-            switch (tabIndex)
-            {
-                case 0: methodName = "OnGameplayClicked"; break;
-                case 1: methodName = "OnDisplayClicked"; break;
-                case 2: methodName = "OnControlsClicked"; break;
-                case 3: methodName = "OnAudioClicked"; break;
-                default: return;
-            }
-
-            var method = typeof(OptionsMenu).GetMethod(methodName,
-                BindingFlags.Instance | BindingFlags.NonPublic);
-
-            if (method != null)
-            {
-                method.Invoke(cachedOptionsMenu, new object[] { null });
-                ModLog.Debug($"[GenericMenuState] Called {methodName}");
-            }
-            else
-            {
-                MelonLogger.Warning($"[GenericMenuState] Could not find method: {methodName}");
-            }
+            if (optionsControls == null || optionsControlIndex < 0 || optionsControlIndex >= optionsControls.Count) return;
+            var tooltip = optionsControls[optionsControlIndex].GetComponentInChildren<TextTooltipCreator>();
+            ScreenReaderManager.SpeakInterrupt(tooltip != null && tooltip.enabled ? tooltip.text : "No explanation");
         }
 
         // ========== Initial Selection ==========
@@ -632,6 +623,11 @@ namespace Wasteland2AccessibilityMod.States
             if (cachedOptionsMenu != null)
             {
                 BuildOptionsControlList();
+                if (optionsControls.Count == 0)
+                {
+                    selectionEnsured = false;
+                    return;
+                }
             }
 
             // If we have a control list (from OptionsMenu or BuildGridButtonList), select first item
@@ -841,12 +837,10 @@ namespace Wasteland2AccessibilityMod.States
             optionsControls = new List<GameObject>();
 
             // Find the active panel
-            GameObject activePanel = GetActivePanel(cachedOptionsMenu);
-            if (activePanel == null)
-            {
-                MelonLogger.Warning("[GenericMenuState] No active panel found in OptionsMenu");
-                return;
-            }
+            OptionsTab[] tabs = GetOptionsTabs(cachedOptionsMenu);
+            int activeTab = GetActiveTab(tabs);
+            if (activeTab < 0) return;
+            GameObject activePanel = tabs[activeTab].Panel;
 
             // Find the UIGrid in the active panel - controls are its children
             UIGrid grid = activePanel.GetComponentInChildren<UIGrid>();
@@ -871,7 +865,6 @@ namespace Wasteland2AccessibilityMod.States
                     optionsControls.Add(child.gameObject);
                 }
 
-                ModLog.Debug($"[GenericMenuState] Built control list from UIGrid: {optionsControls.Count} controls");
             }
             else
             {
@@ -891,15 +884,6 @@ namespace Wasteland2AccessibilityMod.States
             {
                 ModLog.Debug($"  [{i}] {optionsControls[i].name}");
             }
-        }
-
-        private GameObject GetActivePanel(OptionsMenu menu)
-        {
-            if (menu.gameplayPanel != null && menu.gameplayPanel.activeSelf) return menu.gameplayPanel;
-            if (menu.displayPanel != null && menu.displayPanel.activeSelf) return menu.displayPanel;
-            if (menu.controlsPanel != null && menu.controlsPanel.activeSelf) return menu.controlsPanel;
-            if (menu.audioPanel != null && menu.audioPanel.activeSelf) return menu.audioPanel;
-            return null;
         }
 
         // ========== Navigation ==========
@@ -1287,6 +1271,14 @@ namespace Wasteland2AccessibilityMod.States
                     result += $", {time}";
                 return result;
             }
+
+            KeybindingDisplay binding = element.GetComponentInParent<KeybindingDisplay>();
+            if (binding != null)
+                return $"{UITextExtractor.CleanText(binding.keyLabel.text)}, {UITextExtractor.CleanText(binding.bindingLabel.text)}, second key {UITextExtractor.CleanText(binding.secondaryBindingLabel.text)}";
+
+            OPT_Input optInput = element.GetComponentInParent<OPT_Input>();
+            if (optInput != null)
+                return $"{UITextExtractor.CleanText(optInput.label.text)}, {(string.IsNullOrEmpty(optInput.value) ? "empty" : optInput.value)}, text field";
 
             string announcement = "";
             string controlType = "";
