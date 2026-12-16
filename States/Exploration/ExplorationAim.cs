@@ -60,70 +60,62 @@ namespace Wasteland2AccessibilityMod.States
 
         public void Attack()
         {
-            try
+            // An AoE weapon aims at a position and never has a Targetable — the whole
+            // target-lookup path below does not apply to it (Mob.CanAttack even rejects
+            // RPG/Thrown outright, Mob.cs:1479). Split off before any of it runs.
+            if (AoeAimHelper.IsAoeWeapon(Rangers.Selected()))
             {
-                // An AoE weapon aims at a position and never has a Targetable — the whole
-                // target-lookup path below does not apply to it (Mob.CanAttack even rejects
-                // RPG/Thrown outright, Mob.cs:1479). Split off before any of it runs.
-                if (AoeAimHelper.IsAoeWeapon(Rangers.Selected()))
-                {
-                    PerformAoeAttack();
-                    return;
-                }
-
-                // Collect every valid mob target on the tile (NPCs, enemies, animals)
-                var mobTargets = new List<Targetable>();
-                var mobNames = new List<string>();
-                foreach (var mob in contents.FindMobs())
-                {
-                    if (mob is PC) continue;
-                    if (mob.mobState == Mob.MobState.DEAD) continue;
-                    mobTargets.Add(mob);
-                    mobNames.Add(ObjectNames.OfMob(mob) ?? "Unknown");
-                }
-
-                // If there are mobs, prefer them over destructibles (matches prior behavior)
-                if (mobTargets.Count >= 2)
-                {
-                    ChooseTarget(mobTargets, mobNames);
-                    return;
-                }
-                if (mobTargets.Count == 1)
-                {
-                    PerformFreeAimAttack(mobTargets[0], mobNames[0]);
-                    return;
-                }
-
-                // No mobs — fall back to destructible objects (cover, barrels, plants).
-                // Use a physics overlap keyed on curHP > 0, the same way combat's
-                // FindTargetableOnTile works, so pure combat cover that carries no
-                // InteractableNexus is still targetable (and the shot hits the item
-                // instead of falling through to an intentional ground miss).
-                List<string> objNames;
-                var objTargets = contents.FindDestructibles(out objNames);
-
-                if (objTargets.Count >= 2)
-                {
-                    ChooseTarget(objTargets, objNames);
-                    return;
-                }
-                if (objTargets.Count == 1)
-                {
-                    PerformFreeAimAttack(objTargets[0], objNames[0]);
-                    return;
-                }
-
-                // Nothing carries a Targetable here. Vanilla still fires: with the attack
-                // ASI active and no Targetable under the cursor it publishes an
-                // intentional-miss attack at the aim position (InputManager.cs:3336), so
-                // dead-ending on "No target" was a gap against vanilla.
-                PerformPositionShot();
+                PerformAoeAttack();
+                return;
             }
-            catch (Exception ex)
+
+            // Collect every valid mob target on the tile (NPCs, enemies, animals)
+            var mobTargets = new List<Targetable>();
+            var mobNames = new List<string>();
+            foreach (var mob in contents.FindMobs())
             {
-                MelonLogger.Error("[ExplorationAim] Error in Attack: " + ex.Message);
-                ScreenReaderManager.SpeakInterrupt("Attack failed");
+                if (mob is PC) continue;
+                if (mob.mobState == Mob.MobState.DEAD) continue;
+                mobTargets.Add(mob);
+                mobNames.Add(ObjectNames.OfMob(mob) ?? "Unknown");
             }
+
+            // If there are mobs, prefer them over destructibles (matches prior behavior)
+            if (mobTargets.Count >= 2)
+            {
+                ChooseTarget(mobTargets, mobNames);
+                return;
+            }
+            if (mobTargets.Count == 1)
+            {
+                PerformFreeAimAttack(mobTargets[0], mobNames[0]);
+                return;
+            }
+
+            // No mobs — fall back to destructible objects (cover, barrels, plants).
+            // Use a physics overlap keyed on curHP > 0, the same way combat's
+            // FindTargetableOnTile works, so pure combat cover that carries no
+            // InteractableNexus is still targetable (and the shot hits the item
+            // instead of falling through to an intentional ground miss).
+            List<string> objNames;
+            var objTargets = contents.FindDestructibles(out objNames);
+
+            if (objTargets.Count >= 2)
+            {
+                ChooseTarget(objTargets, objNames);
+                return;
+            }
+            if (objTargets.Count == 1)
+            {
+                PerformFreeAimAttack(objTargets[0], objNames[0]);
+                return;
+            }
+
+            // Nothing carries a Targetable here. Vanilla still fires: with the attack
+            // ASI active and no Targetable under the cursor it publishes an
+            // intentional-miss attack at the aim position (InputManager.cs:3336), so
+            // dead-ending on "No target" was a gap against vanilla.
+            PerformPositionShot();
         }
 
         /// <summary>
@@ -157,14 +149,10 @@ namespace Wasteland2AccessibilityMod.States
             }
 
             string weapon = "area weapon";
-            try
-            {
-                var template = pc.stats.GetWeaponTemplate();
-                if (template != null)
-                    weapon = UITextExtractor.CleanText(
-                        Language.Localize(template.displayName, false, false, string.Empty));
-            }
-            catch (Exception ex) { MelonLogger.Warning("[ExplorationAim] AoE weapon name failed: " + ex.Message); }
+            var template = pc.stats.GetWeaponTemplate();
+            if (template != null)
+                weapon = UITextExtractor.CleanText(
+                    Language.Localize(template.displayName, false, false, string.Empty));
 
             ScreenReaderManager.SpeakInterrupt(
                 "Throwing " + weapon + ", " + summary.Describe(ObjectNames.OfMob(pc)));
@@ -245,165 +233,145 @@ namespace Wasteland2AccessibilityMod.States
 
         private void PerformFreeAimAttack(Targetable target, string targetName)
         {
-            try
+            if (target == null)
             {
-                if (target == null)
-                {
-                    ScreenReaderManager.SpeakInterrupt("No target");
-                    return;
-                }
+                ScreenReaderManager.SpeakInterrupt("No target");
+                return;
+            }
 
-                PC pc = Rangers.Selected();
-                if (pc == null)
-                {
-                    ScreenReaderManager.SpeakInterrupt("No ranger selected");
-                    return;
-                }
+            PC pc = Rangers.Selected();
+            if (pc == null)
+            {
+                ScreenReaderManager.SpeakInterrupt("No ranger selected");
+                return;
+            }
 
-                ItemTemplate_Weapon weaponTemplate = pc.stats.GetWeaponTemplate();
-                if (weaponTemplate == null)
-                {
-                    ScreenReaderManager.SpeakInterrupt("No weapon equipped");
-                    return;
-                }
+            ItemTemplate_Weapon weaponTemplate = pc.stats.GetWeaponTemplate();
+            if (weaponTemplate == null)
+            {
+                ScreenReaderManager.SpeakInterrupt("No weapon equipped");
+                return;
+            }
 
-                var rangedWeapon = pc.pcStats.GetWeaponInstance() as ItemInstance_WeaponRanged;
-                if (rangedWeapon != null && rangedWeapon.IsJammed())
-                {
-                    ScreenReaderManager.SpeakInterrupt("Weapon is jammed");
-                    return;
-                }
-                if (rangedWeapon != null && rangedWeapon.IsEmpty())
-                {
-                    ScreenReaderManager.SpeakInterrupt("Out of ammo");
-                    return;
-                }
+            var rangedWeapon = pc.pcStats.GetWeaponInstance() as ItemInstance_WeaponRanged;
+            if (rangedWeapon != null && rangedWeapon.IsJammed())
+            {
+                ScreenReaderManager.SpeakInterrupt("Weapon is jammed");
+                return;
+            }
+            if (rangedWeapon != null && rangedWeapon.IsEmpty())
+            {
+                ScreenReaderManager.SpeakInterrupt("Out of ammo");
+                return;
+            }
 
-                // Mirror vanilla's gating in AIBehaviour_PC.OnAttack so we publish iff
-                // vanilla would have executed the attack — including the melee
-                // walk-and-attack fallback (FindAttackDestination, AIBehaviour_PC.cs:389).
-                // For ranged, vanilla rejects silently if CanAttack fails at the current
-                // position, so the previous LoS+range pre-check matches.
-                bool isMelee = weaponTemplate is ItemTemplate_WeaponMelee;
-                bool willMoveAndAttack = false;
+            // Mirror vanilla's gating in AIBehaviour_PC.OnAttack so we publish iff
+            // vanilla would have executed the attack — including the melee
+            // walk-and-attack fallback (FindAttackDestination, AIBehaviour_PC.cs:389).
+            // For ranged, vanilla rejects silently if CanAttack fails at the current
+            // position, so the previous LoS+range pre-check matches.
+            bool isMelee = weaponTemplate is ItemTemplate_WeaponMelee;
+            bool willMoveAndAttack = false;
 
-                if (isMelee)
+            if (isMelee)
+            {
+                bool canAttackHere = false;
+                canAttackHere = pc.CanAttack(target, true, false);
+
+                if (!canAttackHere)
                 {
-                    bool canAttackHere = false;
-                    try { canAttackHere = pc.CanAttack(target, true, false); }
-                    catch (Exception ex) { MelonLogger.Warning($"[ExplorationAim] melee CanAttack check failed: {ex.Message}"); }
+                    bool isAttackable = false;
+                    isAttackable = pc.IsAttackableTarget(target, false);
 
-                    if (!canAttackHere)
+                    if (isAttackable && TryFindAttackDestination(pc, target))
                     {
-                        bool isAttackable = false;
-                        try { isAttackable = pc.IsAttackableTarget(target, false); }
-                        catch (Exception ex) { MelonLogger.Warning($"[ExplorationAim] IsAttackableTarget check failed: {ex.Message}"); }
+                        willMoveAndAttack = true;
+                    }
+                    else
+                    {
+                        // Vanilla would silently reject. Diagnose for parity with the
+                        // cursor messages in Highlight.cs:572-588.
+                        bool sightBlocked = false;
+                        sightBlocked = !pc.TargetVisible(target);
 
-                        if (isAttackable && TryFindAttackDestination(pc, target))
+                        if (sightBlocked)
                         {
-                            willMoveAndAttack = true;
+                            ScreenReaderManager.SpeakInterrupt("No line of sight to " + targetName);
                         }
                         else
                         {
-                            // Vanilla would silently reject. Diagnose for parity with the
-                            // cursor messages in Highlight.cs:572-588.
-                            bool sightBlocked = false;
-                            try { sightBlocked = !pc.TargetVisible(target); }
-                            catch (Exception ex) { MelonLogger.Warning($"[ExplorationAim] melee TargetVisible check failed: {ex.Message}"); }
-
-                            if (sightBlocked)
-                            {
-                                ScreenReaderManager.SpeakInterrupt("No line of sight to " + targetName);
-                            }
-                            else
-                            {
-                                string distStr = TileCoordinateSystem.GetDistanceText(pc.transform.position, target.transform.position);
-                                string rangeStr = TileCoordinateSystem.GetRangeText(pc.stats.GetAttackRange());
-                                ScreenReaderManager.SpeakInterrupt(
-                                    targetName + " is out of range. Distance " + distStr +
-                                    ", weapon range " + rangeStr);
-                            }
-                            return;
+                            string distStr = TileCoordinateSystem.GetDistanceText(pc.transform.position, target.transform.position);
+                            string rangeStr = TileCoordinateSystem.GetRangeText(pc.stats.GetAttackRange());
+                            ScreenReaderManager.SpeakInterrupt(
+                                targetName + " is out of range. Distance " + distStr +
+                                ", weapon range " + rangeStr);
                         }
-                    }
-                }
-                else
-                {
-                    try
-                    {
-                        if (!pc.TargetVisible(target))
-                        {
-                            ScreenReaderManager.SpeakInterrupt("No line of sight to " + targetName);
-                            return;
-                        }
-                    }
-                    catch (Exception ex) { MelonLogger.Warning($"[ExplorationAim] ranged TargetVisible check failed: {ex.Message}"); }
-
-                    float distance = Vector3.Distance(pc.transform.position, target.transform.position);
-                    float additionalHitRange = 0f;
-                    var targetMob = target as Mob;
-                    if (targetMob != null)
-                    {
-                        try { additionalHitRange = targetMob.GetAdditionalHitRange(); }
-                        catch (Exception ex) { MelonLogger.Warning($"[ExplorationAim] GetAdditionalHitRange failed: {ex.Message}"); }
-                    }
-                    float attackRange = pc.stats.GetAttackRange();
-                    if (distance - additionalHitRange > attackRange)
-                    {
-                        string distStr = TileCoordinateSystem.GetDistanceText(pc.transform.position, target.transform.position);
-                        string rangeStr = TileCoordinateSystem.GetRangeText(attackRange);
-                        ScreenReaderManager.SpeakInterrupt(
-                            targetName + " is out of range. Distance " + distStr +
-                            ", weapon range " + rangeStr);
                         return;
                     }
                 }
-
-                // Set the InputManager's selected targetable
-                var inputManager = MonoBehaviourSingleton<InputManager>.GetInstance();
-                inputManager.selectedTargetable = target;
-
-                // Publish attack command
-                EventInfo_CommandAttack attackEvent = ObjectPool.Get<EventInfo_CommandAttack>();
-                attackEvent.pc = pc;
-                attackEvent.target = target;
-                attackEvent.meleeMoveToRange = true;
-
-                if (weaponTemplate is ItemTemplate_WeaponShotgun)
-                {
-                    attackEvent.coneAttack = true;
-                    attackEvent.aimDirection = target.transform.position;
-                    attackEvent.coneTargets = new Targetable[] { target };
-                }
-
-                MonoBehaviourSingleton<EventManager>.GetInstance().Publish(attackEvent);
-
-                string weapon = UITextExtractor.CleanText(
-                    Language.Localize(weaponTemplate.displayName, false, false, string.Empty));
-                string modeInfo = "";
-                if (rangedWeapon != null)
-                    modeInfo = ", " + UITextExtractor.CleanText(Language.Localize(rangedWeapon.GetFiringModeInfo().DisplayName));
-
-                // Include hit/crit chance in the attack announcement
-                string chanceInfo = "";
-                try
-                {
-                    chanceInfo = ", " + AttackEstimate.For(pc, target).Chances;
-                }
-                catch (Exception ex) { MelonLogger.Warning($"[ExplorationAim] attack hit/crit chance failed: {ex.Message}"); }
-
-                string verb = willMoveAndAttack ? "Moving to attack " : "Attacking ";
-                ScreenReaderManager.SpeakInterrupt(verb + targetName + " with " + weapon + modeInfo + chanceInfo);
-                ModLog.Debug("[ExplorationAim] Attack command: " + verb + targetName + " with " + weapon + modeInfo + chanceInfo);
-
-                // Clear attack ASI
-                UseASIManager.SetActiveASIName(null);
             }
-            catch (Exception ex)
+            else
             {
-                MelonLogger.Error("[ExplorationAim] Error in PerformFreeAimAttack: " + ex.Message);
-                ScreenReaderManager.SpeakInterrupt("Attack failed");
+                if (!pc.TargetVisible(target))
+                {
+                    ScreenReaderManager.SpeakInterrupt("No line of sight to " + targetName);
+                    return;
+                }
+
+                float distance = Vector3.Distance(pc.transform.position, target.transform.position);
+                float additionalHitRange = 0f;
+                var targetMob = target as Mob;
+                if (targetMob != null)
+                {
+                    additionalHitRange = targetMob.GetAdditionalHitRange();
+                }
+                float attackRange = pc.stats.GetAttackRange();
+                if (distance - additionalHitRange > attackRange)
+                {
+                    string distStr = TileCoordinateSystem.GetDistanceText(pc.transform.position, target.transform.position);
+                    string rangeStr = TileCoordinateSystem.GetRangeText(attackRange);
+                    ScreenReaderManager.SpeakInterrupt(
+                        targetName + " is out of range. Distance " + distStr +
+                        ", weapon range " + rangeStr);
+                    return;
+                }
             }
+
+            // Set the InputManager's selected targetable
+            var inputManager = MonoBehaviourSingleton<InputManager>.GetInstance();
+            inputManager.selectedTargetable = target;
+
+            // Publish attack command
+            EventInfo_CommandAttack attackEvent = ObjectPool.Get<EventInfo_CommandAttack>();
+            attackEvent.pc = pc;
+            attackEvent.target = target;
+            attackEvent.meleeMoveToRange = true;
+
+            if (weaponTemplate is ItemTemplate_WeaponShotgun)
+            {
+                attackEvent.coneAttack = true;
+                attackEvent.aimDirection = target.transform.position;
+                attackEvent.coneTargets = new Targetable[] { target };
+            }
+
+            MonoBehaviourSingleton<EventManager>.GetInstance().Publish(attackEvent);
+
+            string weapon = UITextExtractor.CleanText(
+                Language.Localize(weaponTemplate.displayName, false, false, string.Empty));
+            string modeInfo = "";
+            if (rangedWeapon != null)
+                modeInfo = ", " + UITextExtractor.CleanText(Language.Localize(rangedWeapon.GetFiringModeInfo().DisplayName));
+
+            // Include hit/crit chance in the attack announcement
+            string chanceInfo = "";
+            chanceInfo = ", " + AttackEstimate.For(pc, target).Chances;
+
+            string verb = willMoveAndAttack ? "Moving to attack " : "Attacking ";
+            ScreenReaderManager.SpeakInterrupt(verb + targetName + " with " + weapon + modeInfo + chanceInfo);
+            ModLog.Debug("[ExplorationAim] Attack command: " + verb + targetName + " with " + weapon + modeInfo + chanceInfo);
+
+            // Clear attack ASI
+            UseASIManager.SetActiveASIName(null);
         }
 
         // Mirrors AIBehaviour_PC.FindAttackDestination (AIBehaviour_PC.cs:389): walks
@@ -412,41 +380,32 @@ namespace Wasteland2AccessibilityMod.States
         // decide whether vanilla's melee walk-and-attack fallback would fire.
         private static bool TryFindAttackDestination(PC pc, Targetable target)
         {
-            try
+            if (pc == null || target == null || pc.navMeshAgent == null) return false;
+
+            Vector3 sourcePosition = target.transform.position;
+            if (target is TargetableObject)
             {
-                if (pc == null || target == null || pc.navMeshAgent == null) return false;
-
-                Vector3 sourcePosition = target.transform.position;
-                if (target is TargetableObject)
-                {
-                    sourcePosition = (target as TargetableObject).GetNearestEdge(pc.transform.position);
-                }
-
-                NavMeshHit hit;
-                if (!NavMesh.SamplePosition(sourcePosition, out hit, 5f, 1 << InputManager.navMeshLayerIndex_Default))
-                    return false;
-
-                NavMeshPath path = new NavMeshPath();
-                pc.navMeshAgent.CalculatePath(hit.position, path);
-                if (path.corners == null || path.corners.Length <= 0) return false;
-
-                float backoff = pc.stats.GetAttackRange() * 0.75f;
-                for (int i = 1; i < path.corners.Length; i++)
-                {
-                    Vector3 corner = path.corners[i];
-                    Vector3 dir = (path.corners[i] - path.corners[i - 1]).normalized;
-                    Vector3 position = corner - dir * backoff;
-                    if (pc.CanAttack(target, position, false, false))
-                        return true;
-                }
-                return false;
+                sourcePosition = (target as TargetableObject).GetNearestEdge(pc.transform.position);
             }
-            catch (Exception ex)
+
+            NavMeshHit hit;
+            if (!NavMesh.SamplePosition(sourcePosition, out hit, 5f, 1 << InputManager.navMeshLayerIndex_Default))
+                return false;
+
+            NavMeshPath path = new NavMeshPath();
+            pc.navMeshAgent.CalculatePath(hit.position, path);
+            if (path.corners == null || path.corners.Length <= 0) return false;
+
+            float backoff = pc.stats.GetAttackRange() * 0.75f;
+            for (int i = 1; i < path.corners.Length; i++)
             {
-                // Don't let a pathing/navmesh failure read back as "can't reach" — surface it.
-                MelonLogger.Warning($"[ExplorationAim] TryFindAttackDestination failed (reporting as unreachable): {ex.Message}");
-                return false;
+                Vector3 corner = path.corners[i];
+                Vector3 dir = (path.corners[i] - path.corners[i - 1]).normalized;
+                Vector3 position = corner - dir * backoff;
+                if (pc.CanAttack(target, position, false, false))
+                    return true;
             }
+            return false;
         }
 
         private string ResolveTargetableName(Targetable target)

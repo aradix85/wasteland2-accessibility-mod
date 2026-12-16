@@ -511,11 +511,7 @@ namespace Wasteland2AccessibilityMod.States
                     // Add hit/crit chance when in free aim mode and mob is a valid target
                     if (inFreeAim && aimingPC != null && !(mob is PC) && mob.mobState != Mob.MobState.DEAD)
                     {
-                        try
-                        {
-                            mobName += ", " + AttackEstimate.For(aimingPC, mob).Chances;
-                        }
-                        catch (Exception ex) { MelonLogger.Warning($"[MapCursorState] hit/crit chance for '{mobName}' failed: {ex.Message}"); }
+                        mobName += ", " + AttackEstimate.For(aimingPC, mob).Chances;
                     }
                     objectParts.Add(mobName);
                 }
@@ -668,16 +664,9 @@ namespace Wasteland2AccessibilityMod.States
             PC pc = Rangers.Selected();
             if (pc == null) return null;
 
-            try
-            {
-                return pc.IsPositionVisible(CursorPosition, useFOWRevealer: true)
-                    ? "in sight"
-                    : "out of sight";
-            }
-            catch (Exception)
-            {
-                return null;
-            }
+            return pc.IsPositionVisible(CursorPosition, useFOWRevealer: true)
+                ? "in sight"
+                : "out of sight";
         }
 
         // --- Move Party ---

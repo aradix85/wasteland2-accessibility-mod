@@ -179,34 +179,27 @@ namespace Wasteland2AccessibilityMod.States
 
                 // Calculate hit% with precision modifiers
                 string hitInfo = "";
-                try
+                // Temporarily set special attack to get correct hit calculation
+                var savedSpecial = pc.specialAttack;
+                var savedUseSpecial = pc.useSpecialAttack;
+                pc.specialAttack = precisionAttack;
+                pc.useSpecialAttack = true;
+
+                // Force single shot for calculation
+                int savedMode = -1;
+                if (rangedInstance != null)
                 {
-                    // Temporarily set special attack to get correct hit calculation
-                    var savedSpecial = pc.specialAttack;
-                    var savedUseSpecial = pc.useSpecialAttack;
-                    pc.specialAttack = precisionAttack;
-                    pc.useSpecialAttack = true;
-
-                    // Force single shot for calculation
-                    int savedMode = -1;
-                    if (rangedInstance != null)
-                    {
-                        savedMode = rangedInstance.firingModeIndex;
-                        rangedInstance.firingModeIndex = 0;
-                    }
-
-                    hitInfo = AttackEstimate.For(pc, target).Chances;
-
-                    // Restore
-                    pc.specialAttack = savedSpecial;
-                    pc.useSpecialAttack = savedUseSpecial;
-                    if (rangedInstance != null && savedMode >= 0)
-                        rangedInstance.firingModeIndex = savedMode;
+                    savedMode = rangedInstance.firingModeIndex;
+                    rangedInstance.firingModeIndex = 0;
                 }
-                catch
-                {
-                    hitInfo = "hit unknown";
-                }
+
+                hitInfo = AttackEstimate.For(pc, target).Chances;
+
+                // Restore
+                pc.specialAttack = savedSpecial;
+                pc.useSpecialAttack = savedUseSpecial;
+                if (rangedInstance != null && savedMode >= 0)
+                    rangedInstance.firingModeIndex = savedMode;
 
                 // Damage multiplier info
                 string dmgInfo = "";
@@ -238,85 +231,62 @@ namespace Wasteland2AccessibilityMod.States
 
         private static void ExecutePrecisionStrike(PC pc, NPC target, PrecisionShotZone zone)
         {
-            try
+            var psManager = MonoBehaviourSingleton<PcSpecialAttackManager>.GetInstance();
+            PrecisionShotSpecialAttack precisionAttack = psManager.GetPrecisionShotSpecialAttack(zone);
+
+            // Force single shot mode
+            var rangedInstance = pc.pcStats.GetWeaponInstance() as ItemInstance_WeaponRanged;
+            if (rangedInstance != null)
             {
-                var psManager = MonoBehaviourSingleton<PcSpecialAttackManager>.GetInstance();
-                PrecisionShotSpecialAttack precisionAttack = psManager.GetPrecisionShotSpecialAttack(zone);
-
-                // Force single shot mode
-                var rangedInstance = pc.pcStats.GetWeaponInstance() as ItemInstance_WeaponRanged;
-                if (rangedInstance != null)
-                {
-                    rangedInstance.ChangeFiringMode(0);
-                    pc.pcStats.RecalculateAllStats();
-                }
-
-                // Match the game's PrecisionAttackMenu.OnBodyPartClicked flow exactly:
-                // Only set specialAttack (the object), NOT useSpecialAttack (the bool).
-                // The bool is set later by AIAction_Attack.Update() at the right time.
-                pc.specialAttack = precisionAttack;
-
-                var inputManager = MonoBehaviourSingleton<InputManager>.GetInstance();
-                inputManager.ClearSelectedSquare();
-
-                var evt = ObjectPool.Get<EventInfo_CommandAttack>();
-                evt.pc = pc;
-                evt.target = target;
-                evt.coneAttack = false;
-                evt.specialAttack = true;
-                MonoBehaviourSingleton<EventManager>.GetInstance().Publish(evt);
+                rangedInstance.ChangeFiringMode(0);
+                pc.pcStats.RecalculateAllStats();
             }
-            catch (Exception ex)
-            {
-                MelonLogger.Warning($"[Combat] ExecutePrecisionStrike error: {ex.Message}");
-                ScreenReaderManager.SpeakInterrupt("Precision strike failed");
-            }
+
+            // Match the game's PrecisionAttackMenu.OnBodyPartClicked flow exactly:
+            // Only set specialAttack (the object), NOT useSpecialAttack (the bool).
+            // The bool is set later by AIAction_Attack.Update() at the right time.
+            pc.specialAttack = precisionAttack;
+
+            var inputManager = MonoBehaviourSingleton<InputManager>.GetInstance();
+            inputManager.ClearSelectedSquare();
+
+            var evt = ObjectPool.Get<EventInfo_CommandAttack>();
+            evt.pc = pc;
+            evt.target = target;
+            evt.coneAttack = false;
+            evt.specialAttack = true;
+            MonoBehaviourSingleton<EventManager>.GetInstance().Publish(evt);
         }
 
         private static void ExecuteAttack(PC pc, Mob target, int firingModeIndex)
         {
-            try
+            // Set firing mode if ranged
+            if (firingModeIndex >= 0)
             {
-                // Set firing mode if ranged
-                if (firingModeIndex >= 0)
-                {
-                    var rangedInstance = pc.pcStats.GetWeaponInstance() as ItemInstance_WeaponRanged;
-                    if (rangedInstance != null)
-                        rangedInstance.ChangeFiringMode(firingModeIndex);
-                }
-
-                // Match the game's AttackModePanel.OpenTargetMenuOrAttackPreSelected flow
-                var inputManager = MonoBehaviourSingleton<InputManager>.GetInstance();
-                inputManager.ClearSelectedSquare();
-                inputManager.attackTypeSelected = true;
-
-                var evt = ObjectPool.Get<EventInfo_CommandAttack>();
-                evt.pc = pc;
-                evt.target = target;
-                evt.coneAttack = false;
-                evt.specialAttack = false;
-                evt.isAOESetup = false;
-                MonoBehaviourSingleton<EventManager>.GetInstance().Publish(evt);
+                var rangedInstance = pc.pcStats.GetWeaponInstance() as ItemInstance_WeaponRanged;
+                if (rangedInstance != null)
+                    rangedInstance.ChangeFiringMode(firingModeIndex);
             }
-            catch (Exception ex)
-            {
-                MelonLogger.Warning($"[Combat] ExecuteAttack error: {ex}");
-                ScreenReaderManager.SpeakInterrupt("Attack failed");
-            }
+
+            // Match the game's AttackModePanel.OpenTargetMenuOrAttackPreSelected flow
+            var inputManager = MonoBehaviourSingleton<InputManager>.GetInstance();
+            inputManager.ClearSelectedSquare();
+            inputManager.attackTypeSelected = true;
+
+            var evt = ObjectPool.Get<EventInfo_CommandAttack>();
+            evt.pc = pc;
+            evt.target = target;
+            evt.coneAttack = false;
+            evt.specialAttack = false;
+            evt.isAOESetup = false;
+            MonoBehaviourSingleton<EventManager>.GetInstance().Publish(evt);
         }
 
         private static string GetWeaponDisplayName(ItemInstance_Weapon weapon)
         {
             if (weapon == null || weapon.template == null) return "fists";
-            try
-            {
-                return UITextExtractor.CleanText(
-                    Language.Localize(weapon.template.displayName, false, false, string.Empty));
-            }
-            catch
-            {
-                return "weapon";
-            }
+            return UITextExtractor.CleanText(
+                Language.Localize(weapon.template.displayName, false, false, string.Empty));
         }
 
         private static string GetAttackStatus(PC pc, Mob target, bool isThinking)
@@ -330,16 +300,7 @@ namespace Wasteland2AccessibilityMod.States
         private static bool CanPerformAttack(PC pc, Mob target)
         {
             // Check if PC can attack this target (line of sight, range, faction)
-            try
-            {
-                return pc.CanAttack(target, true, false);
-            }
-            catch (Exception ex)
-            {
-                // Don't let a broken lookup masquerade as "out of range" — surface it.
-                MelonLogger.Warning($"[Combat] CanPerformAttack failed (reporting as unavailable): {ex.Message}");
-                return false;
-            }
+            return pc.CanAttack(target, true, false);
         }
 
         /// <summary>

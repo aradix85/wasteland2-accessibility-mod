@@ -38,12 +38,7 @@ namespace Wasteland2AccessibilityMod.Helpers
         public static ItemTemplate_WeaponAoe GetAoeTemplate(PC pc)
         {
             if (pc == null || pc.stats == null) return null;
-            try { return pc.stats.GetWeaponTemplate() as ItemTemplate_WeaponAoe; }
-            catch (Exception ex)
-            {
-                MelonLogger.Warning($"[AoeAimHelper] GetAoeTemplate failed: {ex.Message}");
-                return null;
-            }
+            return pc.stats.GetWeaponTemplate() as ItemTemplate_WeaponAoe;
         }
 
         public static bool IsAoeWeapon(PC pc)
@@ -127,15 +122,7 @@ namespace Wasteland2AccessibilityMod.Helpers
             if (template == null) return summary;
 
             List<Targetable> inBlast;
-            try
-            {
-                inBlast = pc.GetTargetsInSphere(center, summary.Radius, template.ignoreVisibility);
-            }
-            catch (Exception ex)
-            {
-                MelonLogger.Warning($"[AoeAimHelper] GetTargetsInSphere failed: {ex.Message}");
-                return summary;
-            }
+            inBlast = pc.GetTargetsInSphere(center, summary.Radius, template.ignoreVisibility);
             if (inBlast == null) return summary;
 
             foreach (var target in inBlast)
@@ -159,12 +146,7 @@ namespace Wasteland2AccessibilityMod.Helpers
                 }
 
                 bool hostile;
-                try { hostile = mob.HatesParty(); }
-                catch (Exception ex)
-                {
-                    MelonLogger.Warning($"[AoeAimHelper] HatesParty failed: {ex.Message}");
-                    hostile = false;
-                }
+                hostile = mob.HatesParty();
 
                 if (hostile) summary.Hostiles.Add(mob);
                 else summary.Friendlies.Add(mob);
@@ -225,46 +207,34 @@ namespace Wasteland2AccessibilityMod.Helpers
                 return false;
             }
 
-            try
+            var inputManager = MonoBehaviourSingleton<InputManager>.GetInstance();
+            var cursorManager = MonoBehaviourSingleton<CursorManager>.GetInstance();
+
+            // CursorManager solves the sphere for InputManager.GetFirstSelectedPlayer(),
+            // NOT for the PC handed to UseAOEWeapon: SetSphereRadius reads that player's
+            // position / range / blast radius / arc flag (CursorManager.cs:1204) and
+            // SetSpherePosition uses their GetHighCoverAttackPoint (CursorManager.cs:648).
+            // If the thrower isn't that player the arc is solved for someone else, so
+            // refuse rather than lob a grenade along a stranger's trajectory. In practice
+            // these agree — exploration aims with the first selected PC, and combat
+            // selects the active one — so this is a guard, not an expected path.
+            if (inputManager.GetFirstSelectedPlayer() != pc)
             {
-                var inputManager = MonoBehaviourSingleton<InputManager>.GetInstance();
-                var cursorManager = MonoBehaviourSingleton<CursorManager>.GetInstance();
-
-                // CursorManager solves the sphere for InputManager.GetFirstSelectedPlayer(),
-                // NOT for the PC handed to UseAOEWeapon: SetSphereRadius reads that player's
-                // position / range / blast radius / arc flag (CursorManager.cs:1204) and
-                // SetSpherePosition uses their GetHighCoverAttackPoint (CursorManager.cs:648).
-                // If the thrower isn't that player the arc is solved for someone else, so
-                // refuse rather than lob a grenade along a stranger's trajectory. In practice
-                // these agree — exploration aims with the first selected PC, and combat
-                // selects the active one — so this is a guard, not an expected path.
-                if (inputManager.GetFirstSelectedPlayer() != pc)
-                {
-                    failureReason = "Select this character before throwing";
-                    return false;
-                }
-
-                // Step 1+2: let the game set up and solve the arc. SetupThrowableAiming
-                // seeds the sphere from the PC's own stats; SetSpherePosition then clamps to
-                // range and fills in spherePosition / arcAimPosition.
-                inputManager.SetupThrowableAiming(pc);
-                cursorManager.SetSpherePosition(target);
-
-                // Step 3: throw at what the game resolved, not at our raw cursor point.
-                pc.UseAOEWeapon(cursorManager.arcAimPosition, cursorManager.spherePosition);
-
-                ClearAiming();
-                return true;
-            }
-            catch (Exception ex)
-            {
-                // SetupThrowableAiming may already have put the game into aiming mode, so
-                // tear it down rather than leave a stuck sphere and a live ASI behind.
-                MelonLogger.Error($"[AoeAimHelper] Throw failed: {ex.Message}");
-                ClearAiming();
-                failureReason = "Attack failed";
+                failureReason = "Select this character before throwing";
                 return false;
             }
+
+            // Step 1+2: let the game set up and solve the arc. SetupThrowableAiming
+            // seeds the sphere from the PC's own stats; SetSpherePosition then clamps to
+            // range and fills in spherePosition / arcAimPosition.
+            inputManager.SetupThrowableAiming(pc);
+            cursorManager.SetSpherePosition(target);
+
+            // Step 3: throw at what the game resolved, not at our raw cursor point.
+            pc.UseAOEWeapon(cursorManager.arcAimPosition, cursorManager.spherePosition);
+
+            ClearAiming();
+            return true;
         }
 
         /// <summary>
@@ -275,18 +245,11 @@ namespace Wasteland2AccessibilityMod.Helpers
         /// </summary>
         public static void ClearAiming()
         {
-            try
-            {
-                UseASIManager.SetActiveASIName(null);
-                UseASIManager.SetActiveASIItem(null, null);
-                MonoBehaviourSingleton<InputManager>.GetInstance().inAimingMode = false;
-                MonoBehaviourSingleton<CursorManager>.GetInstance()
-                    .SetCursor(CursorManager.Cursors.Default, forceChange: true);
-            }
-            catch (Exception ex)
-            {
-                MelonLogger.Warning($"[AoeAimHelper] ClearAiming failed: {ex.Message}");
-            }
+            UseASIManager.SetActiveASIName(null);
+            UseASIManager.SetActiveASIItem(null, null);
+            MonoBehaviourSingleton<InputManager>.GetInstance().inAimingMode = false;
+            MonoBehaviourSingleton<CursorManager>.GetInstance()
+                .SetCursor(CursorManager.Cursors.Default, forceChange: true);
         }
     }
 }

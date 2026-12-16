@@ -667,14 +667,7 @@ namespace Wasteland2AccessibilityMod.States
         {
             if (actor == null) return null;
 
-            try
-            {
-                return HasCombatLineOfSight(actor) ? "in sight" : "out of sight";
-            }
-            catch (Exception)
-            {
-                return null;
-            }
+            return HasCombatLineOfSight(actor) ? "in sight" : "out of sight";
         }
 
         // Mirrors the game's own targeting LOS, including corner-leaning. A plain
@@ -720,47 +713,39 @@ namespace Wasteland2AccessibilityMod.States
             // Only show movement cost during player's turn
             if (!MonoBehaviourSingleton<CombatManager>.GetInstance().isPlayersTurn) return null;
 
-            try
+            var combatAStar = MonoBehaviourSingleton<CombatAStar>.GetInstance();
+            float combatSpeed = actor.stats.GetCombatSpeed();
+            if (combatSpeed <= 0) return "Cannot move";
+
+            // Use the game's pathfinding to get AP cost
+            int apCost = combatAStar.GetPathCost(combatSpeed,
+                actor.currentSquare.position, targetNode.position,
+                actor.CanUseLadders());
+
+            if (apCost < 0) return "No path";
+
+            // Include stance cost if crouching
+            int stanceCost = 0;
+            if (actor.isCrouching)
+                stanceCost = actor.stats.GetActionPointsToChangeStance();
+            int totalCost = apCost + stanceCost;
+
+            string result = totalCost + " AP to move";
+            if (totalCost <= actor.combatActionPointsRemaining)
             {
-                var combatAStar = MonoBehaviourSingleton<CombatAStar>.GetInstance();
-                float combatSpeed = actor.stats.GetCombatSpeed();
-                if (combatSpeed <= 0) return "Cannot move";
-
-                // Use the game's pathfinding to get AP cost
-                int apCost = combatAStar.GetPathCost(combatSpeed,
-                    actor.currentSquare.position, targetNode.position,
-                    actor.CanUseLadders());
-
-                if (apCost < 0) return "No path";
-
-                // Include stance cost if crouching
-                int stanceCost = 0;
-                if (actor.isCrouching)
-                    stanceCost = actor.stats.GetActionPointsToChangeStance();
-                int totalCost = apCost + stanceCost;
-
-                string result = totalCost + " AP to move";
-                if (totalCost <= actor.combatActionPointsRemaining)
-                {
-                    int apAfter = actor.combatActionPointsRemaining - totalCost;
-                    int attackCost = actor.stats.GetActionPointsToAttack();
-                    if (apAfter >= attackCost)
-                        result += ", can still attack";
-                    else
-                        result += ", cannot attack after";
-                }
+                int apAfter = actor.combatActionPointsRemaining - totalCost;
+                int attackCost = actor.stats.GetActionPointsToAttack();
+                if (apAfter >= attackCost)
+                    result += ", can still attack";
                 else
-                {
-                    result += ", not enough AP";
-                }
-
-                return result;
+                    result += ", cannot attack after";
             }
-            catch (Exception ex)
+            else
             {
-                MelonLogger.Warning($"[CombatState] GetMovementCostInfo error: {ex.Message}");
-                return null;
+                result += ", not enough AP";
             }
+
+            return result;
         }
 
     }

@@ -168,51 +168,44 @@ namespace Wasteland2AccessibilityMod.States
             }
 
             // --- Use Items ---
-            try
+            var usableItems = pc.inventory.GetUsableItems(true, true);
+            for (int i = 0; i < usableItems.Count; i++)
             {
-                var usableItems = pc.inventory.GetUsableItems(true, true);
-                for (int i = 0; i < usableItems.Count; i++)
+                var item = usableItems[i];
+                if (item == null || item.template == null) continue;
+
+                var usableTemplate = item.template as ItemTemplate_Usable;
+                if (usableTemplate == null) continue;
+
+                int itemAP = usableTemplate.actionPoints;
+                bool canUse = isThinking
+                    && pc.combatActionPointsRemaining >= itemAP
+                    && usableTemplate.CanUse(pc);
+
+                string itemName = UITextExtractor.CleanText(
+                    Language.Localize(item.template.displayName, false, false, string.Empty));
+
+                int count = pc.inventory.CountInInventory(item);
+                string label = "Use " + itemName;
+                if (count > 1)
+                    label += ", " + count + " remaining";
+
+                string status = itemAP + " AP";
+
+                // Capture for closure
+                var capturedItem = item;
+                var capturedPC = pc;
+
+                actions.Add(new MenuAction
                 {
-                    var item = usableItems[i];
-                    if (item == null || item.template == null) continue;
-
-                    var usableTemplate = item.template as ItemTemplate_Usable;
-                    if (usableTemplate == null) continue;
-
-                    int itemAP = usableTemplate.actionPoints;
-                    bool canUse = isThinking
-                        && pc.combatActionPointsRemaining >= itemAP
-                        && usableTemplate.CanUse(pc);
-
-                    string itemName = UITextExtractor.CleanText(
-                        Language.Localize(item.template.displayName, false, false, string.Empty));
-
-                    int count = pc.inventory.CountInInventory(item);
-                    string label = "Use " + itemName;
-                    if (count > 1)
-                        label += ", " + count + " remaining";
-
-                    string status = itemAP + " AP";
-
-                    // Capture for closure
-                    var capturedItem = item;
-                    var capturedPC = pc;
-
-                    actions.Add(new MenuAction
+                    Label = label,
+                    Status = status,
+                    IsEnabled = canUse,
+                    Execute = () =>
                     {
-                        Label = label,
-                        Status = status,
-                        IsEnabled = canUse,
-                        Execute = () =>
-                        {
-                            items.Enter(capturedItem, capturedPC);
-                        }
-                    });
-                }
-            }
-            catch (Exception ex)
-            {
-                MelonLogger.Warning($"[Combat] Error building item list: {ex.Message}");
+                        items.Enter(capturedItem, capturedPC);
+                    }
+                });
             }
 
             // --- End Turn ---
@@ -232,33 +225,19 @@ namespace Wasteland2AccessibilityMod.States
 
         private static string GetAmmoInfo(PC pc)
         {
-            try
-            {
-                var weapon = pc.pcStats.GetWeaponInstance() as ItemInstance_WeaponRanged;
-                if (weapon == null) return null;
-                int current = weapon.GetAmmoCount();
-                int clipSize = pc.pcStats.GetClipSize();
-                return current + " of " + clipSize;
-            }
-            catch
-            {
-                return null;
-            }
+            var weapon = pc.pcStats.GetWeaponInstance() as ItemInstance_WeaponRanged;
+            if (weapon == null) return null;
+            int current = weapon.GetAmmoCount();
+            int clipSize = pc.pcStats.GetClipSize();
+            return current + " of " + clipSize;
         }
 
         private static string GetSwapWeaponInfo(PC pc)
         {
-            try
-            {
-                var secondary = pc.pcStats.GetWeaponInstance(true);
-                if (secondary == null || secondary.template == null) return "no secondary weapon";
-                string name = Language.Localize(secondary.template.displayName, false, false, string.Empty);
-                return "to " + UITextExtractor.CleanText(name);
-            }
-            catch
-            {
-                return null;
-            }
+            var secondary = pc.pcStats.GetWeaponInstance(true);
+            if (secondary == null || secondary.template == null) return "no secondary weapon";
+            string name = Language.Localize(secondary.template.displayName, false, false, string.Empty);
+            return "to " + UITextExtractor.CleanText(name);
         }
     }
 }

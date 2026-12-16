@@ -99,36 +99,22 @@ namespace Wasteland2AccessibilityMod.Helpers
                         if (obj == null || obj.gameObject == null) continue;
                         if (obj.curHP <= 0f) continue;
                         if (!obj.gameObject.activeInHierarchy) continue;
-                        try
-                        {
-                            Vector3 p = obj.transform.position;
-                            if (Mathf.Abs(p.x - worldPos.x) <= matchRadius &&
-                                Mathf.Abs(p.z - worldPos.z) <= matchRadius &&
-                                seen.Add(obj))
-                                found.Add(obj);
-                        }
-                        catch (Exception ex)
-                        {
-                            MelonLogger.Warning($"[FreeAimHelper] registry transform check failed: {ex.Message}");
-                        }
+                        Vector3 p = obj.transform.position;
+                        if (Mathf.Abs(p.x - worldPos.x) <= matchRadius &&
+                            Mathf.Abs(p.z - worldPos.z) <= matchRadius &&
+                            seen.Add(obj))
+                            found.Add(obj);
                     }
                 }
             }
 
-            try
+            Collider[] colliders = Physics.OverlapSphere(worldPos, TileOverlapRadius);
+            foreach (var collider in colliders)
             {
-                Collider[] colliders = Physics.OverlapSphere(worldPos, TileOverlapRadius);
-                foreach (var collider in colliders)
-                {
-                    TargetableObject obj = ResolveTargetableObject(collider);
-                    if (obj == null || obj.curHP <= 0f) continue;
-                    if (!obj.gameObject.activeInHierarchy) continue;
-                    if (seen.Add(obj)) found.Add(obj);
-                }
-            }
-            catch (Exception ex)
-            {
-                MelonLogger.Warning($"[FreeAimHelper] overlap sweep failed: {ex.Message}");
+                TargetableObject obj = ResolveTargetableObject(collider);
+                if (obj == null || obj.curHP <= 0f) continue;
+                if (!obj.gameObject.activeInHierarchy) continue;
+                if (seen.Add(obj)) found.Add(obj);
             }
 
             return found;
@@ -176,15 +162,7 @@ namespace Wasteland2AccessibilityMod.Helpers
         public static bool IsContactExplosive(TargetableObject obj)
         {
             if (obj == null || obj.gameObject == null) return false;
-            try
-            {
-                return obj.GetComponentInChildren<PropaneTankCollision>() != null;
-            }
-            catch (Exception ex)
-            {
-                MelonLogger.Warning($"[FreeAimHelper] IsContactExplosive failed: {ex.Message}");
-                return false;
-            }
+            return obj.GetComponentInChildren<PropaneTankCollision>() != null;
         }
 
         /// <summary>

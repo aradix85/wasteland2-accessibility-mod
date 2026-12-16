@@ -86,91 +86,66 @@ namespace Wasteland2AccessibilityMod.Helpers
             var lines = new List<string>();
             if (pc == null) return lines;
 
-            try
+            var tmpl = pc.pcTemplate;
+            if (tmpl != null)
             {
-                var tmpl = pc.pcTemplate;
-                if (tmpl != null)
-                {
-                    string name = UITextExtractor.CleanText(Language.Localize(tmpl.displayName, false, false, string.Empty));
-                    int level = tmpl.GetLevel();
-                    string rank = UITextExtractor.CleanText(
-                        Language.Localize(Table_Leveling.GetRank(level), false, false, string.Empty));
-                    lines.Add($"{name}, level {level}, {rank}");
-                }
+                string name = UITextExtractor.CleanText(Language.Localize(tmpl.displayName, false, false, string.Empty));
+                int level = tmpl.GetLevel();
+                string rank = UITextExtractor.CleanText(
+                    Language.Localize(Table_Leveling.GetRank(level), false, false, string.Empty));
+                lines.Add($"{name}, level {level}, {rank}");
             }
-            catch (Exception ex) { MelonLogger.Warning($"[CharacterAnnouncementHelper] BuildHeaderSnapshotLines name/level/rank failed: {ex.Message}"); }
 
-            try
+            if (pc.stats != null)
             {
-                if (pc.stats != null)
-                {
-                    float maxHP = pc.stats.GetMaxHP();
-                    string hp = $"Health {Mathf.RoundToInt(pc.curHP)} of {Mathf.RoundToInt(maxHP)}";
-                    if (pc.healthState != PC.HealthState.Healthy)
-                        hp += $", {pc.healthState}";
-                    lines.Add(hp);
-                }
+                float maxHP = pc.stats.GetMaxHP();
+                string hp = $"Health {Mathf.RoundToInt(pc.curHP)} of {Mathf.RoundToInt(maxHP)}";
+                if (pc.healthState != PC.HealthState.Healthy)
+                    hp += $", {pc.healthState}";
+                lines.Add(hp);
             }
-            catch (Exception ex) { MelonLogger.Warning($"[CharacterAnnouncementHelper] BuildHeaderSnapshotLines health failed: {ex.Message}"); }
 
-            try
+            if (pc.pcStats != null)
             {
-                if (pc.pcStats != null)
+                int cur = Mathf.CeilToInt(pc.pcStats.CalculateCurrentWeight(true));
+                int max = pc.pcStats.GetMaxCarryWeight();
+                string note = "";
+                if (max > 0)
                 {
-                    int cur = Mathf.CeilToInt(pc.pcStats.CalculateCurrentWeight(true));
-                    int max = pc.pcStats.GetMaxCarryWeight();
-                    string note = "";
-                    if (max > 0)
-                    {
-                        float ratio = (float)cur / max;
-                        if (ratio >= 1f) note = ", over encumbered";
-                        else if (ratio >= 0.8f) note = ", near capacity";
-                    }
-                    lines.Add($"Capacity {cur} of {max} pounds{note}");
+                    float ratio = (float)cur / max;
+                    if (ratio >= 1f) note = ", over encumbered";
+                    else if (ratio >= 0.8f) note = ", near capacity";
                 }
+                lines.Add($"Capacity {cur} of {max} pounds{note}");
             }
-            catch (Exception ex) { MelonLogger.Warning($"[CharacterAnnouncementHelper] BuildHeaderSnapshotLines capacity failed: {ex.Message}"); }
 
-            try
+            if (MonoBehaviourSingleton<Game>.HasInstance())
             {
-                if (MonoBehaviourSingleton<Game>.HasInstance())
-                {
-                    var game = MonoBehaviourSingleton<Game>.GetInstance();
-                    lines.Add($"Money: {game.partyCurrency} dollars");
-                    lines.Add($"Water: {game.water} of {game.GetMaxWater()}");
-                }
+                var game = MonoBehaviourSingleton<Game>.GetInstance();
+                lines.Add($"Money: {game.partyCurrency} dollars");
+                lines.Add($"Water: {game.water} of {game.GetMaxWater()}");
             }
-            catch (Exception ex) { MelonLogger.Warning($"[CharacterAnnouncementHelper] BuildHeaderSnapshotLines money/water failed: {ex.Message}"); }
 
-            try
+            if (tmpl != null)
             {
-                var tmpl = pc.pcTemplate;
-                if (tmpl != null)
-                {
-                    if (tmpl.availableAttributePoints > 0)
-                        lines.Add($"{tmpl.availableAttributePoints} attribute point{(tmpl.availableAttributePoints == 1 ? "" : "s")} available");
-                    if (tmpl.availableSkillPoints > 0)
-                        lines.Add($"{tmpl.availableSkillPoints} skill point{(tmpl.availableSkillPoints == 1 ? "" : "s")} available");
-                    if (tmpl.availableTraitPoints > 0)
-                        lines.Add($"{tmpl.availableTraitPoints} perk point{(tmpl.availableTraitPoints == 1 ? "" : "s")} available");
-                }
+                if (tmpl.availableAttributePoints > 0)
+                    lines.Add($"{tmpl.availableAttributePoints} attribute point{(tmpl.availableAttributePoints == 1 ? "" : "s")} available");
+                if (tmpl.availableSkillPoints > 0)
+                    lines.Add($"{tmpl.availableSkillPoints} skill point{(tmpl.availableSkillPoints == 1 ? "" : "s")} available");
+                if (tmpl.availableTraitPoints > 0)
+                    lines.Add($"{tmpl.availableTraitPoints} perk point{(tmpl.availableTraitPoints == 1 ? "" : "s")} available");
             }
-            catch (Exception ex) { MelonLogger.Warning($"[CharacterAnnouncementHelper] BuildHeaderSnapshotLines points-available failed: {ex.Message}"); }
 
             // Status effects — one line per effect, with full StatusEffectHelper detail
-            try
+            if (pc.template != null && pc.template.statusEffects != null && pc.template.statusEffects.Count > 0)
             {
-                if (pc.template != null && pc.template.statusEffects != null && pc.template.statusEffects.Count > 0)
+                foreach (var eff in pc.template.statusEffects)
                 {
-                    foreach (var eff in pc.template.statusEffects)
-                    {
-                        string line = StatusEffectHelper.BuildEffectLine(eff);
-                        if (!string.IsNullOrEmpty(line))
-                            lines.Add("Status: " + line);
-                    }
+                    string line = StatusEffectHelper.BuildEffectLine(eff);
+                    if (!string.IsNullOrEmpty(line))
+                        lines.Add("Status: " + line);
                 }
             }
-            catch (Exception ex) { MelonLogger.Warning($"[CharacterAnnouncementHelper] BuildHeaderSnapshotLines status effects failed: {ex.Message}"); }
 
             return lines;
         }
@@ -273,88 +248,64 @@ namespace Wasteland2AccessibilityMod.Helpers
             if (pc == null) return lines;
 
             // --- Health ---
-            try
-            {
-                float maxHP = pc.stats.GetMaxHP();
-                float hpPercent = maxHP > 0 ? (pc.curHP / maxHP) * 100f : 0;
-                string healthLine = "Health: " + Mathf.RoundToInt(pc.curHP) + " of " + Mathf.RoundToInt(maxHP)
-                    + " (" + hpPercent.ToString("F0") + "%)";
-                if (pc.healthState != PC.HealthState.Healthy)
-                    healthLine += ", " + pc.healthState.ToString();
-                lines.Add(healthLine);
-            }
-            catch (Exception ex) { MelonLogger.Warning($"[CharacterAnnouncementHelper] BuildPartyMemberInfoLines health section failed: {ex.Message}"); }
+            float maxHP = pc.stats.GetMaxHP();
+            float hpPercent = maxHP > 0 ? (pc.curHP / maxHP) * 100f : 0;
+            string healthLine = "Health: " + Mathf.RoundToInt(pc.curHP) + " of " + Mathf.RoundToInt(maxHP)
+                + " (" + hpPercent.ToString("F0") + "%)";
+            if (pc.healthState != PC.HealthState.Healthy)
+                healthLine += ", " + pc.healthState.ToString();
+            lines.Add(healthLine);
 
             if (combat)
             {
                 // --- AP ---
-                try
-                {
-                    lines.Add("AP: " + pc.combatActionPointsRemaining + " of " + pc.stats.GetActionPoints());
-                }
-                catch (Exception ex) { MelonLogger.Warning($"[CharacterAnnouncementHelper] BuildPartyMemberInfoLines AP section failed: {ex.Message}"); }
+                lines.Add("AP: " + pc.combatActionPointsRemaining + " of " + pc.stats.GetActionPoints());
 
                 // --- Stance / Cover ---
-                try
-                {
-                    var stanceParts = new List<string>();
-                    if (pc.isCrouching) stanceParts.Add("crouching");
-                    if (pc.inCover)
-                        stanceParts.Add(pc.coverType == Cover.CoverType.Tall ? "tall cover" : "short cover");
-                    if (pc.isHidden) stanceParts.Add("hidden");
-                    if (stanceParts.Count > 0)
-                        lines.Add("Stance: " + string.Join(", ", stanceParts.ToArray()));
-                }
-                catch (Exception ex) { MelonLogger.Warning($"[CharacterAnnouncementHelper] BuildPartyMemberInfoLines stance section failed: {ex.Message}"); }
+                var stanceParts = new List<string>();
+                if (pc.isCrouching) stanceParts.Add("crouching");
+                if (pc.inCover)
+                    stanceParts.Add(pc.coverType == Cover.CoverType.Tall ? "tall cover" : "short cover");
+                if (pc.isHidden) stanceParts.Add("hidden");
+                if (stanceParts.Count > 0)
+                    lines.Add("Stance: " + string.Join(", ", stanceParts.ToArray()));
             }
             else
             {
                 // --- Level / XP ---
-                try
-                {
-                    string xpLine = BuildXPAnnouncement(pc);
-                    if (!string.IsNullOrEmpty(xpLine))
-                        lines.Add(xpLine);
-                }
-                catch (Exception ex) { MelonLogger.Warning($"[CharacterAnnouncementHelper] BuildPartyMemberInfoLines XP section failed: {ex.Message}"); }
+                string xpLine = BuildXPAnnouncement(pc);
+                if (!string.IsNullOrEmpty(xpLine))
+                    lines.Add(xpLine);
             }
 
             // --- Weapon ---
-            try
+            var weaponInstance = pc.pcStats.GetWeaponInstance();
+            if (weaponInstance != null && weaponInstance.template != null)
             {
-                var weaponInstance = pc.pcStats.GetWeaponInstance();
-                if (weaponInstance != null && weaponInstance.template != null)
-                {
-                    string weaponName = UITextExtractor.CleanText(
-                        Language.Localize(weaponInstance.template.displayName, false, false, string.Empty));
-                    string weaponLine = "Weapon: " + weaponName;
+                string weaponName = UITextExtractor.CleanText(
+                    Language.Localize(weaponInstance.template.displayName, false, false, string.Empty));
+                string weaponLine = "Weapon: " + weaponName;
 
-                    var ranged = weaponInstance as ItemInstance_WeaponRanged;
-                    if (ranged != null)
-                    {
-                        weaponLine += ", " + ranged.GetAmmoCount() + " of " + pc.pcStats.GetClipSize() + " ammo";
-                        if (combat && pc.IsJammed()) weaponLine += ", jammed";
-                    }
-                    lines.Add(weaponLine);
+                var ranged = weaponInstance as ItemInstance_WeaponRanged;
+                if (ranged != null)
+                {
+                    weaponLine += ", " + ranged.GetAmmoCount() + " of " + pc.pcStats.GetClipSize() + " ammo";
+                    if (combat && pc.IsJammed()) weaponLine += ", jammed";
                 }
+                lines.Add(weaponLine);
             }
-            catch (Exception ex) { MelonLogger.Warning($"[CharacterAnnouncementHelper] BuildPartyMemberInfoLines weapon section failed: {ex.Message}"); }
 
             // --- Status Effects ---
-            try
+            if (pc.template != null && pc.template.statusEffects != null
+                && pc.template.statusEffects.Count > 0)
             {
-                if (pc.template != null && pc.template.statusEffects != null
-                    && pc.template.statusEffects.Count > 0)
+                foreach (var effect in pc.template.statusEffects)
                 {
-                    foreach (var effect in pc.template.statusEffects)
-                    {
-                        string line = StatusEffectHelper.BuildEffectLine(effect);
-                        if (!string.IsNullOrEmpty(line))
-                            lines.Add(line);
-                    }
+                    string line = StatusEffectHelper.BuildEffectLine(effect);
+                    if (!string.IsNullOrEmpty(line))
+                        lines.Add(line);
                 }
             }
-            catch (Exception ex) { MelonLogger.Warning($"[CharacterAnnouncementHelper] BuildPartyMemberInfoLines status effects section failed: {ex.Message}"); }
 
             return lines;
         }

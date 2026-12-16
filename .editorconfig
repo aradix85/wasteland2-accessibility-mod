@@ -1,0 +1,36 @@
+root = true
+
+[*.cs]
+charset = utf-8
+indent_style = space
+indent_size = 4
+max_line_length = 120
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+# Code nothing uses, and what says the same twice.
+dotnet_diagnostic.IDE0005.severity = warning
+dotnet_diagnostic.IDE0051.severity = warning
+dotnet_diagnostic.IDE0052.severity = warning
+dotnet_diagnostic.IDE0059.severity = warning
+dotnet_diagnostic.IDE0060.severity = warning
+
+# The names this code has: fields and locals camelCase without a mark, the rest PascalCase.
+resharper_csharp_naming_rule.private_instance_fields = aaBb
+resharper_csharp_naming_rule.private_static_fields = aaBb, AaBb
+resharper_csharp_naming_rule.private_static_readonly = AaBb, AA_BB, aaBb
+resharper_csharp_naming_rule.private_constants = AaBb, AA_BB
+
+# Matters of taste that would only change lines.
+resharper_arrange_object_creation_when_type_evident_highlighting = none
+resharper_use_collection_expression_highlighting = none
+resharper_check_namespace_highlighting = none
+resharper_merge_into_pattern_highlighting = none
+resharper_convert_to_primary_constructor_highlighting = none
+
+# Harmony calls these; nothing in the code does.
+[{Patches/**.cs,Core/InputSuppressor.cs,Core/CameraLock.cs,Core/KeyReleaseGuard.cs}]
+resharper_unused_member_global_highlighting = none
+resharper_unused_type_global_highlighting = none
+# __instance and __result are Harmony's names.
+resharper_inconsistent_naming_highlighting = none

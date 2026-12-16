@@ -21,27 +21,20 @@ namespace Wasteland2AccessibilityMod.States
 
         public static string WeaponRange(Mob actor, float distance)
         {
-            try
-            {
-                float pointBlank = actor.stats.GetPointBlankRange();
-                float optimal = actor.stats.GetOptimalRange();
-                float maxRange = actor.stats.GetAttackRange();
+            float pointBlank = actor.stats.GetPointBlankRange();
+            float optimal = actor.stats.GetOptimalRange();
+            float maxRange = actor.stats.GetAttackRange();
 
-                if (maxRange <= 0) return null;
+            if (maxRange <= 0) return null;
 
-                if (distance <= pointBlank)
-                    return "Point blank range";
-                else if (distance <= optimal)
-                    return "Optimal range";
-                else if (distance <= maxRange)
-                    return "Long range";
-                else
-                    return "Out of range";
-            }
-            catch
-            {
-                return null;
-            }
+            if (distance <= pointBlank)
+                return "Point blank range";
+            else if (distance <= optimal)
+                return "Optimal range";
+            else if (distance <= maxRange)
+                return "Long range";
+            else
+                return "Out of range";
         }
 
         /// <summary>party, hostile or friendly.</summary>

@@ -180,8 +180,7 @@ namespace Wasteland2AccessibilityMod.States
                 if (escrow != null && escrow.invPlayer != null)
                 {
                     List<ItemInstance> items;
-                    try { items = escrow.invPlayer.GetFilteredList(InventoryFilter.AllWithJunk); }
-                    catch (Exception e) { MelonLogger.Warning($"[ItemDropoffState] GetFilteredList failed: {e.Message}"); items = null; }
+                    items = escrow.invPlayer.GetFilteredList(InventoryFilter.AllWithJunk);
 
                     if (items != null)
                     {
@@ -342,27 +341,19 @@ namespace Wasteland2AccessibilityMod.States
                 return;
             }
 
-            try
-            {
-                // Same path the on-screen Give button drives (OnTradeClicked): commit the
-                // escrow. The conversation drama detects the handover and usually closes
-                // the popup itself.
-                INV_DragDropItem.RevertCurrentMove();
-                Escrow.ClearJunkFlags();
-                Escrow.RequestTradeAll();
+            // Same path the on-screen Give button drives (OnTradeClicked): commit the
+            // escrow. The conversation drama detects the handover and usually closes
+            // the popup itself.
+            INV_DragDropItem.RevertCurrentMove();
+            Escrow.ClearJunkFlags();
+            Escrow.RequestTradeAll();
 
-                if (menu.playerInventoryContainer != null) menu.playerInventoryContainer.Refresh();
-                if (menu.playerEscrowContainer != null) menu.playerEscrowContainer.Refresh();
+            if (menu.playerInventoryContainer != null) menu.playerInventoryContainer.Refresh();
+            if (menu.playerEscrowContainer != null) menu.playerEscrowContainer.Refresh();
 
-                isDirty = true;
-                ScreenReaderManager.SpeakInterrupt("Items given");
-                ModLog.Debug("[ItemDropoffState] Finalized give");
-            }
-            catch (Exception e)
-            {
-                MelonLogger.Error($"[ItemDropoffState] Give failed: {e.Message}");
-                ScreenReaderManager.SpeakInterrupt("Give failed");
-            }
+            isDirty = true;
+            ScreenReaderManager.SpeakInterrupt("Items given");
+            ModLog.Debug("[ItemDropoffState] Finalized give");
         }
 
         private void CloseMenu()

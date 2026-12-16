@@ -239,44 +239,23 @@ namespace Wasteland2AccessibilityMod.States
         private PC GetEntryCompanion(CHA_CNPCEntry entry)
         {
             if (entry == null || entryCurrentPCField == null) return null;
-            try { return entryCurrentPCField.GetValue(entry) as PC; }
-            catch (Exception ex)
-            {
-                MelonLogger.Warning("[CNPCInfoState] Reading entry companion failed: " + ex.Message);
-                return null;
-            }
+            return entryCurrentPCField.GetValue(entry) as PC;
         }
 
         private string ResolveName(PC pc)
         {
             if (pc == null || pc.pcTemplate == null) return "Unknown";
-            try
-            {
-                return UITextExtractor.CleanText(
-                    Language.Localize(pc.pcTemplate.displayName, false, false, string.Empty));
-            }
-            catch (Exception ex)
-            {
-                MelonLogger.Warning("[CNPCInfoState] Name localization failed: " + ex.Message);
-                return "Unknown";
-            }
+            return UITextExtractor.CleanText(
+                Language.Localize(pc.pcTemplate.displayName, false, false, string.Empty));
         }
 
         private string ResolveProspectNameFromMenu(CNPCInfoMenu menu)
         {
             if (menuCurrentNPCField == null) return null;
-            try
-            {
-                var npc = menuCurrentNPCField.GetValue(menu) as NPC;
-                if (npc == null || npc.npcTemplate == null) return null;
-                return UITextExtractor.CleanText(
-                    Language.Localize(npc.npcTemplate.displayName, false, false, string.Empty));
-            }
-            catch (Exception ex)
-            {
-                MelonLogger.Warning("[CNPCInfoState] Prospect name lookup failed: " + ex.Message);
-                return null;
-            }
+            var npc = menuCurrentNPCField.GetValue(menu) as NPC;
+            if (npc == null || npc.npcTemplate == null) return null;
+            return UITextExtractor.CleanText(
+                Language.Localize(npc.npcTemplate.displayName, false, false, string.Empty));
         }
 
         // --- Navigation ---
@@ -383,15 +362,7 @@ namespace Wasteland2AccessibilityMod.States
         {
             var cnpc = pc as CNPC;
             if (cnpc == null || cnpc.cnpcTemplate == null) return null;
-            try
-            {
-                return "rogue chance " + Mathf.RoundToInt(cnpc.GetRogueChance()) + "%";
-            }
-            catch (Exception ex)
-            {
-                MelonLogger.Warning("[CNPCInfoState] Rogue chance failed: " + ex.Message);
-                return null;
-            }
+            return "rogue chance " + Mathf.RoundToInt(cnpc.GetRogueChance()) + "%";
         }
 
         private void AnnouncePartySpace()
@@ -416,16 +387,8 @@ namespace Wasteland2AccessibilityMod.States
 
         private static bool HasRoomInParty()
         {
-            try
-            {
-                return MonoBehaviourSingleton<Game>.HasInstance()
-                       && MonoBehaviourSingleton<Game>.GetInstance().HasRoomInParty();
-            }
-            catch (Exception ex)
-            {
-                MelonLogger.Warning("[CNPCInfoState] HasRoomInParty failed: " + ex.Message);
-                return false;
-            }
+            return MonoBehaviourSingleton<Game>.HasInstance()
+                   && MonoBehaviourSingleton<Game>.GetInstance().HasRoomInParty();
         }
 
         // --- Actions ---
@@ -449,12 +412,7 @@ namespace Wasteland2AccessibilityMod.States
 
                 ScreenReaderManager.SpeakInterrupt(row.Name + " joins your party");
                 ModLog.Debug("[CNPCInfoState] Accepting " + row.Name);
-                try { menu.OnAcceptClicked(); }
-                catch (Exception ex)
-                {
-                    MelonLogger.Warning("[CNPCInfoState] OnAcceptClicked failed: " + ex.Message);
-                    ScreenReaderManager.SpeakInterrupt("Accept failed");
-                }
+                menu.OnAcceptClicked();
                 return;
             }
 
@@ -488,19 +446,10 @@ namespace Wasteland2AccessibilityMod.States
             ScreenReaderManager.SpeakInterrupt("Dismissing " + row.Name);
             ModLog.Debug("[CNPCInfoState] Dismiss requested for " + row.Name);
 
-            try
-            {
-                // Vanilla's own flow: raises the "Are you sure?" ModalMessageMenu (whose text
-                // names the ranger receiving the inventory), then RemoveCNPCFromParty and
-                // SelfDestruct on confirm. DialogState reads the modal.
-                row.Entry.OnDismissClicked();
-            }
-            catch (Exception ex)
-            {
-                MelonLogger.Warning("[CNPCInfoState] OnDismissClicked failed: " + ex.Message);
-                ScreenReaderManager.SpeakInterrupt("Dismiss failed");
-                return;
-            }
+            // Vanilla's own flow: raises the "Are you sure?" ModalMessageMenu (whose text
+            // names the ranger receiving the inventory), then RemoveCNPCFromParty and
+            // SelfDestruct on confirm. DialogState reads the modal.
+            row.Entry.OnDismissClicked();
 
             // The row disappears once the dismissal is confirmed, so rebuild on return.
             isDirty = true;
@@ -516,13 +465,7 @@ namespace Wasteland2AccessibilityMod.States
                 row != null ? "Declining " + row.Name : "Closing");
             ModLog.Debug("[CNPCInfoState] Declining");
 
-            try { menu.OnDeclineClicked(); }
-            catch (Exception ex)
-            {
-                MelonLogger.Warning("[CNPCInfoState] OnDeclineClicked failed: " + ex.Message);
-                try { menu.OnCloseClicked(); }
-                catch (Exception ex2) { MelonLogger.Warning("[CNPCInfoState] OnCloseClicked failed: " + ex2.Message); }
-            }
+            menu.OnDeclineClicked();
         }
 
         // --- Info browser ---
@@ -537,27 +480,19 @@ namespace Wasteland2AccessibilityMod.States
 
             if (row.Companion != null)
             {
-                try
+                if (row.Companion.pcTemplate != null &&
+                    !string.IsNullOrEmpty(row.Companion.pcTemplate.biography))
                 {
-                    if (row.Companion.pcTemplate != null &&
-                        !string.IsNullOrEmpty(row.Companion.pcTemplate.biography))
-                    {
-                        string bio = UITextExtractor.CleanText(
-                            Language.Localize(row.Companion.pcTemplate.biography, false, false, string.Empty));
-                        if (!string.IsNullOrEmpty(bio)) infoLines.Add(bio);
-                    }
+                    string bio = UITextExtractor.CleanText(
+                        Language.Localize(row.Companion.pcTemplate.biography, false, false, string.Empty));
+                    if (!string.IsNullOrEmpty(bio)) infoLines.Add(bio);
                 }
-                catch (Exception ex) { MelonLogger.Warning("[CNPCInfoState] Biography failed: " + ex.Message); }
 
                 string rogue = FormatRogueChance(row.Companion);
                 if (!string.IsNullOrEmpty(rogue)) infoLines.Add(rogue);
 
-                try
-                {
-                    infoLines.AddRange(
-                        CharacterAnnouncementHelper.BuildPartyMemberInfoLines(row.Companion, false));
-                }
-                catch (Exception ex) { MelonLogger.Warning("[CNPCInfoState] Stat lines failed: " + ex.Message); }
+                infoLines.AddRange(
+                    CharacterAnnouncementHelper.BuildPartyMemberInfoLines(row.Companion, false));
             }
 
             if (infoLines.Count <= 1)

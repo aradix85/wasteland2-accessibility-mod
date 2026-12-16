@@ -38,15 +38,7 @@ namespace Wasteland2AccessibilityMod.States
             if (pc == null) return null;
 
             PathProbe probe;
-            try
-            {
-                probe = PathReachabilityHelper.Probe(pc, target);
-            }
-            catch (Exception ex)
-            {
-                MelonLogger.Warning($"[Reachability] eachability probe failed: {ex.Message}");
-                return null;
-            }
+            probe = PathReachabilityHelper.Probe(pc, target);
 
             ModLog.Debug($"[Reachability] pos={target} "
                 + $"approach={probe.ApproachFound} sampleOffset={probe.SampleOffset:F2} "

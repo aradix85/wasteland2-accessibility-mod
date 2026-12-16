@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using MelonLoader;
 using UnityEngine;
@@ -79,36 +80,13 @@ namespace Wasteland2AccessibilityMod.Core
 
             for (int i = 0; i < states.Count; i++)
             {
-                IAccessibilityState state = states[i];
-                bool currentlyActive = !cutsceneActive && state.IsActive;
-                bool wasActive = previousActiveState[state];
-
-                // Fire activation/deactivation callbacks
-                if (currentlyActive && !wasActive)
+                try
                 {
-                    state.OnActivated();
+                    if (RouteTo(states[i], cutsceneActive, helpRequested)) helpHandled = true;
                 }
-                else if (!currentlyActive && wasActive)
+                catch (Exception failure)
                 {
-                    state.OnDeactivated();
-                }
-
-                previousActiveState[state] = currentlyActive;
-
-                // Route input to highest-priority active state
-                if (currentlyActive && !InputConsumedThisFrame)
-                {
-                    if (helpRequested)
-                    {
-                        ScreenReaderManager.SpeakInterrupt(state.GetHelpText());
-                        InputConsumedThisFrame = true;
-                        helpHandled = true;
-                    }
-                    else if (state.HandleInput())
-                    {
-                        InputConsumedThisFrame = true;
-                        // Don't break - we still need to track activation state for remaining states
-                    }
+                    Report(states[i], failure);
                 }
             }
 
@@ -131,6 +109,46 @@ namespace Wasteland2AccessibilityMod.Core
             {
                 KeyReleaseGuard.ConsumeEnterPress();
             }
+        }
+
+        /// <summary>Lets a state know when it becomes active or stops being so, and gives it this frame's keys
+        /// when no state before it took them. True when it answered the help key.</summary>
+        private static bool RouteTo(IAccessibilityState state, bool cutsceneActive, bool helpRequested)
+        {
+            bool active = !cutsceneActive && state.IsActive;
+            bool wasActive = previousActiveState[state];
+            previousActiveState[state] = active;
+            if (active && !wasActive) state.OnActivated();
+            else if (!active && wasActive) state.OnDeactivated();
+
+            if (!active || InputConsumedThisFrame) return false;
+
+            if (helpRequested)
+            {
+                ScreenReaderManager.SpeakInterrupt(state.GetHelpText());
+                InputConsumedThisFrame = true;
+                return true;
+            }
+
+            InputConsumedThisFrame = state.HandleInput();
+            return false;
+        }
+
+        private static string lastFailure;
+
+        /// <summary>
+        /// The one place that catches what goes wrong while a key is handled: it is said, it goes into the
+        /// log once, and the other states go on.
+        /// </summary>
+        private static void Report(IAccessibilityState state, Exception failure)
+        {
+            string details = state.Name + ": " + failure;
+            if (details != lastFailure) MelonLogger.Error("[InputRouter] " + details);
+            lastFailure = details;
+
+            if (!Input.anyKeyDown) return;
+            InputConsumedThisFrame = true;
+            ScreenReaderManager.SpeakInterrupt("That went wrong in the accessibility mod. Its log says why.");
         }
 
         /// <summary>

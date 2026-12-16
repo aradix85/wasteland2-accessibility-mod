@@ -142,33 +142,29 @@ namespace Wasteland2AccessibilityMod.Helpers
             // so any CHA_DescriptionPanel in the scene works — active or not.
             // We try the in-game / character-creation menus' sub-panels first,
             // then fall back to a scene-wide scan including inactive objects.
-            try
+            var infoMenu = UnityEngine.Object.FindObjectOfType<CharacterInfoMenu>();
+            if (infoMenu != null)
             {
-                var infoMenu = UnityEngine.Object.FindObjectOfType<CharacterInfoMenu>();
-                if (infoMenu != null)
-                {
-                    if (infoMenu.attributePanel != null && infoMenu.attributePanel.descriptionPanel != null)
-                        return infoMenu.attributePanel.descriptionPanel;
-                    if (infoMenu.skillPanel != null && infoMenu.skillPanel.descriptionPanel != null)
-                        return infoMenu.skillPanel.descriptionPanel;
-                    if (infoMenu.traitPanel != null && infoMenu.traitPanel.descriptionPanel != null)
-                        return infoMenu.traitPanel.descriptionPanel;
-                    if (infoMenu.dossierPanel != null && infoMenu.dossierPanel.descriptionPanel != null)
-                        return infoMenu.dossierPanel.descriptionPanel;
-                }
-
-                var charScreen = CharacterScreen.instance;
-                if (charScreen != null)
-                {
-                    if (charScreen.attributePanel != null && charScreen.attributePanel.descriptionPanel != null)
-                        return charScreen.attributePanel.descriptionPanel;
-                    if (charScreen.skillPanel != null && charScreen.skillPanel.descriptionPanel != null)
-                        return charScreen.skillPanel.descriptionPanel;
-                    if (charScreen.traitsPanel != null && charScreen.traitsPanel.descriptionPanel != null)
-                        return charScreen.traitsPanel.descriptionPanel;
-                }
+                if (infoMenu.attributePanel != null && infoMenu.attributePanel.descriptionPanel != null)
+                    return infoMenu.attributePanel.descriptionPanel;
+                if (infoMenu.skillPanel != null && infoMenu.skillPanel.descriptionPanel != null)
+                    return infoMenu.skillPanel.descriptionPanel;
+                if (infoMenu.traitPanel != null && infoMenu.traitPanel.descriptionPanel != null)
+                    return infoMenu.traitPanel.descriptionPanel;
+                if (infoMenu.dossierPanel != null && infoMenu.dossierPanel.descriptionPanel != null)
+                    return infoMenu.dossierPanel.descriptionPanel;
             }
-            catch (Exception ex) { MelonLogger.Warning($"[CharacterAnnouncementHelper] FindAnyDescriptionPanel menu lookup failed: {ex.Message}"); }
+
+            var charScreen = CharacterScreen.instance;
+            if (charScreen != null)
+            {
+                if (charScreen.attributePanel != null && charScreen.attributePanel.descriptionPanel != null)
+                    return charScreen.attributePanel.descriptionPanel;
+                if (charScreen.skillPanel != null && charScreen.skillPanel.descriptionPanel != null)
+                    return charScreen.skillPanel.descriptionPanel;
+                if (charScreen.traitsPanel != null && charScreen.traitsPanel.descriptionPanel != null)
+                    return charScreen.traitsPanel.descriptionPanel;
+            }
 
             // Active first, then any
             var active = UnityEngine.Object.FindObjectOfType<CHA_DescriptionPanel>();

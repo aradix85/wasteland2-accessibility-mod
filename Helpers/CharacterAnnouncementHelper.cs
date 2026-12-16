@@ -97,71 +97,55 @@ namespace Wasteland2AccessibilityMod.Helpers
         public static string GetAttributeEditorAnnouncement(CHA_AttributeEditor editor)
         {
             EnsureReflectionCached();
-            try
+            string name = UITextExtractor.CleanText(editor.nameLabel.text);
+            int value = editor.GetDisplayValue();
+
+            var parts = new List<string>();
+
+            // Value, optionally with cap if reduced
+            int maxValue = GetAttributeMaxValue(editor);
+            if (maxValue > 0 && maxValue < 10)
+                parts.Add($"{name}, {value} of {maxValue}");
+            else
+                parts.Add($"{name}, {value}");
+
+            // Buffed/debuffed, naming *why* and always giving the magnitude.
+            AppendModifierClause(parts, GetEditorPC(editor), editor.attribute, editor.valueLabel);
+
+            // Textual rating from descriptionLabel ("Excellent" / "Good" / "Average" / "Poor")
+            if (editor.descriptionLabel != null && !string.IsNullOrEmpty(editor.descriptionLabel.text))
             {
-                string name = UITextExtractor.CleanText(editor.nameLabel.text);
-                int value = editor.GetDisplayValue();
-
-                var parts = new List<string>();
-
-                // Value, optionally with cap if reduced
-                int maxValue = GetAttributeMaxValue(editor);
-                if (maxValue > 0 && maxValue < 10)
-                    parts.Add($"{name}, {value} of {maxValue}");
-                else
-                    parts.Add($"{name}, {value}");
-
-                // Buffed/debuffed, naming *why* and always giving the magnitude.
-                AppendModifierClause(parts, GetEditorPC(editor), editor.attribute, editor.valueLabel);
-
-                // Textual rating from descriptionLabel ("Excellent" / "Good" / "Average" / "Poor")
-                if (editor.descriptionLabel != null && !string.IsNullOrEmpty(editor.descriptionLabel.text))
-                {
-                    string rating = UITextExtractor.CleanText(editor.descriptionLabel.text);
-                    if (!string.IsNullOrEmpty(rating))
-                        parts.Add(rating);
-                }
-
-                parts.Add("attribute");
-                return string.Join(", ", parts.ToArray());
+                string rating = UITextExtractor.CleanText(editor.descriptionLabel.text);
+                if (!string.IsNullOrEmpty(rating))
+                    parts.Add(rating);
             }
-            catch (Exception ex)
-            {
-                MelonLogger.Warning($"[CharacterAnnouncementHelper] Error announcing attribute: {ex.Message}");
-                return "Attribute";
-            }
+
+            parts.Add("attribute");
+            return string.Join(", ", parts.ToArray());
         }
 
         public static string GetSkillEditorAnnouncement(CHA_SkillEditor editor)
         {
             EnsureReflectionCached();
-            try
-            {
-                string name = UITextExtractor.CleanText(editor.nameLabel.text);
-                int value = editor.GetDisplayValue();
+            string name = UITextExtractor.CleanText(editor.nameLabel.text);
+            int value = editor.GetDisplayValue();
 
-                var parts = new List<string>();
+            var parts = new List<string>();
 
-                // Level, optionally with cap if reduced below 10
-                int skillCap = GetSkillCap(editor);
-                if (skillCap > 0 && skillCap < 10)
-                    parts.Add($"{name}, level {value} of {skillCap}");
-                else
-                    parts.Add($"{name}, level {value}");
+            // Level, optionally with cap if reduced below 10
+            int skillCap = GetSkillCap(editor);
+            if (skillCap > 0 && skillCap < 10)
+                parts.Add($"{name}, level {value} of {skillCap}");
+            else
+                parts.Add($"{name}, level {value}");
 
-                if (editor.valueLabel.color == GUIManager.unlearnedTextColor)
-                    parts.Add("unlearned");
-                else
-                    AppendModifierClause(parts, GetEditorPC(editor), editor.skill, editor.valueLabel);
+            if (editor.valueLabel.color == GUIManager.unlearnedTextColor)
+                parts.Add("unlearned");
+            else
+                AppendModifierClause(parts, GetEditorPC(editor), editor.skill, editor.valueLabel);
 
-                parts.Add("skill");
-                return string.Join(", ", parts.ToArray());
-            }
-            catch (Exception ex)
-            {
-                MelonLogger.Warning($"[CharacterAnnouncementHelper] Error announcing skill: {ex.Message}");
-                return "Skill";
-            }
+            parts.Add("skill");
+            return string.Join(", ", parts.ToArray());
         }
 
         // ========== Buff/Debuff/Cap Helpers ==========
@@ -221,38 +205,30 @@ namespace Wasteland2AccessibilityMod.Helpers
         public static string GetTraitEditorAnnouncement(CHA_TraitEditor editor)
         {
             EnsureReflectionCached();
-            try
-            {
-                Trait trait = TraitEditorTrait.Get(editor);
+            Trait trait = TraitEditorTrait.Get(editor);
 
-                string name = ResolveTraitName(editor, trait);
-                bool isChecked = editor.checkbox != null && editor.checkbox.value;
-                bool isLocked = editor.checkboxButton != null && !editor.checkboxButton.isEnabled && !isChecked;
+            string name = ResolveTraitName(editor, trait);
+            bool isChecked = editor.checkbox != null && editor.checkbox.value;
+            bool isLocked = editor.checkboxButton != null && !editor.checkboxButton.isEnabled && !isChecked;
 
-                var parts = new List<string> { name };
+            var parts = new List<string> { name };
 
-                // Lifecycle state — match what a sighted user sees from the description panel
-                string availability = GetTraitAvailabilityState(editor, trait, isChecked, isLocked);
-                if (!string.IsNullOrEmpty(availability))
-                    parts.Add(availability);
-                else
-                    parts.Add(isChecked ? "selected" : "not selected");
+            // Lifecycle state — match what a sighted user sees from the description panel
+            string availability = GetTraitAvailabilityState(editor, trait, isChecked, isLocked);
+            if (!string.IsNullOrEmpty(availability))
+                parts.Add(availability);
+            else
+                parts.Add(isChecked ? "selected" : "not selected");
 
-                // Inline the short effects text so a quirk reads as "Name, available, +1
-                // Intelligence, quirk" — the player can tell what it does without pressing I
-                // (which still opens the full breakdown for the longer details).
-                string inlineEffects = GetTraitInlineEffects(trait);
-                if (!string.IsNullOrEmpty(inlineEffects))
-                    parts.Add(inlineEffects);
+            // Inline the short effects text so a quirk reads as "Name, available, +1
+            // Intelligence, quirk" — the player can tell what it does without pressing I
+            // (which still opens the full breakdown for the longer details).
+            string inlineEffects = GetTraitInlineEffects(trait);
+            if (!string.IsNullOrEmpty(inlineEffects))
+                parts.Add(inlineEffects);
 
-                parts.Add("quirk");
-                return string.Join(", ", parts.ToArray());
-            }
-            catch (Exception ex)
-            {
-                MelonLogger.Warning($"[CharacterAnnouncementHelper] Error announcing trait: {ex.Message}");
-                return "Trait";
-            }
+            parts.Add("quirk");
+            return string.Join(", ", parts.ToArray());
         }
 
         private static string ResolveTraitName(CHA_TraitEditor editor, Trait trait)
@@ -284,23 +260,15 @@ namespace Wasteland2AccessibilityMod.Helpers
         private static string GetTraitInlineEffects(Trait trait)
         {
             if (trait == null) return "";
-            try
-            {
-                string text = "";
-                if (!string.IsNullOrEmpty(trait.effectsDescription))
-                    text = UITextExtractor.CleanText(
-                        Language.Localize(trait.effectsDescription, false, false, string.Empty));
-                if (string.IsNullOrEmpty(text) && !string.IsNullOrEmpty(trait.description))
-                    text = UITextExtractor.CleanText(
-                        Language.Localize(trait.description, false, false, string.Empty));
-                if (string.IsNullOrEmpty(text)) return "";
-                return text.Replace("\r\n", " ").Replace("\n", " ").Trim();
-            }
-            catch (Exception ex)
-            {
-                MelonLogger.Warning($"[CharacterAnnouncementHelper] Error building inline trait effects: {ex.Message}");
-                return "";
-            }
+            string text = "";
+            if (!string.IsNullOrEmpty(trait.effectsDescription))
+                text = UITextExtractor.CleanText(
+                    Language.Localize(trait.effectsDescription, false, false, string.Empty));
+            if (string.IsNullOrEmpty(text) && !string.IsNullOrEmpty(trait.description))
+                text = UITextExtractor.CleanText(
+                    Language.Localize(trait.description, false, false, string.Empty));
+            if (string.IsNullOrEmpty(text)) return "";
+            return text.Replace("\r\n", " ").Replace("\n", " ").Trim();
         }
 
         /// <summary>
@@ -331,42 +299,38 @@ namespace Wasteland2AccessibilityMod.Helpers
         /// </summary>
         private static string GetTraitAvailabilityState(CHA_TraitEditor editor, Trait trait, bool isChecked, bool isLocked)
         {
-            try
-            {
-                if (trait == null)
-                    return ""; // "no quirk" placeholder — no availability text
+            if (trait == null)
+                return ""; // "no quirk" placeholder — no availability text
 
-                if (isChecked)
-                    return "purchased";
+            if (isChecked)
+                return "purchased";
 
-                bool inCC = MonoBehaviourSingleton<HUD_Controller>.HasInstance() == false
-                            && MonoBehaviourSingleton<HUD_WorldMapController>.HasInstance() == false;
-                if (inCC)
-                    return isLocked ? "locked" : "available";
-
-                // The panel that owns this editor knows both the PC it was populated for and
-                // the points left. The PC must come from the panel, not from the party leader —
-                // the character screen can be showing any party member.
-                var panel = NGUITools.FindInParents<CHA_TraitsPanel>(editor.gameObject);
-
-                var pc = GetTraitsPanelPC(panel);
-                if (pc == null || pc.pcTemplate == null)
-                    return isLocked ? "locked" : "";
-
-                if (pc.pcTemplate.HasTrait(trait.name))
-                    return "purchased";
-
-                int pointsRemaining = panel != null ? panel.GetPointsRemaining() : -1;
-
-                if (pointsRemaining == 0)
-                    return "insufficient perk points";
-
-                if (!pc.pcTemplate.CanAcquireTrait(trait))
-                    return "requirements not met";
-
+            bool inCC = MonoBehaviourSingleton<HUD_Controller>.HasInstance() == false
+                        && MonoBehaviourSingleton<HUD_WorldMapController>.HasInstance() == false;
+            if (inCC)
                 return isLocked ? "locked" : "available";
-            }
-            catch { return isLocked ? "locked" : ""; }
+
+            // The panel that owns this editor knows both the PC it was populated for and
+            // the points left. The PC must come from the panel, not from the party leader —
+            // the character screen can be showing any party member.
+            var panel = NGUITools.FindInParents<CHA_TraitsPanel>(editor.gameObject);
+
+            var pc = GetTraitsPanelPC(panel);
+            if (pc == null || pc.pcTemplate == null)
+                return isLocked ? "locked" : "";
+
+            if (pc.pcTemplate.HasTrait(trait.name))
+                return "purchased";
+
+            int pointsRemaining = panel != null ? panel.GetPointsRemaining() : -1;
+
+            if (pointsRemaining == 0)
+                return "insufficient perk points";
+
+            if (!pc.pcTemplate.CanAcquireTrait(trait))
+                return "requirements not met";
+
+            return isLocked ? "locked" : "available";
         }
 
         /// <summary>

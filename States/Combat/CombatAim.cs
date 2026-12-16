@@ -113,93 +113,81 @@ namespace Wasteland2AccessibilityMod.States
                 return;
             }
 
-            try
+            // Check AP
+            int attackAP = User.GetActionPointsToAttack();
+            if (User.combatActionPointsRemaining < attackAP)
             {
-                // Check AP
-                int attackAP = User.GetActionPointsToAttack();
-                if (User.combatActionPointsRemaining < attackAP)
+                ScreenReaderManager.SpeakInterrupt("Not enough AP");
+                return;
+            }
+
+            // Look for a targetable on the tile: mob, destructible object, or explosive
+            Targetable target = FindTarget();
+
+            // Validate range and line of sight before firing — the game rejects
+            // these shots silently, so the user needs explicit feedback
+            if (target != null)
+            {
+                string tName = GetTargetableName(target);
+                float distance = Vector3.Distance(User.transform.position, target.transform.position);
+                float attackRange = User.stats.GetAttackRange();
+                if (distance > attackRange)
                 {
-                    ScreenReaderManager.SpeakInterrupt("Not enough AP");
+                    ScreenReaderManager.SpeakInterrupt(tName + " is out of range");
                     return;
                 }
-
-                // Look for a targetable on the tile: mob, destructible object, or explosive
-                Targetable target = FindTarget();
-
-                // Validate range and line of sight before firing — the game rejects
-                // these shots silently, so the user needs explicit feedback
-                if (target != null)
+                if (!User.TargetVisible(target))
                 {
-                    string tName = GetTargetableName(target);
-                    float distance = Vector3.Distance(User.transform.position, target.transform.position);
-                    float attackRange = User.stats.GetAttackRange();
-                    if (distance > attackRange)
-                    {
-                        ScreenReaderManager.SpeakInterrupt(tName + " is out of range");
-                        return;
-                    }
-                    try
-                    {
-                        if (!User.TargetVisible(target))
-                        {
-                            ScreenReaderManager.SpeakInterrupt("No line of sight to " + tName);
-                            return;
-                        }
-                    }
-                    catch (Exception ex) { MelonLogger.Warning($"[Combat] free-aim TargetVisible check failed: {ex.Message}"); }
-                }
-
-                // Nothing targetable on the tile. Vanilla still fires here — an intentional
-                // miss at the aim position (InputManager.cs:3336) — so the shot stays
-                // available; what changes is how much warning it comes with.
-                //
-                // Static scenery cover (P_CoverLow_* etc. — a Cover-layer collider with no
-                // hitpoints) can't be destroyed, so the shot would burn AP for nothing.
-                // Warn first and require a second Enter on the same tile to confirm, so the
-                // user never spends the action without hearing that it's wasted.
-                if (target == null && OnIndestructibleCover && !wastedShot.Confirm(cursor.CursorPosition,
-                        "That cover can't be destroyed. Shooting it will waste " + attackAP +
-                        " AP. Press Enter again to shoot anyway, or Escape to cancel"))
+                    ScreenReaderManager.SpeakInterrupt("No line of sight to " + tName);
                     return;
-                wastedShot.Reset();
-
-                var inputManager = MonoBehaviourSingleton<InputManager>.GetInstance();
-                inputManager.ClearSelectedSquare();
-
-                var evt = ObjectPool.Get<EventInfo_CommandAttack>();
-                evt.pc = User;
-                evt.coneAttack = false;
-                evt.specialAttack = false;
-                evt.isAOESetup = false;
-
-                if (target != null)
-                {
-                    evt.target = target;
-                    evt.intentionalMiss = false;
-                    string targetName = GetTargetableName(target);
-                    ScreenReaderManager.SpeakInterrupt("Shooting at " + targetName);
-                }
-                else
-                {
-                    // Intentional miss - shoot at cursor position
-                    evt.target = null;
-                    evt.intentionalMiss = true;
-                    evt.aimDirection = cursor.CursorPosition;
-                    evt.meleeMoveToRange = false;
-                    ScreenReaderManager.SpeakInterrupt("Shooting at ground");
-                }
-
-                MonoBehaviourSingleton<EventManager>.GetInstance().Publish(evt);
-
-                if (MonoBehaviourSingleton<CombatManager>.GetInstance().inCombat)
-                {
-                    MonoBehaviourSingleton<CombatAStar>.GetInstance().ClearPath();
                 }
             }
-            catch (Exception ex)
+
+            // Nothing targetable on the tile. Vanilla still fires here — an intentional
+            // miss at the aim position (InputManager.cs:3336) — so the shot stays
+            // available; what changes is how much warning it comes with.
+            //
+            // Static scenery cover (P_CoverLow_* etc. — a Cover-layer collider with no
+            // hitpoints) can't be destroyed, so the shot would burn AP for nothing.
+            // Warn first and require a second Enter on the same tile to confirm, so the
+            // user never spends the action without hearing that it's wasted.
+            if (target == null && OnIndestructibleCover && !wastedShot.Confirm(cursor.CursorPosition,
+                    "That cover can't be destroyed. Shooting it will waste " + attackAP +
+                    " AP. Press Enter again to shoot anyway, or Escape to cancel"))
+                return;
+            wastedShot.Reset();
+
+            var inputManager = MonoBehaviourSingleton<InputManager>.GetInstance();
+            inputManager.ClearSelectedSquare();
+
+            var evt = ObjectPool.Get<EventInfo_CommandAttack>();
+            evt.pc = User;
+            evt.coneAttack = false;
+            evt.specialAttack = false;
+            evt.isAOESetup = false;
+
+            if (target != null)
             {
-                MelonLogger.Warning($"[Combat] Free aim error: {ex.Message}");
-                ScreenReaderManager.SpeakInterrupt("Shot failed");
+                evt.target = target;
+                evt.intentionalMiss = false;
+                string targetName = GetTargetableName(target);
+                ScreenReaderManager.SpeakInterrupt("Shooting at " + targetName);
+            }
+            else
+            {
+                // Intentional miss - shoot at cursor position
+                evt.target = null;
+                evt.intentionalMiss = true;
+                evt.aimDirection = cursor.CursorPosition;
+                evt.meleeMoveToRange = false;
+                ScreenReaderManager.SpeakInterrupt("Shooting at ground");
+            }
+
+            MonoBehaviourSingleton<EventManager>.GetInstance().Publish(evt);
+
+            if (MonoBehaviourSingleton<CombatManager>.GetInstance().inCombat)
+            {
+                MonoBehaviourSingleton<CombatAStar>.GetInstance().ClearPath();
             }
 
             User = null;
@@ -231,14 +219,10 @@ namespace Wasteland2AccessibilityMod.States
             }
 
             string weapon = "area weapon";
-            try
-            {
-                var template = User.stats.GetWeaponTemplate();
-                if (template != null)
-                    weapon = UITextExtractor.CleanText(
-                        Language.Localize(template.displayName, false, false, string.Empty));
-            }
-            catch (Exception ex) { MelonLogger.Warning($"[Combat] AoE weapon name failed: {ex.Message}"); }
+            var template = User.stats.GetWeaponTemplate();
+            if (template != null)
+                weapon = UITextExtractor.CleanText(
+                    Language.Localize(template.displayName, false, false, string.Empty));
 
             ScreenReaderManager.SpeakInterrupt(
                 "Throwing " + weapon + ", " + summary.Describe(ObjectNames.OfMob(User)));
