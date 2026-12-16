@@ -63,53 +63,8 @@ namespace Wasteland2AccessibilityMod.Helpers
             }
             catch (Exception ex) { MelonLogger.Warning($"[StatusEffectHelper] BuildEffectLine description section failed: {ex.Message}"); }
 
-            // --- HP change over time ---
-            try
-            {
-                int hpChange = effect.GetHPChange();
-                if (hpChange != 0 && effect.secondsPerHitpointChange > 0)
-                {
-                    string sign = hpChange > 0 ? "+" : "";
-                    string seconds = effect.secondsPerHitpointChange == 1 ? "second" : "seconds";
-                    parts.Add(sign + hpChange + " CON every " + effect.secondsPerHitpointChange + " " + seconds);
-                }
-            }
-            catch (Exception ex) { MelonLogger.Warning($"[StatusEffectHelper] BuildEffectLine HP-change section failed: {ex.Message}"); }
-
-            // --- Stat modifications ---
-            try
-            {
-                if (effect.statEffects != null && effect.statEffects.Length > 0
-                    && MonoBehaviourSingleton<PCStatsManager>.HasInstance())
-                {
-                    foreach (var stat in effect.statEffects)
-                    {
-                        if (stat == null) continue;
-                        BaseStat characteristic = MonoBehaviourSingleton<PCStatsManager>.GetInstance()
-                            .GetCharacteristic(stat.statName);
-                        if (characteristic != null)
-                        {
-                            string statDisplay = Language.Localize(
-                                characteristic.displayName, false, false, string.Empty);
-                            int amount = stat.amount;
-                            string sign = amount > 0 ? "+" : "";
-                            string valueStr;
-                            if (stat.statName == PCStatsManager.combatSpeed)
-                            {
-                                float scaled = (float)amount / 100f;
-                                valueStr = sign + scaled.ToString("0.0");
-                            }
-                            else
-                            {
-                                valueStr = sign + amount.ToString();
-                            }
-                            string unit = characteristic.GetUnitString();
-                            parts.Add(valueStr + unit + " " + UITextExtractor.CleanText(statDisplay));
-                        }
-                    }
-                }
-            }
-            catch (Exception ex) { MelonLogger.Warning($"[StatusEffectHelper] BuildEffectLine stat-modifications section failed: {ex.Message}"); }
+            // --- HP change over time, stat modifiers, loss of control ---
+            parts.AddRange(UITextExtractor.CleanLines(effect.GetTooltipModifiersString(0, false)));
 
             // --- Duration remaining ---
             try

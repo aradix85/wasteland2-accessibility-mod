@@ -1459,32 +1459,12 @@ namespace Wasteland2AccessibilityMod.States
                 : null;
 
             var lines = InventoryFormatting.BuildItemInfoLines(
-                item, pc, ResolveActiveInfoBox(),
+                item, pc,
                 equippedSlotName: equippedSlotName,
                 comparisonEquipped: comparisonEquipped,
                 valueLinesOverride: null);
 
             infoLines.AddRange(lines);
-        }
-
-        /// <summary>
-        /// Finds the ItemInfoBox backing whichever inventory UI is currently active so the
-        /// info browser can scrape the same visible labels a sighted player reads.
-        /// </summary>
-        private ItemInfoBox ResolveActiveInfoBox()
-        {
-            var charInfoMenu = UnityEngine.Object.FindObjectOfType<CharacterInfoMenu>();
-            if (charInfoMenu != null)
-            {
-                var infoBox = charInfoMenu.GetComponentInChildren<ItemInfoBox>();
-                if (infoBox != null) return infoBox;
-            }
-
-            var popupInv = UnityEngine.Object.FindObjectOfType<PopupInventoryMenu>();
-            if (popupInv != null)
-                return popupInv.itemInfoBox ?? popupInv.descriptionPanel;
-
-            return null;
         }
 
         // Returns the equipped ItemInstance to compare the focused item against:

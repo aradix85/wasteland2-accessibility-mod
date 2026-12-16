@@ -40,9 +40,9 @@ namespace Wasteland2AccessibilityMod.Patches
     public class CHA_AttributePanel_PopulateData_Patch
     {
         [HarmonyPostfix]
-        public static void Postfix(CHA_AttributePanel __instance, PC player)
+        public static void Postfix(CHA_AttributePanel __instance, PC pc)
         {
-            if (player != null && __instance.pointsRemainingLabel != null)
+            if (pc != null && __instance.pointsRemainingLabel != null)
             {
                 string pointsText = __instance.pointsRemainingLabel.text;
                 if (!string.IsNullOrEmpty(pointsText))
@@ -87,7 +87,7 @@ namespace Wasteland2AccessibilityMod.Patches
     public class CHA_StatDisplay_SetValue_Patch
     {
         [HarmonyPostfix]
-        public static void Postfix(CHA_StatDisplay __instance, int newValue)
+        public static void Postfix(CHA_StatDisplay __instance)
         {
             // Only announce if this stat is currently selected
             if (UICamera.selectedObject == __instance.gameObject && __instance.nameLabel != null && __instance.valueLabel != null)
@@ -167,7 +167,7 @@ namespace Wasteland2AccessibilityMod.Patches
     public class CHA_AttributeEditor_SetCurrentValue_Patch
     {
         [HarmonyPostfix]
-        public static void Postfix(CHA_AttributeEditor __instance, int newValue)
+        public static void Postfix(CHA_AttributeEditor __instance)
         {
             // Only announce if this editor is selected
             if (UICamera.selectedObject != null && UICamera.selectedObject.transform.IsChildOf(__instance.transform))
@@ -175,7 +175,7 @@ namespace Wasteland2AccessibilityMod.Patches
                 if (__instance.nameLabel != null)
                 {
                     string attributeName = UITextExtractor.CleanText(__instance.nameLabel.text);
-                    string announcement = $"{attributeName} {newValue}";
+                    string announcement = $"{attributeName} {__instance.GetDisplayValue()}";
                     ScreenReaderManager.Speak(announcement);
                 }
             }
@@ -189,7 +189,7 @@ namespace Wasteland2AccessibilityMod.Patches
     public class CHA_SkillEditor_SetCurrentValue_Patch
     {
         [HarmonyPostfix]
-        public static void Postfix(CHA_SkillEditor __instance, int newValue)
+        public static void Postfix(CHA_SkillEditor __instance)
         {
             // Only announce if this editor is selected
             if (UICamera.selectedObject != null && UICamera.selectedObject.transform.IsChildOf(__instance.transform))
@@ -197,7 +197,7 @@ namespace Wasteland2AccessibilityMod.Patches
                 if (__instance.nameLabel != null)
                 {
                     string skillName = UITextExtractor.CleanText(__instance.nameLabel.text);
-                    string announcement = $"{skillName} level {newValue}";
+                    string announcement = $"{skillName} level {__instance.GetDisplayValue()}";
                     ScreenReaderManager.Speak(announcement);
                 }
             }

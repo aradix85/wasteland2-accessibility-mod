@@ -40,7 +40,6 @@ namespace Wasteland2AccessibilityMod.States
         private bool cameraFollowsCursor = true;
 
         // Reflection for private fields
-        private static FieldInfo intendedPathField;
 
         // Last announcement for repeat
         private string lastAnnouncement = "";
@@ -65,7 +64,7 @@ namespace Wasteland2AccessibilityMod.States
                 if (game.state != GameState.WorldMap) return false;
 
                 if (WorldMapManager.instance == null) return false;
-                if (WorldMapParty.instance == null) return false;
+                if (WorldMapParty.Instance == null) return false;
 
                 if (Drama.isConversationOn) return false;
 
@@ -96,9 +95,9 @@ namespace Wasteland2AccessibilityMod.States
             if (!cursorInitialized || mapChanged)
             {
                 // First activation or map change: initialize cursor to party position
-                if (WorldMapParty.instance != null)
+                if (WorldMapParty.Instance != null)
                 {
-                    cursorPosition = WorldMapParty.instance.transform.position;
+                    cursorPosition = WorldMapParty.Instance.transform.position;
                     cursorInitialized = true;
                 }
 
@@ -424,9 +423,9 @@ namespace Wasteland2AccessibilityMod.States
 
         private string GetEmptyTileAnnouncement()
         {
-            if (WorldMapParty.instance == null) return "Empty";
+            if (WorldMapParty.Instance == null) return "Empty";
 
-            Vector3 partyPos = WorldMapParty.instance.transform.position;
+            Vector3 partyPos = WorldMapParty.Instance.transform.position;
             float distance = WorldMapMath.Vector2Distance(cursorPosition, partyPos);
             string direction = DirectionHelper.GetDirectionDescription(partyPos, cursorPosition);
 
@@ -446,21 +445,21 @@ namespace Wasteland2AccessibilityMod.States
 
         private void SnapCameraToCursor()
         {
-            if (WorldMapCameraController.instance == null) return;
-            WorldMapCameraController.instance.Snap(cursorPosition, false);
+            if (WorldMapCameraController.Instance == null) return;
+            WorldMapCameraController.Instance.Snap(cursorPosition, false);
         }
 
         // --- Jump commands ---
 
         private void JumpToParty()
         {
-            if (WorldMapParty.instance == null)
+            if (WorldMapParty.Instance == null)
             {
                 ScreenReaderManager.SpeakInterrupt("Party not found");
                 return;
             }
 
-            cursorPosition = WorldMapParty.instance.transform.position;
+            cursorPosition = WorldMapParty.Instance.transform.position;
             WorldMapProximityAlert.Reset();
 
             if (cameraFollowsCursor)
@@ -552,7 +551,7 @@ namespace Wasteland2AccessibilityMod.States
 
         private void AnnounceWaterCostToCursor()
         {
-            var party = WorldMapParty.instance;
+            var party = WorldMapParty.Instance;
             if (party == null)
             {
                 ScreenReaderManager.SpeakInterrupt("Party not found");
@@ -584,13 +583,13 @@ namespace Wasteland2AccessibilityMod.States
 
         private void AnnounceDistanceToParty()
         {
-            if (WorldMapParty.instance == null)
+            if (WorldMapParty.Instance == null)
             {
                 ScreenReaderManager.SpeakInterrupt("Party not found");
                 return;
             }
 
-            Vector3 partyPos = WorldMapParty.instance.transform.position;
+            Vector3 partyPos = WorldMapParty.Instance.transform.position;
             float distance = WorldMapMath.Vector2Distance(cursorPosition, partyPos);
             string direction = DirectionHelper.GetDirectionDescription(cursorPosition, partyPos);
 
@@ -602,7 +601,7 @@ namespace Wasteland2AccessibilityMod.States
 
         private void MovePartyToCursor()
         {
-            var party = WorldMapParty.instance;
+            var party = WorldMapParty.Instance;
             if (party == null)
             {
                 ScreenReaderManager.SpeakInterrupt("Party not available");
@@ -618,29 +617,14 @@ namespace Wasteland2AccessibilityMod.States
             }
 
             party.StopAndClear();
-            party.targetPOI = null;
-            int waterCost = party.CalculatePath(hit.position);
-
-            // Check if path crosses radiation (intendedPath is private, use reflection)
-            string radiationWarning = "";
-            try
+            var path = new NavMeshPath();
+            if (!party.navMeshAgent.CalculatePath(hit.position, path) || path.status != NavMeshPathStatus.PathComplete)
             {
-                if (intendedPathField == null)
-                    intendedPathField = typeof(WorldMapParty).GetField("intendedPath", BindingFlags.NonPublic | BindingFlags.Instance);
-
-                if (intendedPathField != null)
-                {
-                    var path = intendedPathField.GetValue(party) as NavMeshPath;
-                    if (path != null && path.corners != null && path.corners.Length > 1)
-                    {
-                        radiationWarning = WorldMapProximityAlert.CheckPathForRadiation(path.corners);
-                    }
-                }
+                ScreenReaderManager.SpeakInterrupt("Cannot move to this position");
+                return;
             }
-            catch (System.Exception ex)
-            {
-                MelonLogger.Warning($"[WorldMapState] Could not check path for radiation: {ex.Message}");
-            }
+            int waterCost = party.CalculatePath(hit.position, false, null);
+            string radiationWarning = path.corners.Length > 1 ? WorldMapProximityAlert.CheckPathForRadiation(path.corners) : "";
 
             // Build announcement
             string announcement = $"Moving party, {waterCost} water";
@@ -657,7 +641,7 @@ namespace Wasteland2AccessibilityMod.States
 
         private void StopParty()
         {
-            var party = WorldMapParty.instance;
+            var party = WorldMapParty.Instance;
             if (party == null) return;
 
             // Check if party is actually moving
@@ -683,8 +667,8 @@ namespace Wasteland2AccessibilityMod.States
         {
             // Find closest visible POI to cursor
             WorldMapPOI[] pois = null;
-            if (WorldMapInput.instance != null)
-                pois = WorldMapInput.instance.pois;
+            if (WorldMapInput.Instance != null)
+                pois = WorldMapInput.Instance.pois;
             if (pois == null || pois.Length == 0)
                 pois = Object.FindObjectsOfType(typeof(WorldMapPOI)) as WorldMapPOI[];
 
@@ -726,7 +710,7 @@ namespace Wasteland2AccessibilityMod.States
             }
 
             // Check if party is already within range
-            var party = WorldMapParty.instance;
+            var party = WorldMapParty.Instance;
             if (party == null) return;
 
             string poiName = WorldMapNavigationManager.GetPOIName(closestPOI);
@@ -744,8 +728,7 @@ namespace Wasteland2AccessibilityMod.States
             {
                 // Path party to POI
                 party.StopAndClear();
-                party.targetPOI = closestPOI;
-                int waterCost = party.CalculatePath(closestPOI.transform.position);
+                int waterCost = party.CalculatePath(closestPOI.transform.position, false, closestPOI);
                 party.StartMoving();
 
                 ScreenReaderManager.SpeakInterrupt($"Moving to {poiName}, {waterCost} water");
@@ -763,9 +746,9 @@ namespace Wasteland2AccessibilityMod.States
             parts.Add($"Step size {stepSize}");
 
             // Distance from party
-            if (WorldMapParty.instance != null)
+            if (WorldMapParty.Instance != null)
             {
-                Vector3 partyPos = WorldMapParty.instance.transform.position;
+                Vector3 partyPos = WorldMapParty.Instance.transform.position;
                 float partyDist = WorldMapMath.Vector2Distance(cursorPosition, partyPos);
                 string partyDir = DirectionHelper.GetDirectionDescription(partyPos, cursorPosition);
                 parts.Add($"{Mathf.RoundToInt(partyDist)} units {partyDir} from party");
@@ -781,8 +764,8 @@ namespace Wasteland2AccessibilityMod.States
 
             // Nearest POI
             WorldMapPOI[] pois = null;
-            if (WorldMapInput.instance != null)
-                pois = WorldMapInput.instance.pois;
+            if (WorldMapInput.Instance != null)
+                pois = WorldMapInput.Instance.pois;
             if (pois == null)
                 pois = Object.FindObjectsOfType(typeof(WorldMapPOI)) as WorldMapPOI[];
 

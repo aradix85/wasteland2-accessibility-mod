@@ -362,7 +362,7 @@ namespace Wasteland2AccessibilityMod.Patches
             }
 
             // Check if any weapons support this mod type
-            if (!PCInventory.DoesPartyHaveWeaponsSupportingMods(modTemplate.slot))
+            if (!PCInventory.DoesPartyHaveWeaponsSupportingMods(modTemplate.modSlot))
             {
                 ScreenReaderManager.SpeakInterrupt("No weapons in party support this mod type");
                 return false;
@@ -384,11 +384,11 @@ namespace Wasteland2AccessibilityMod.Patches
     public class ModItemMenu_PopulateData_Patch
     {
         [HarmonyPostfix]
-        public static void Postfix(ModItemMenu __instance, ItemInstance_Mod item)
+        public static void Postfix(ModItemMenu __instance, ItemInstance_Mod mod)
         {
-            if (item == null || item.template == null) return;
+            if (mod == null || mod.template == null) return;
 
-            string modName = UITextExtractor.CleanText(item.template.displayName);
+            string modName = UITextExtractor.CleanText(mod.template.displayName);
 
             // Count compatible weapons in the grid
             int weaponCount = 0;
@@ -651,8 +651,7 @@ namespace Wasteland2AccessibilityMod.Patches
                     }
                 },
                 Language.Localize("<@>Cancel", false, false, string.Empty),
-                null,  // no cancel callback needed
-                0f     // no unit value (not trading)
+                null   // no cancel callback needed
             );
         }
 
@@ -701,7 +700,7 @@ namespace Wasteland2AccessibilityMod.Patches
             {
                 dragDropItem.ownerInventory.RemoveItemInstance(item, transferQty, true);
                 EventInfo_InventoryModified inventoryModified = ObjectPool.Get<EventInfo_InventoryModified>();
-                inventoryModified.target = dragDropItem.ownerInventory;
+                inventoryModified.targetInventory = dragDropItem.ownerInventory;
                 MonoBehaviourSingleton<EventManager>.GetInstance().Publish(inventoryModified);
             }
 
@@ -729,7 +728,7 @@ namespace Wasteland2AccessibilityMod.Patches
             ModLog.Debug($"[GiveTo] Transferred {itemName} (x{transferQty}) from {ownerPC?.name ?? "?"} to {targetName}");
 
             // Check encumbrance
-            float maxWeight = targetPC.pcStats.GetMaxWeight();
+            float maxWeight = targetPC.pcStats.GetMaxCarryWeight();
             float currentWeight = targetPC.inventory.WeightInPossession();
             if (currentWeight > maxWeight * 0.8f)
             {

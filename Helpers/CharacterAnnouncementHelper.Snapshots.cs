@@ -12,137 +12,65 @@ namespace Wasteland2AccessibilityMod.Helpers
     {
         // ========== Derived Stats ==========
 
-        public static string FormatDerivedStatValue(int rawValue, StatDisplayType displayType)
+        /// <summary>
+        /// The name a derived stat has on the character screen. The ranged hit bonus has no stat
+        /// object of its own; CHA_StatDisplay names it the same way.
+        /// </summary>
+        private static string DerivedStatDisplayName(string statName)
         {
-            switch (displayType)
-            {
-                case StatDisplayType.Percent:
-                    return Mathf.Clamp(rawValue, 0, 100) + "%";
-                case StatDisplayType.ActionPoint:
-                    return rawValue + " AP";
-                case StatDisplayType.CombatMovement:
-                    float val = (float)rawValue / 100f;
-                    return val.ToString("F1");
-                case StatDisplayType.Meters:
-                    return rawValue + " meters";
-                case StatDisplayType.Pounds:
-                    return rawValue + " lbs";
-                default:
-                    return rawValue.ToString();
-            }
+            return UITextExtractor.CleanText(Language.Localize(statName == PCStatsManager.bonusRangedHitChance
+                ? "<@>Ranged Hit Bonus"
+                : BaseStat.Get(statName).displayName));
+        }
+
+        /// <summary>A derived stat as CHA_StatDisplay shows it: calculated for the PC's situation, with its unit.</summary>
+        private static string DerivedStatValueText(PC pc, string statName)
+        {
+            float value = pc.pcStats.CalculateStat(statName, pc.GetSituationBitsWithCover()).total;
+            BaseStat unitStat = BaseStat.Get(statName == PCStatsManager.bonusRangedHitChance ? PCStatsManager.chanceToHit : statName);
+            return UITextExtractor.CleanText(
+                unitStat.GetValueTooltipString(value, StatCalc.Operation.Add, false, false, true));
         }
 
         public static void AnnounceDerivedStat(PC pc, int index, bool interrupt = true)
         {
-            if (index < 0 || index >= DerivedStatNames.Length) return;
+            string[] names = DerivedStatNames;
+            if (pc == null || index < 0 || index >= names.Length) return;
 
-            string statName = DerivedStatNames[index];
-
-            try
-            {
-                var statsManager = MonoBehaviourSingleton<PCStatsManager>.GetInstance();
-                DerivedStat stat = statsManager.GetStat(statName);
-                if (stat == null)
-                {
-                    ScreenReaderManager.SpeakInterrupt("Unknown stat");
-                    return;
-                }
-
-                string displayName = UITextExtractor.CleanText(
-                    Language.Localize(stat.displayName, false, false, string.Empty));
-
-                string valueText = "unknown";
-                if (pc != null)
-                {
-                    int rawValue = pc.pcStats.GetDerivedStat(statName);
-                    valueText = FormatDerivedStatValue(rawValue, stat.displayType);
-                }
-
-                string announcement = $"{displayName}, {valueText}, {index + 1} of {DerivedStatNames.Length}";
-                if (interrupt)
-                    ScreenReaderManager.SpeakInterrupt(announcement);
-                else
-                    ScreenReaderManager.Speak(announcement);
-                ModLog.Debug($"[CharacterAnnouncementHelper] Derived stat [{index}]: {announcement}");
-            }
-            catch (Exception ex)
-            {
-                MelonLogger.Warning($"[CharacterAnnouncementHelper] Error announcing derived stat: {ex.Message}");
-                ScreenReaderManager.SpeakInterrupt("Error reading stat");
-            }
+            string announcement = $"{DerivedStatDisplayName(names[index])}, {DerivedStatValueText(pc, names[index])}, {index + 1} of {names.Length}";
+            if (interrupt)
+                ScreenReaderManager.SpeakInterrupt(announcement);
+            else
+                ScreenReaderManager.Speak(announcement);
         }
 
+        /// <summary>The stat's name, the game's description and what this character's value is made of.</summary>
         public static void AnnounceDerivedStatDescription(PC pc, int index)
         {
-            if (index < 0 || index >= DerivedStatNames.Length) return;
+            string[] names = DerivedStatNames;
+            if (index < 0 || index >= names.Length) return;
 
-            string statName = DerivedStatNames[index];
-
-            try
-            {
-                var statsManager = MonoBehaviourSingleton<PCStatsManager>.GetInstance();
-                BaseStat characteristic = statsManager.GetCharacteristic(statName);
-                if (characteristic == null)
-                {
-                    ScreenReaderManager.SpeakInterrupt("No description available");
-                    return;
-                }
-
-                string name = UITextExtractor.CleanText(
-                    Language.Localize(characteristic.displayName, false, false, string.Empty));
-                string desc = UITextExtractor.CleanText(
-                    Language.Localize(characteristic.description, false, false, string.Empty));
-
-                var parts = new List<string>();
-                parts.Add(name);
-                if (!string.IsNullOrEmpty(desc))
-                    parts.Add(desc);
-
-                if (pc != null && pc.pcTemplate != null)
-                {
-                    string traitInfo = pc.pcTemplate.GetTraitBaseStatTooltipString(characteristic);
-                    if (!string.IsNullOrEmpty(traitInfo))
-                        parts.Add(UITextExtractor.CleanText(traitInfo));
-                }
-
-                ScreenReaderManager.SpeakInterrupt(string.Join(". ", parts.ToArray()));
-            }
-            catch (Exception ex)
-            {
-                MelonLogger.Warning($"[CharacterAnnouncementHelper] Error getting derived stat description: {ex.Message}");
-                ScreenReaderManager.SpeakInterrupt("No description available");
-            }
+            string statName = names[index];
+            var parts = new List<string> { DerivedStatDisplayName(statName) };
+            BaseStat stat = BaseStat.Get(statName == PCStatsManager.bonusRangedHitChance ? PCStatsManager.chanceToHit : statName);
+            parts.AddRange(UITextExtractor.CleanLines(Language.Localize(stat.description)));
+            if (pc != null)
+                parts.AddRange(UITextExtractor.CleanLines(stat.GetStatModifiersTooltipString(pc, 0)));
+            ScreenReaderManager.SpeakInterrupt(string.Join(". ", parts.ToArray()));
         }
 
-        /// <summary>
-        /// Builds the derived-stats list as individually-browsable lines, in DerivedStatNames order.
-        /// One line per stat, formatted "{name}: {value}".
-        /// </summary>
+        /// <summary>One "{name}: {value}" line per derived stat, in DerivedStatNames order.</summary>
         public static List<string> BuildDerivedStatLines(PC pc)
         {
-            var lines = new List<string>();
-            if (!MonoBehaviourSingleton<PCStatsManager>.HasInstance()) return lines;
-            var statsManager = MonoBehaviourSingleton<PCStatsManager>.GetInstance();
+            return BuildStatLines(pc, DerivedStatNames);
+        }
 
-            for (int i = 0; i < DerivedStatNames.Length; i++)
-            {
-                string statName = DerivedStatNames[i];
-                try
-                {
-                    DerivedStat stat = statsManager.GetStat(statName);
-                    if (stat == null) continue;
-                    string displayName = UITextExtractor.CleanText(
-                        Language.Localize(stat.displayName, false, false, string.Empty));
-                    string valueText = "unknown";
-                    if (pc != null)
-                    {
-                        int rawValue = pc.pcStats.GetDerivedStat(statName);
-                        valueText = FormatDerivedStatValue(rawValue, stat.displayType);
-                    }
-                    lines.Add($"{displayName}: {valueText}");
-                }
-                catch (Exception ex) { MelonLogger.Warning($"[CharacterAnnouncementHelper] BuildDerivedStatLines failed for '{statName}': {ex.Message}"); }
-            }
+        private static List<string> BuildStatLines(PC pc, string[] statNames)
+        {
+            var lines = new List<string>();
+            if (pc == null) return lines;
+            foreach (string statName in statNames)
+                lines.Add($"{DerivedStatDisplayName(statName)}: {DerivedStatValueText(pc, statName)}");
             return lines;
         }
 
@@ -164,7 +92,7 @@ namespace Wasteland2AccessibilityMod.Helpers
                 if (tmpl != null)
                 {
                     string name = UITextExtractor.CleanText(Language.Localize(tmpl.displayName, false, false, string.Empty));
-                    int level = pc.stats != null ? pc.stats.GetLevel() : tmpl.level;
+                    int level = tmpl.GetLevel();
                     string rank = UITextExtractor.CleanText(
                         Language.Localize(Table_Leveling.GetRank(level), false, false, string.Empty));
                     lines.Add($"{name}, level {level}, {rank}");
@@ -189,8 +117,8 @@ namespace Wasteland2AccessibilityMod.Helpers
             {
                 if (pc.pcStats != null)
                 {
-                    int cur = pc.pcStats.RecalculateCurrentWeight();
-                    int max = Mathf.FloorToInt(pc.pcStats.GetMaxWeight());
+                    int cur = Mathf.CeilToInt(pc.pcStats.CalculateCurrentWeight(true));
+                    int max = pc.pcStats.GetMaxCarryWeight();
                     string note = "";
                     if (max > 0)
                     {
@@ -283,32 +211,13 @@ namespace Wasteland2AccessibilityMod.Helpers
         {
             var lines = new List<string>();
             if (pc == null || pc.pcStats == null) return lines;
-            var statsManager = MonoBehaviourSingleton<PCStatsManager>.GetInstance();
 
-            // Damage (current weapon range)
-            try
-            {
-                var weaponInst = pc.pcStats.GetWeaponInstance();
-                var weaponTmpl = pc.pcStats.GetWeaponTemplate();
-                if (weaponInst != null && weaponTmpl != null)
-                {
-                    Targetable.DamageMitigation mit = Targetable.DamageMitigation.None;
-                    int min = pc.CalculateDamage(null, pc.transform.position, weaponInst.GetMinDamage(), out mit, weaponTmpl);
-                    int max = pc.CalculateDamage(null, pc.transform.position, weaponInst.GetMaxDamage(), out mit, weaponTmpl);
-                    string dmgText = (min == max) ? min.ToString() : $"{min} to {max}";
-                    lines.Add($"Damage: {dmgText}");
-                }
-                else if (weaponTmpl != null)
-                {
-                    string dmgText = (weaponTmpl.minDamage == weaponTmpl.maxDamage)
-                        ? weaponTmpl.minDamage.ToString()
-                        : $"{weaponTmpl.minDamage} to {weaponTmpl.maxDamage}";
-                    lines.Add($"Damage: {dmgText}");
-                }
-            }
-            catch (Exception ex) { MelonLogger.Warning($"[CharacterAnnouncementHelper] BuildCombatSnapshotLines damage failed: {ex.Message}"); }
+            ItemInstance_Weapon weapon = pc.pcStats.GetWeaponInstance();
+            if (weapon != null)
+                lines.Add("Damage: " + UITextExtractor.CleanText(
+                    weapon.GetDamageRangeTooltipString(ItemInstance.CalcType.FULL_ITEM, pc)));
 
-            string[] combatStats = new string[]
+            lines.AddRange(BuildStatLines(pc, new[]
             {
                 PCStatsManager.chanceToHit,
                 PCStatsManager.criticalHitChance,
@@ -316,27 +225,9 @@ namespace Wasteland2AccessibilityMod.Helpers
                 PCStatsManager.armor,
                 PCStatsManager.attackRange,
                 PCStatsManager.actionPoints,
-                PCStatsManager.actionRechargeRate,
+                PCStatsManager.initiative,
                 PCStatsManager.combatSpeed,
-            };
-            foreach (var statName in combatStats)
-            {
-                try
-                {
-                    var characteristic = statsManager.GetCharacteristic(statName);
-                    if (characteristic == null) continue;
-                    string display = UITextExtractor.CleanText(
-                        Language.Localize(characteristic.displayName, false, false, string.Empty));
-                    int raw = pc.pcStats.GetCharacteristic(statName);
-                    string value;
-                    if (characteristic is DerivedStat ds)
-                        value = FormatDerivedStatValue(raw, ds.displayType);
-                    else
-                        value = raw.ToString();
-                    lines.Add($"{display}: {value}");
-                }
-                catch (Exception ex) { MelonLogger.Warning($"[CharacterAnnouncementHelper] BuildCombatSnapshotLines failed for '{statName}': {ex.Message}"); }
-            }
+            }));
 
             return lines;
         }
@@ -441,7 +332,7 @@ namespace Wasteland2AccessibilityMod.Helpers
                     var ranged = weaponInstance as ItemInstance_WeaponRanged;
                     if (ranged != null)
                     {
-                        weaponLine += ", " + ranged.GetAmmoCount() + " of " + ranged.GetClipSize() + " ammo";
+                        weaponLine += ", " + ranged.GetAmmoCount() + " of " + pc.pcStats.GetClipSize() + " ammo";
                         if (combat && pc.IsJammed()) weaponLine += ", jammed";
                     }
                     lines.Add(weaponLine);
@@ -476,7 +367,7 @@ namespace Wasteland2AccessibilityMod.Helpers
                 return null;
 
             var tmpl = pc.pcTemplate;
-            int level = tmpl.GetCurrentLevel();
+            int level = tmpl.GetLevel();
 
             if (tmpl.IsAtMaxLevel())
                 return $"Level {level}, max level. Experience {tmpl.GetXP()}";

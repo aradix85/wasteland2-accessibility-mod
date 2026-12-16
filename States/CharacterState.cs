@@ -987,9 +987,9 @@ namespace Wasteland2AccessibilityMod.States
                     parts.Add("Skills: " + skillAnnouncement);
 
                 // Quirk/trait
-                if (entry.traitLabel != null && !string.IsNullOrEmpty(entry.traitLabel.text))
+                if (entry.quirkLabel != null && !string.IsNullOrEmpty(entry.quirkLabel.text))
                 {
-                    string trait = UITextExtractor.CleanText(entry.traitLabel.text);
+                    string trait = UITextExtractor.CleanText(entry.quirkLabel.text);
                     if (!string.IsNullOrEmpty(trait))
                         parts.Add(trait);
                 }
@@ -1476,7 +1476,7 @@ namespace Wasteland2AccessibilityMod.States
                     if (editor != null)
                     {
                         isEditingValue = true;
-                        string name = editor.nameLabel != null ? UITextExtractor.CleanText(editor.nameLabel.text) : editor.attribute;
+                        string name = editor.nameLabel != null ? UITextExtractor.CleanText(editor.nameLabel.text) : editor.attributeName;
                         ScreenReaderManager.SpeakInterrupt($"Editing {name}. Left and Right to adjust, Enter to confirm");
                     }
                 }

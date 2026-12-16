@@ -575,7 +575,7 @@ namespace Wasteland2AccessibilityMod.States
                 return;
             }
 
-            int level = tmpl.GetCurrentLevel();
+            int level = tmpl.GetLevel();
             int xpCur = tmpl.GetXP();
             int xpNext = tmpl.GetXPForLevel(level + 1);
             string line = $"Experience: {xpCur} of {xpNext}";
@@ -966,7 +966,7 @@ namespace Wasteland2AccessibilityMod.States
                     if (editor != null)
                     {
                         isEditingValue = true;
-                        string name = editor.nameLabel != null ? UITextExtractor.CleanText(editor.nameLabel.text) : editor.attribute;
+                        string name = editor.nameLabel != null ? UITextExtractor.CleanText(editor.nameLabel.text) : editor.attributeName;
                         ScreenReaderManager.SpeakInterrupt($"Editing {name}. Left and Right to adjust, Enter to confirm");
                     }
                 }

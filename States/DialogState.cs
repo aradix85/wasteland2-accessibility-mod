@@ -45,9 +45,9 @@ namespace Wasteland2AccessibilityMod.States
         private static readonly FieldInfo qtyQuantityField =
             typeof(AskQuantityMenu).GetField("quantity", BindingFlags.NonPublic | BindingFlags.Instance);
         private static readonly FieldInfo qtyUnitValueField =
-            typeof(AskQuantityMenu).GetField("unitValue", BindingFlags.NonPublic | BindingFlags.Instance);
+            typeof(AskQuantityMenu).GetField("unitTradeValue", BindingFlags.NonPublic | BindingFlags.Instance);
         private static readonly FieldInfo diffGameDifficultyIndexField =
-            typeof(DifficultySelectionMenu).GetField("gameDifficultyIndex", BindingFlags.NonPublic | BindingFlags.Instance);
+            typeof(DifficultySelectionMenu).GetField("gameDifficulty", BindingFlags.NonPublic | BindingFlags.Instance);
 
         private class DialogButton
         {
@@ -85,7 +85,7 @@ namespace Wasteland2AccessibilityMod.States
                     if (difficultyIndex > 0)
                     {
                         difficultyIndex--;
-                        currentDifficultyMenu.SelectDifficulty(difficultyIndex);
+                        currentDifficultyMenu.SelectDifficulty((GameDifficulty)difficultyIndex);
                         // Harmony patch announces the result
                     }
                     InputSuppressor.ShouldSuppressUINavigation = true;
@@ -98,7 +98,7 @@ namespace Wasteland2AccessibilityMod.States
                     if (difficultyIndex < 3)
                     {
                         difficultyIndex++;
-                        currentDifficultyMenu.SelectDifficulty(difficultyIndex);
+                        currentDifficultyMenu.SelectDifficulty((GameDifficulty)difficultyIndex);
                     }
                     InputSuppressor.ShouldSuppressUINavigation = true;
                     InputSuppressor.ShouldSuppressGameInput = true;
@@ -326,7 +326,7 @@ namespace Wasteland2AccessibilityMod.States
                     // Sync difficulty index via reflection (gameDifficultyIndex is private)
                     if (diffGameDifficultyIndexField != null)
                     {
-                        difficultyIndex = (int)diffGameDifficultyIndexField.GetValue(diffMenu);
+                        difficultyIndex = (int)(GameDifficulty)diffGameDifficultyIndexField.GetValue(diffMenu);
                     }
                 }
                 else
@@ -593,7 +593,7 @@ namespace Wasteland2AccessibilityMod.States
                     qtyAnnouncement += $"{current} of {max}";
 
                     // Include unit price and total if available (vendor quantity dialogs)
-                    float unitValue = qtyUnitValueField != null ? (float)qtyUnitValueField.GetValue(currentQuantityMenu) : 0f;
+                    int unitValue = qtyUnitValueField != null ? (int)qtyUnitValueField.GetValue(currentQuantityMenu) : 0;
                     if (unitValue > 0f)
                     {
                         int unitPrice = Mathf.CeilToInt(unitValue);
@@ -793,7 +793,7 @@ namespace Wasteland2AccessibilityMod.States
                 lastAnnouncedQuantity = value;
 
                 // Include total price if this is a vendor quantity dialog
-                float unitValue = qtyUnitValueField != null ? (float)qtyUnitValueField.GetValue(currentQuantityMenu) : 0f;
+                int unitValue = qtyUnitValueField != null ? (int)qtyUnitValueField.GetValue(currentQuantityMenu) : 0;
                 if (unitValue > 0f)
                 {
                     int totalPrice = Mathf.CeilToInt(value * unitValue);

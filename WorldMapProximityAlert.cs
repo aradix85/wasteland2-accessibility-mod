@@ -133,8 +133,8 @@ namespace Wasteland2AccessibilityMod
         {
             WorldMapPOI[] pois = null;
 
-            if (WorldMapInput.instance != null)
-                pois = WorldMapInput.instance.pois;
+            if (WorldMapInput.Instance != null)
+                pois = WorldMapInput.Instance.pois;
 
             if (pois == null || pois.Length == 0)
                 pois = Object.FindObjectsOfType(typeof(WorldMapPOI)) as WorldMapPOI[];
@@ -256,8 +256,8 @@ namespace Wasteland2AccessibilityMod
             List<int> toRemove = new List<int>();
 
             WorldMapPOI[] pois = null;
-            if (WorldMapInput.instance != null)
-                pois = WorldMapInput.instance.pois;
+            if (WorldMapInput.Instance != null)
+                pois = WorldMapInput.Instance.pois;
             if (pois == null)
                 pois = Object.FindObjectsOfType(typeof(WorldMapPOI)) as WorldMapPOI[];
 

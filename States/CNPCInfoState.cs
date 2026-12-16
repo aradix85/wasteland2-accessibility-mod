@@ -213,9 +213,9 @@ namespace Wasteland2AccessibilityMod.States
             // Current followers, taken from the live entry widgets rather than Game.party so
             // a row dismissed mid-screen (CHA_CNPCEntry.SelfDestruct deactivates it) drops
             // out of the list exactly when it drops out of the UI.
-            if (menu.currentCNPCContainer != null)
+            if (menu.partyGrid != null)
             {
-                var entries = menu.currentCNPCContainer.GetComponentsInChildren<CHA_CNPCEntry>(false);
+                var entries = menu.partyGrid.GetComponentsInChildren<CHA_CNPCEntry>(false);
                 foreach (var entry in entries)
                 {
                     if (entry == null || !entry.gameObject.activeInHierarchy) continue;
@@ -385,11 +385,7 @@ namespace Wasteland2AccessibilityMod.States
             if (cnpc == null || cnpc.cnpcTemplate == null) return null;
             try
             {
-                PC highest;
-                int baseChance = cnpc.cnpcTemplate.percentToGoRogue;
-                int reduction = cnpc.GetHighestRogueReduction(out highest);
-                int total = Mathf.Max(baseChance - reduction, 0);
-                return "rogue chance " + total + "%";
+                return "rogue chance " + Mathf.RoundToInt(cnpc.GetRogueChance()) + "%";
             }
             catch (Exception ex)
             {

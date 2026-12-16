@@ -66,9 +66,9 @@ namespace Wasteland2AccessibilityMod.Patches
 
                 // Get direction from party
                 string directionInfo = "";
-                if (WorldMapParty.instance != null)
+                if (WorldMapParty.Instance != null)
                 {
-                    Vector3 partyPos = WorldMapParty.instance.transform.position;
+                    Vector3 partyPos = WorldMapParty.Instance.transform.position;
                     Vector3 poiPos = __instance.transform.position;
                     float distance = WorldMapMath.Vector2Distance(partyPos, poiPos);
                     string direction = DirectionHelper.GetDirectionDescription(partyPos, poiPos);
@@ -158,9 +158,9 @@ namespace Wasteland2AccessibilityMod.Patches
                 announcedClouds.Add(id);
 
                 string directionInfo = "";
-                if (WorldMapParty.instance != null)
+                if (WorldMapParty.Instance != null)
                 {
-                    Vector3 partyPos = WorldMapParty.instance.transform.position;
+                    Vector3 partyPos = WorldMapParty.Instance.transform.position;
                     Vector3 cloudPos = __instance.transform.position;
                     string direction = DirectionHelper.GetDirectionDescription(partyPos, cloudPos);
                     directionInfo = $", {direction}";

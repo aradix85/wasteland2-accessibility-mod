@@ -402,7 +402,7 @@ namespace Wasteland2AccessibilityMod.Core
                 for (int i = 0; i < game.party.Count; i++)
                 {
                     PC member = game.party[i];
-                    if (!member.isConscious) continue;
+                    if (!member.IsConscious) continue;
 
                     ItemInstance item = member.inventory.inventory.GetInstanceOfTemplate(acceptor.desiredItemTemplate);
                     if (item != null)

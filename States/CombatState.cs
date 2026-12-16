@@ -2131,7 +2131,7 @@ namespace Wasteland2AccessibilityMod.States
                     Execute = () =>
                     {
                         var evt = ObjectPool.Get<EventInfo_CommandUnjam>();
-                        evt.target = pc;
+                        evt.mob = pc;
                         MonoBehaviourSingleton<EventManager>.GetInstance().Publish(evt);
                     }
                 });
@@ -2332,7 +2332,7 @@ namespace Wasteland2AccessibilityMod.States
                 var weapon = pc.pcStats.GetWeaponInstance() as ItemInstance_WeaponRanged;
                 if (weapon == null) return null;
                 int current = weapon.GetAmmoCount();
-                int clipSize = weapon.GetClipSize();
+                int clipSize = pc.pcStats.GetClipSize();
                 return current + " of " + clipSize;
             }
             catch
@@ -2345,7 +2345,7 @@ namespace Wasteland2AccessibilityMod.States
         {
             try
             {
-                var secondary = pc.pcStats.GetSecondaryWeaponInstance();
+                var secondary = pc.pcStats.GetWeaponInstance(true);
                 if (secondary == null || secondary.template == null) return "no secondary weapon";
                 string name = Language.Localize(secondary.template.displayName, false, false, string.Empty);
                 return "to " + UITextExtractor.CleanText(name);
@@ -3009,10 +3009,10 @@ namespace Wasteland2AccessibilityMod.States
                 if (ammoTemplate == null) return null;
 
                 var parts = new List<string>();
-                if (ammoTemplate.penetration > 0)
-                    parts.Add(ammoTemplate.penetration + " penetration");
-                if (ammoTemplate.expansionMultiplier > 1f)
-                    parts.Add("x" + (ammoTemplate.expansionMultiplier * 100f).ToString("0") + "% expansion");
+                if (ammoTemplate.armorPenetration > 0)
+                    parts.Add(ammoTemplate.armorPenetration + " penetration");
+                if (ammoTemplate.piercedArmorMultiplier != 1f)
+                    parts.Add("x" + (ammoTemplate.piercedArmorMultiplier * 100f).ToString("0") + "% when armor is pierced");
                 if (ammoTemplate.armorReduction > 0)
                     parts.Add(ammoTemplate.armorReduction + " armor reduction");
 
@@ -3089,7 +3089,7 @@ namespace Wasteland2AccessibilityMod.States
             {
                 // Melee: single attack option
                 int apCost = pc.GetActionPointsToAttack();
-                string info = BuildAttackInfo(pc, targetMob, apCost);
+                string info = apCost + " AP, " + BuildAttackInfo(pc, targetMob);
                 bool canAttack = isThinking && CanPerformAttack(pc, targetMob);
 
                 targetActionList.Add(new CombatAction
@@ -3112,23 +3112,12 @@ namespace Wasteland2AccessibilityMod.States
 
                     // Temporarily set firing mode to calculate correct values
                     rangedInstance.firingModeIndex = i;
-                    string modeName = rangedInstance.GetFiringModeName();
+                    string friendlyMode = UITextExtractor.CleanText(Language.Localize(modeInfo.DisplayName));
 
-                    // Friendly name
-                    string friendlyMode;
-                    if (modeName == ItemTemplate_WeaponRanged.FiringModeInfo.Single)
-                        friendlyMode = "Single shot";
-                    else if (modeName == ItemTemplate_WeaponRanged.FiringModeInfo.Burst)
-                        friendlyMode = "Burst";
-                    else
-                        friendlyMode = "Full auto";
+                    int apCost = rangedInstance.GetItemStat(PCStatsManager.actionPointCost_Attack, i).totalRoundedDown;
+                    int ammoCost = rangedInstance.GetItemStat(PCStatsManager.shotsPerAttack, i).totalRoundedDown;
 
-                    int apCost = rangedInstance.GetActionPointsToAttack();
-                    int ammoCost = rangedInstance.GetAmmoCostToFire();
-                    int penalty = rangedInstance.GetFiringModePenalty();
-
-                    // Compute hit% with this firing mode's penalty applied
-                    string info = BuildAttackInfoForMode(pc, targetMob, apCost, ammoCost, penalty);
+                    string info = BuildAttackInfo(pc, targetMob);
 
                     bool hasEnoughAP = isThinking && pc.combatActionPointsRemaining >= apCost;
                     bool hasEnoughAmmo = rangedInstance.GetAmmoCount() >= ammoCost;
@@ -3226,18 +3215,13 @@ namespace Wasteland2AccessibilityMod.States
                         rangedInstance.firingModeIndex = 0;
                     }
 
-                    int hitChance = Mathf.Min(pc.GetChanceToHit(target, false), 100);
-                    int critChance = Mathf.Min(pc.GetChanceToCriticalHit(target), 100);
+                    hitInfo = AttackEstimate.For(pc, target).Chances;
 
                     // Restore
                     pc.specialAttack = savedSpecial;
                     pc.useSpecialAttack = savedUseSpecial;
                     if (rangedInstance != null && savedMode >= 0)
                         rangedInstance.firingModeIndex = savedMode;
-
-                    hitInfo = hitChance + "% hit";
-                    if (critChance > 0)
-                        hitInfo += ", " + critChance + "% crit";
                 }
                 catch
                 {
@@ -3347,95 +3331,12 @@ namespace Wasteland2AccessibilityMod.States
         }
 
         /// <summary>
-        /// Build attack info string for melee/AOE weapons.
+        /// Hit and critical chance and damage against the target, for the weapon's current firing mode.
         /// </summary>
-        private string BuildAttackInfo(PC pc, Mob target, int apCost)
+        private string BuildAttackInfo(PC pc, Mob target)
         {
-            var parts = new List<string>();
-            parts.Add(apCost + " AP");
-
-            try
-            {
-                int hitChance = Mathf.Min(pc.GetChanceToHit(target, false), 100);
-                parts.Add(hitChance + "% hit");
-
-                int critChance = Mathf.Min(pc.GetChanceToCriticalHit(target), 100);
-                if (critChance > 0)
-                    parts.Add(critChance + "% crit");
-
-                var weaponInstance = pc.pcStats.GetWeaponInstance();
-                if (weaponInstance != null)
-                {
-                    int minDmg = weaponInstance.GetMinDamage();
-                    int maxDmg = weaponInstance.GetMaxDamage();
-                    try
-                    {
-                        Targetable.DamageMitigation mit;
-                        minDmg = pc.CalculateDamage(target, pc.transform.position, minDmg,
-                            out mit, weaponInstance.template as ItemTemplate_Weapon);
-                        maxDmg = pc.CalculateDamage(target, pc.transform.position, maxDmg,
-                            out mit, weaponInstance.template as ItemTemplate_Weapon);
-                    }
-                    catch (Exception ex) { MelonLogger.Warning($"[CombatState] BuildAttackInfo CalculateDamage failed: {ex.Message}"); }
-
-                    if (minDmg == maxDmg)
-                        parts.Add(minDmg + " damage");
-                    else
-                        parts.Add(minDmg + " to " + maxDmg + " damage");
-                }
-            }
-            catch (Exception ex)
-            {
-                MelonLogger.Warning($"[CombatState] BuildAttackInfo error: {ex.Message}");
-            }
-
-            return string.Join(", ", parts.ToArray());
-        }
-
-        /// <summary>
-        /// Build attack info string for a specific ranged firing mode.
-        /// </summary>
-        private string BuildAttackInfoForMode(PC pc, Mob target, int apCost, int ammoCost, int modePenalty)
-        {
-            var parts = new List<string>();
-
-            try
-            {
-                // GetChanceToHit uses the current firingModeIndex internally via GetFiringModePenalty
-                int hitChance = Mathf.Min(pc.GetChanceToHit(target, false), 100);
-                parts.Add(hitChance + "% hit");
-
-                int critChance = Mathf.Min(pc.GetChanceToCriticalHit(target), 100);
-                if (critChance > 0)
-                    parts.Add(critChance + "% crit");
-
-                var weaponInstance = pc.pcStats.GetWeaponInstance();
-                if (weaponInstance != null)
-                {
-                    int minDmg = weaponInstance.GetMinDamage();
-                    int maxDmg = weaponInstance.GetMaxDamage();
-                    try
-                    {
-                        Targetable.DamageMitigation mit;
-                        minDmg = pc.CalculateDamage(target, pc.transform.position, minDmg,
-                            out mit, weaponInstance.template as ItemTemplate_Weapon);
-                        maxDmg = pc.CalculateDamage(target, pc.transform.position, maxDmg,
-                            out mit, weaponInstance.template as ItemTemplate_Weapon);
-                    }
-                    catch (Exception ex) { MelonLogger.Warning($"[CombatState] BuildAttackInfoForMode CalculateDamage failed: {ex.Message}"); }
-
-                    if (minDmg == maxDmg)
-                        parts.Add(minDmg + " damage");
-                    else
-                        parts.Add(minDmg + " to " + maxDmg + " damage");
-                }
-            }
-            catch (Exception ex)
-            {
-                MelonLogger.Warning($"[CombatState] BuildAttackInfoForMode error: {ex.Message}");
-            }
-
-            return string.Join(", ", parts.ToArray());
+            AttackEstimate estimate = AttackEstimate.For(pc, target);
+            return estimate.Chances + ", " + estimate.Damage;
         }
 
         private void ExecuteAttack(PC pc, Mob target, int firingModeIndex)
@@ -3593,8 +3494,7 @@ namespace Wasteland2AccessibilityMod.States
                 if (MonoBehaviourSingleton<CombatManager>.GetInstance().inCombat)
                     targetInfoLines.Add("AP remaining this turn: " + target.combatActionPointsRemaining);
 
-                float initiative = target.stats.GetActionRechargeRate();
-                targetInfoLines.Add("Combat initiative: " + initiative.ToString("F1"));
+                targetInfoLines.Add("Combat initiative: " + target.stats.GetInitiative());
 
                 // Cover state
                 if (target.inCover)

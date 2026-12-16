@@ -742,13 +742,14 @@ namespace Wasteland2AccessibilityMod.States
                 // Validate the trade
                 if (!dstInv.WillTakeItemFrom(item, ownerInventory) || !ownerInventory.WillGiveItemTo(item, dstInv))
                 {
-                    ScreenReaderManager.SpeakInterrupt("Cannot trade this item");
+                    ScreenReaderManager.SpeakInterrupt(entry.IsVendor && IsCharismaTooLow(item)
+                        ? $"Cannot buy, {CharismaText(item)}" : "Cannot trade this item");
                     return;
                 }
 
                 // For stackable items with quantity > 1, open the game's quantity dialog.
                 // AskForQuantity needs an INV_DragDropItem reference, so look it up from the active grid.
-                if (item.isStackable && item.quantity > 1)
+                if (item.IsStackable && item.quantity > 1)
                 {
                     InventoryGrid grid = entry.IsVendor
                         ? vendorScreen.vendorInventoryGrid
@@ -788,7 +789,6 @@ namespace Wasteland2AccessibilityMod.States
                 // Move via the data model. Refresh() on the containers cleans up the stale UI items.
                 int qty = item.quantity;
                 ownerInventory.RemoveItemInstance(item, qty, removeActualInstance: true);
-                ownerInventory.UpdateTotalValue();
                 dstInv.AddItems(new[] { item });
 
                 // Refresh containers (do NOT finalize — items stay in escrow until user confirms)
@@ -796,7 +796,6 @@ namespace Wasteland2AccessibilityMod.States
                 vendorScreen.playerEscrowContainer.Refresh();
                 vendorScreen.vendorInventoryContainer.Refresh();
                 vendorScreen.vendorEscrowContainer.Refresh();
-                Escrow.UpdateTotalValue();
 
                 isDirty = true;
 
@@ -850,7 +849,6 @@ namespace Wasteland2AccessibilityMod.States
                 // AddItems (VendorScreen.cs:455), InventoryEscrow.Cancel uses AddRange.
                 escrowInv.Remove(entry.Item);
                 sourceInv.AddItems(new[] { entry.Item });
-                Escrow.UpdateTotalValue();
 
                 // Refresh containers
                 var vendorScreen = GetVendorScreen();
@@ -1189,19 +1187,12 @@ namespace Wasteland2AccessibilityMod.States
             // would otherwise appear in the shared block.
             List<string> priceLines = BuildPriceInfoLines(item);
 
-            // The vendor screen's ItemInfoBox carries the same visible labels a sighted
-            // player reads, so scrape it the same way the inventory browser does.
-            ItemInfoBox infoBox = null;
-            var vendorScreen = GetVendorScreen();
-            if (vendorScreen != null)
-                infoBox = vendorScreen.itemInfoBox;
-
             // Compare a vendor item the user might buy (or a player item) against what the
             // selected PC currently has equipped.
             ItemInstance comparisonEquipped = InventoryFormatting.ResolveEquippedComparisonItem(item, pc);
 
             var lines = InventoryFormatting.BuildItemInfoLines(
-                item, pc, infoBox,
+                item, pc,
                 equippedSlotName: null,
                 comparisonEquipped: comparisonEquipped,
                 valueLinesOverride: priceLines);
@@ -1209,43 +1200,33 @@ namespace Wasteland2AccessibilityMod.States
             infoLines.AddRange(lines);
         }
 
+        /// <summary>The price in this trade and, as the price tooltip shows, what it is made of.</summary>
         private List<string> BuildPriceInfoLines(ItemInstance item)
         {
             var priceLines = new List<string>();
             if (item.template.price <= 0) return priceLines;
 
-            var vendorScreen = GetVendorScreen();
-            if (vendorScreen == null) return priceLines;
-
-            // Try to get the actual trade value via the Escrow system
             PC pc = GetCurrentPC();
-            Escrow escrow = pc != null ? Escrow.GetEscrowForPC(pc) : null;
-
-            if (escrow != null)
-            {
-                Inventory ownerInventory = GetCurrentOwnerInventory();
-                if (ownerInventory != null)
-                {
-                    float tradeValue = escrow.TradeValueOfItem(item, ownerInventory, true);
-                    int price = Mathf.FloorToInt(tradeValue);
-
-                    if (currentZone == ShopZone.VendorInventory)
-                        priceLines.Add($"Buy price: {price} scrap");
-                    else if (currentZone == ShopZone.PlayerInventory)
-                        priceLines.Add($"Sell price: {price} scrap");
-                    else
-                        priceLines.Add($"Trade value: {price} scrap");
-
-                    if (item.quantity > 1)
-                        priceLines.Add($"Total: {price * item.quantity} scrap");
-
-                    return priceLines;
-                }
-            }
-
-            // Fallback: base price
-            priceLines.Add($"Base price: {item.template.price} scrap");
+            Inventory owner = GetCurrentOwnerInventory();
+            string label = currentZone == ShopZone.VendorInventory ? "Buy price"
+                : currentZone == ShopZone.PlayerInventory ? "Sell price" : "Trade value";
+            priceLines.Add($"{label}: {InventoryFormatting.FormatPrice(item, owner, pc)}");
+            priceLines.AddRange(UITextExtractor.CleanLines(item.GetTradeValueTooltipString(owner, pc)));
+            if (IsCharismaTooLow(item))
+                priceLines.Add(CharismaText(item));
             return priceLines;
+        }
+
+        /// <summary>The patch sells some items only to a squad with enough average charisma.</summary>
+        private static bool IsCharismaTooLow(ItemInstance item)
+        {
+            return item.charismaRequired > Attribute.MinValue
+                && MonoBehaviourSingleton<Game>.GetInstance().GetCharismaAverage() < item.charismaRequired;
+        }
+
+        private static string CharismaText(ItemInstance item)
+        {
+            return $"needs an average charisma of {item.charismaRequired}";
         }
 
         #endregion
@@ -1315,11 +1296,7 @@ namespace Wasteland2AccessibilityMod.States
                     Inventory escrowInv = escrowEntry.IsSelling
                         ? escrowEntry.ParentEscrow.invEscrowPlayer
                         : escrowEntry.ParentEscrow.invEscrowVendor;
-                    float tradeValue = escrowEntry.ParentEscrow.TradeValueOfItem(item, escrowInv, true);
-                    int price = Mathf.FloorToInt(tradeValue);
-                    baseAnnouncement += $", {price} scrap";
-                    if (item.quantity > 1)
-                        baseAnnouncement += $" each, {price * item.quantity} total";
+                    baseAnnouncement += ", " + InventoryFormatting.FormatPrice(item, escrowInv, GetCurrentPC());
                 }
 
                 baseAnnouncement += escrowEntry.IsSelling ? ", selling" : ", buying";
@@ -1348,21 +1325,8 @@ namespace Wasteland2AccessibilityMod.States
         {
             if (item.template.price <= 0) return null;
 
-            PC pc = GetCurrentPC();
-            Escrow escrow = pc != null ? Escrow.GetEscrowForPC(pc) : null;
-
-            if (escrow != null && ownerInventory != null)
-            {
-                float tradeValue = escrow.TradeValueOfItem(item, ownerInventory, true);
-                int price = Mathf.FloorToInt(tradeValue);
-
-                if (item.quantity > 1)
-                    return $"{price} scrap each, {price * item.quantity} total";
-                return $"{price} scrap";
-            }
-
-            // Fallback
-            return $"{item.template.price} scrap base";
+            string price = InventoryFormatting.FormatPrice(item, ownerInventory, GetCurrentPC());
+            return IsCharismaTooLow(item) ? price + ", " + CharismaText(item) : price;
         }
 
         private void AnnounceScrapBalance()

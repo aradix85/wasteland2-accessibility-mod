@@ -174,9 +174,9 @@ namespace Wasteland2AccessibilityMod
 
             // Calculate water cost if party is available
             string waterInfo = "";
-            if (WorldMapParty.instance != null)
+            if (WorldMapParty.Instance != null)
             {
-                Vector3 partyPos = WorldMapParty.instance.transform.position;
+                Vector3 partyPos = WorldMapParty.Instance.transform.position;
                 float partyDistance = WorldMapMath.Vector2Distance(partyPos, poiPos);
                 int waterCost = EstimateWaterCost(partyDistance);
                 if (waterCost > 0)
@@ -231,14 +231,14 @@ namespace Wasteland2AccessibilityMod
         {
             WorldMapPOI[] pois = null;
 
-            if (WorldMapInput.instance != null)
+            if (WorldMapInput.Instance != null)
             {
-                pois = WorldMapInput.instance.pois;
-                ModLog.Debug($"[WorldMapNav] AddPOIs: WorldMapInput.instance.pois has {(pois != null ? pois.Length : 0)} entries");
+                pois = WorldMapInput.Instance.pois;
+                ModLog.Debug($"[WorldMapNav] AddPOIs: WorldMapInput.Instance.pois has {(pois != null ? pois.Length : 0)} entries");
             }
             else
             {
-                ModLog.Debug("[WorldMapNav] AddPOIs: WorldMapInput.instance is null");
+                ModLog.Debug("[WorldMapNav] AddPOIs: WorldMapInput.Instance is null");
             }
 
             if (pois == null || pois.Length == 0)
@@ -367,10 +367,10 @@ namespace Wasteland2AccessibilityMod
         /// </summary>
         private static int EstimateWaterCost(float distance)
         {
-            if (WorldMapParty.instance == null) return 0;
+            if (WorldMapParty.Instance == null) return 0;
 
             // sampleDistance is a field on WorldMapParty
-            float sampleDistance = WorldMapParty.instance.sampleDistance;
+            float sampleDistance = WorldMapParty.Instance.sampleDistance;
             if (sampleDistance <= 0) return 0;
 
             // Water cost = ceil(distance / sampleDistance * waterCost)

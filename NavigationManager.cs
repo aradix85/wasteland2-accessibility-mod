@@ -881,7 +881,7 @@ namespace Wasteland2AccessibilityMod
                 if (mob != null && mob.template != null && !string.IsNullOrEmpty(mob.template.displayName))
                 {
                     string mobName = mob.template.displayName;
-                    if (mob.isDead) mobName += ", dead";
+                    if (mob.IsDead) mobName += ", dead";
                     return mobName;
                 }
 

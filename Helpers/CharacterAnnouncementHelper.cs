@@ -27,44 +27,41 @@ namespace Wasteland2AccessibilityMod.Helpers
     {
         // Reflection caches
         private static bool reflectionCached = false;
-        internal static FieldInfo skillEditorCurrentValueField;
-        internal static FieldInfo skillEditorPcStatsField;
-        internal static FieldInfo skillEditorIsLearnedField;
-        internal static FieldInfo attrEditorCurrentValueField;
-        internal static FieldInfo attrEditorPcTemplateField;
-        internal static FieldInfo attrEditorBaseValueField;
-        internal static FieldInfo attrEditorMaxValueField;
+        internal static FieldInfo skillEditorPcField;
+        internal static FieldInfo skillEditorAvailabilityField;
+        internal static FieldInfo attrEditorPcField;
+        internal static FieldInfo attrEditorAvailabilityField;
         internal static FieldInfo traitEditorTraitField;
         internal static FieldInfo pressedCallbackField;
         internal static FieldInfo traitsPanelPlayerField;
-        internal static MethodInfo skillOnPlusClickedMethod;
-        internal static MethodInfo skillOnMinusClickedMethod;
-        internal static MethodInfo attrOnPlusClickedMethod;
-        internal static MethodInfo attrOnMinusClickedMethod;
 
-        // CHA_DescriptionPanel private build methods (for description previews)
-        internal static MethodInfo descPanelBuildAttrUnlockMethod;
-        internal static MethodInfo descPanelBuildSkillUnlockMethod;
+        // CHA_DescriptionPanel.BuildTraitUnlockString(string): the perks a stat unlocks, per level
         internal static MethodInfo descPanelBuildTraitUnlockByNameMethod;
-        internal static MethodInfo descPanelBuildTraitReqMethod;
 
         /// <summary>
-        /// The 10 derived stat names in the same order the game displays them.
+        /// The derived stats in the order CHA_AttributePanel shows them, plus armor. Read on every
+        /// call: the patch fills the PCStatsManager names when the game starts.
         /// </summary>
-        public static readonly string[] DerivedStatNames = new string[]
+        public static string[] DerivedStatNames
         {
-            PCStatsManager.actionPoints,
-            PCStatsManager.bonusRangedHitChance,
-            PCStatsManager.criticalHitChance,
-            PCStatsManager.actionRechargeRate,
-            PCStatsManager.chanceToEvade,
-            PCStatsManager.hitPoints,
-            PCStatsManager.armor,
-            PCStatsManager.combatSpeed,
-            PCStatsManager.skillPointsPerLevel,
-            PCStatsManager.maxWeight,
-            PCStatsManager.conPerLevel
-        };
+            get
+            {
+                return new[]
+                {
+                    PCStatsManager.actionPoints,
+                    PCStatsManager.bonusRangedHitChance,
+                    PCStatsManager.criticalHitChance,
+                    PCStatsManager.initiative,
+                    PCStatsManager.chanceToEvade,
+                    PCStatsManager.maxHitpoints,
+                    PCStatsManager.conPerLevel,
+                    PCStatsManager.armor,
+                    PCStatsManager.combatSpeed,
+                    PCStatsManager.skillPointsPerLevel,
+                    PCStatsManager.maxCarryWeight
+                };
+            }
+        }
 
         public static void EnsureReflectionCached()
         {
@@ -72,18 +69,10 @@ namespace Wasteland2AccessibilityMod.Helpers
 
             var flags = BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Public;
 
-            skillEditorCurrentValueField = typeof(CHA_SkillEditor).GetField("currentValue", flags);
-            skillEditorPcStatsField = typeof(CHA_SkillEditor).GetField("pcStats", flags);
-            skillEditorIsLearnedField = typeof(CHA_SkillEditor).GetField("isLearnedSkillEditor", flags);
-            skillOnPlusClickedMethod = typeof(CHA_SkillEditor).GetMethod("OnPlusClicked", flags);
-            skillOnMinusClickedMethod = typeof(CHA_SkillEditor).GetMethod("OnMinusClicked", flags);
-
-            attrEditorCurrentValueField = typeof(CHA_AttributeEditor).GetField("currentValue", flags);
-            attrEditorPcTemplateField = typeof(CHA_AttributeEditor).GetField("pcTemplate", flags);
-            attrEditorBaseValueField = typeof(CHA_AttributeEditor).GetField("baseValue", flags);
-            attrEditorMaxValueField = typeof(CHA_AttributeEditor).GetField("maxValue", flags);
-            attrOnPlusClickedMethod = typeof(CHA_AttributeEditor).GetMethod("OnPlusClicked", flags);
-            attrOnMinusClickedMethod = typeof(CHA_AttributeEditor).GetMethod("OnMinusClicked", flags);
+            skillEditorPcField = typeof(CHA_SkillEditor).GetField("pc", flags);
+            skillEditorAvailabilityField = typeof(CHA_SkillEditor).GetField("tableAvailability", flags);
+            attrEditorPcField = typeof(CHA_AttributeEditor).GetField("pc", flags);
+            attrEditorAvailabilityField = typeof(CHA_AttributeEditor).GetField("tableAvailability", flags);
 
             traitEditorTraitField = typeof(CHA_TraitEditor).GetField("trait", flags);
             pressedCallbackField = typeof(CHA_TraitEditor).GetField("pressedCallback", flags);
@@ -91,10 +80,6 @@ namespace Wasteland2AccessibilityMod.Helpers
             // game's own OnTraitEditorPressed uses to decide Purchased/RequirementsNotMet.
             traitsPanelPlayerField = typeof(CHA_TraitsPanel).GetField("player", flags);
 
-            // CHA_DescriptionPanel private string-builders (used to surface +1 deltas, perks-unlocked etc.)
-            descPanelBuildAttrUnlockMethod = typeof(CHA_DescriptionPanel).GetMethod("BuildAttributeUnlockString", flags);
-            descPanelBuildSkillUnlockMethod = typeof(CHA_DescriptionPanel).GetMethod("BuildSkillUnlockString", flags);
-            descPanelBuildTraitReqMethod = typeof(CHA_DescriptionPanel).GetMethod("BuildTraitRequirementsString", flags);
             // BuildTraitUnlockString has multiple overloads — we want the (string) one
             foreach (var m in typeof(CHA_DescriptionPanel).GetMethods(flags))
             {
@@ -118,12 +103,8 @@ namespace Wasteland2AccessibilityMod.Helpers
             EnsureReflectionCached();
             try
             {
-                string name = editor.nameLabel != null ? UITextExtractor.CleanText(editor.nameLabel.text) : editor.attribute;
-                int value = 0;
-                if (attrEditorCurrentValueField != null)
-                    value = (int)attrEditorCurrentValueField.GetValue(editor);
-                else if (editor.valueLabel != null)
-                    int.TryParse(UITextExtractor.CleanText(editor.valueLabel.text), out value);
+                string name = UITextExtractor.CleanText(editor.nameLabel.text);
+                int value = editor.GetDisplayValue();
 
                 var parts = new List<string>();
 
@@ -135,7 +116,7 @@ namespace Wasteland2AccessibilityMod.Helpers
                     parts.Add($"{name}, {value}");
 
                 // Buffed/debuffed, naming *why* and always giving the magnitude.
-                AppendAttributeBuffClause(parts, editor);
+                AppendModifierClause(parts, GetEditorPC(editor), editor.attribute, editor.valueLabel);
 
                 // Textual rating from descriptionLabel ("Excellent" / "Good" / "Average" / "Poor")
                 if (editor.descriptionLabel != null && !string.IsNullOrEmpty(editor.descriptionLabel.text))
@@ -160,12 +141,8 @@ namespace Wasteland2AccessibilityMod.Helpers
             EnsureReflectionCached();
             try
             {
-                string name = editor.nameLabel != null ? UITextExtractor.CleanText(editor.nameLabel.text) : editor.skillName;
-                int value = 0;
-                if (editor.levelLabel != null)
-                    int.TryParse(UITextExtractor.CleanText(editor.levelLabel.text), out value);
-                else if (skillEditorCurrentValueField != null)
-                    value = (int)skillEditorCurrentValueField.GetValue(editor);
+                string name = UITextExtractor.CleanText(editor.nameLabel.text);
+                int value = editor.GetDisplayValue();
 
                 var parts = new List<string>();
 
@@ -176,24 +153,10 @@ namespace Wasteland2AccessibilityMod.Helpers
                 else
                     parts.Add($"{name}, level {value}");
 
-                // Buffed / debuffed / unlearned, naming the source for direct skill
-                // modifiers. A skill can also be debuffed indirectly (its cap drops when
-                // the associated attribute is debuffed); that has no flat source here, so
-                // BuildStatSourceClause returns "" and we fall back to the bare word.
-                string state = GetSkillState(editor);
-                if (!string.IsNullOrEmpty(state))
-                {
-                    if (state == "buffed" || state == "debuffed")
-                    {
-                        var tmpl = GetSkillEditorPcStats(editor)?.GetPCTemplate();
-                        string sources = BuildStatSourceClause(tmpl, editor.skillName, state == "debuffed");
-                        parts.Add(string.IsNullOrEmpty(sources) ? state : $"{state} by {sources}");
-                    }
-                    else
-                    {
-                        parts.Add(state);
-                    }
-                }
+                if (editor.valueLabel.color == GUIManager.unlearnedTextColor)
+                    parts.Add("unlearned");
+                else
+                    AppendModifierClause(parts, GetEditorPC(editor), editor.skill, editor.valueLabel);
 
                 parts.Add("skill");
                 return string.Join(", ", parts.ToArray());
@@ -207,257 +170,56 @@ namespace Wasteland2AccessibilityMod.Helpers
 
         // ========== Buff/Debuff/Cap Helpers ==========
 
-        private static PCStats GetSkillEditorPcStats(CHA_SkillEditor editor)
+        internal static PC GetEditorPC(CHA_SkillEditor editor)
         {
-            if (skillEditorPcStatsField == null) return null;
-            return skillEditorPcStatsField.GetValue(editor) as PCStats;
+            EnsureReflectionCached();
+            return (PC)skillEditorPcField.GetValue(editor);
         }
 
-        private static PCTemplate GetAttributeEditorPcTemplate(CHA_AttributeEditor editor)
+        internal static PC GetEditorPC(CHA_AttributeEditor editor)
         {
-            if (attrEditorPcTemplateField == null) return null;
-            return attrEditorPcTemplateField.GetValue(editor) as PCTemplate;
+            EnsureReflectionCached();
+            return (PC)attrEditorPcField.GetValue(editor);
         }
 
         /// <summary>
-        /// Returns the attribute's max cap (10 minus trait penalties), or 0 if unknown.
+        /// The highest value a trait penalty leaves open, from the editor's own availability table.
         /// </summary>
+        private static int HighestOpenValue(ValueAvailability[] availability, ValueAvailability closed)
+        {
+            int highest = availability.Length - 1;
+            while (highest > 0 && availability[highest] == closed) highest--;
+            return highest;
+        }
+
         private static int GetAttributeMaxValue(CHA_AttributeEditor editor)
         {
-            try
-            {
-                if (attrEditorMaxValueField != null)
-                {
-                    var v = attrEditorMaxValueField.GetValue(editor);
-                    if (v is int max && max > 0) return max;
-                }
-                var tmpl = GetAttributeEditorPcTemplate(editor);
-                if (tmpl != null && !string.IsNullOrEmpty(editor.attribute))
-                    return 10 - tmpl.GetTraitStatEffect(editor.attribute);
-            }
-            catch (Exception ex) { MelonLogger.Warning($"[CharacterAnnouncementHelper] GetAttributeMaxValue failed: {ex.Message}"); }
-            return 0;
+            return HighestOpenValue((ValueAvailability[])attrEditorAvailabilityField.GetValue(editor),
+                ValueAvailability.Unavailable_Penalty);
         }
 
-        /// <summary>
-        /// Appends a "buffed by X" / "debuffed by X" clause for an attribute when the game has
-        /// modified it. Detection is by the value label's colour — exactly what the game itself
-        /// displays (CHA_AttributeEditor.SetAttribute sets valueLabel.color to GUIManager's
-        /// buffed/debuffed colour), so it can never disagree with the on-screen state and needs
-        /// no PC/template lookup. The magnitude/source is enrichment: name the flat source(s)
-        /// from the live PC when we can, else fall back to the numeric delta. If neither can be
-        /// resolved we still announce the bare "buffed"/"debuffed" word from the colour.
-        /// </summary>
-        private static void AppendAttributeBuffClause(List<string> parts, CHA_AttributeEditor editor)
-        {
-            try
-            {
-                if (string.IsNullOrEmpty(editor.attribute)) return;
-
-                // 1. Authoritative detection: the colour the game painted the value.
-                string word = null;
-                bool wantNegative = false;
-                if (editor.valueLabel != null)
-                {
-                    Color c = editor.valueLabel.color;
-                    if (c == GUIManager.debuffedTextColor) { word = "debuffed"; wantNegative = true; }
-                    else if (c == GUIManager.buffedTextColor) { word = "buffed"; wantNegative = false; }
-                }
-                if (word == null) return;   // not modified
-
-                // 2. Enrichment: named source(s) from the live PC, else numeric magnitude.
-                string sources = "";
-                int delta = 0;
-                var editorTmpl = GetAttributeEditorPcTemplate(editor);
-                PC pc = editorTmpl != null ? editorTmpl.GetPC() : null;
-                if (pc == null || pc.pcStats == null)
-                {
-                    pc = MonoBehaviourSingleton<Game>.HasInstance()
-                        ? MonoBehaviourSingleton<Game>.GetInstance().GetFirstSelectedPC()
-                        : null;
-                }
-                if (pc != null && pc.pcStats != null)
-                {
-                    PCTemplate liveTmpl = pc.pcStats.GetPCTemplate();
-                    if (liveTmpl != null)
-                    {
-                        delta = pc.pcStats.GetAttribute(editor.attribute) - liveTmpl.GetAttribute(editor.attribute);
-                        sources = BuildStatSourceClause(liveTmpl, editor.attribute, wantNegative);
-                    }
-                }
-                if (string.IsNullOrEmpty(sources) && delta != 0)
-                    sources = Mathf.Abs(delta).ToString();   // numeric fallback when no flat source is nameable
-
-                parts.Add(string.IsNullOrEmpty(sources) ? word : $"{word} by {sources}");
-            }
-            catch (Exception ex) { MelonLogger.Warning($"[CharacterAnnouncementHelper] AppendAttributeBuffClause failed: {ex.Message}"); }
-        }
-
-        /// <summary>
-        /// Returns the skill's max level (capped by associated attribute and trait penalties), or 0 if unknown.
-        /// </summary>
         private static int GetSkillCap(CHA_SkillEditor editor)
         {
-            try
-            {
-                var pcStats = GetSkillEditorPcStats(editor);
-                if (pcStats == null || string.IsNullOrEmpty(editor.skillName)) return 0;
-                var skill = MonoBehaviourSingleton<PCStatsManager>.GetInstance().GetSkill(editor.skillName);
-                if (skill == null) return 0;
-                int cap = skill.GetSkillLimit(pcStats.GetAttribute(skill.associatedAttribute))
-                          - pcStats.GetPCTemplate().GetTraitStatEffect(editor.skillName);
-                return Mathf.Clamp(cap, 0, 10);
-            }
-            catch (Exception ex) { MelonLogger.Warning($"[CharacterAnnouncementHelper] GetSkillCap failed: {ex.Message}"); }
-            return 0;
+            return Math.Min(GetEditorPC(editor).GetSkillLimit(editor.skill),
+                HighestOpenValue((ValueAvailability[])skillEditorAvailabilityField.GetValue(editor),
+                    ValueAvailability.Unavailable_Penalty));
         }
 
         /// <summary>
-        /// Returns "buffed" / "debuffed" / "unlearned" / "" matching the game's CheckLevelColor logic.
+        /// Appends "buffed" or "debuffed" with the game's own list of what changes the value. Whether
+        /// it is changed is read from the colour the game gave the value, so the spoken state is
+        /// always the one on screen.
         /// </summary>
-        private static string GetSkillState(CHA_SkillEditor editor)
+        private static void AppendModifierClause(List<string> parts, PC pc, BaseStat stat, UILabel valueLabel)
         {
-            try
-            {
-                var pcStats = GetSkillEditorPcStats(editor);
-                if (pcStats == null || string.IsNullOrEmpty(editor.skillName)) return "";
+            string word = valueLabel.color == GUIManager.debuffedTextColor ? "debuffed"
+                : valueLabel.color == GUIManager.buffedTextColor ? "buffed" : null;
+            if (word == null) return;
 
-                int xp = pcStats.GetSkillXP(editor.skillName);
-                int xpLevel = Table_SkillLeveling.GetSkillLevelFromXp(editor.skillName, xp);
-                int displayedLevel = pcStats.GetSkillLevel(editor.skillName);
-
-                bool inCC = MonoBehaviourSingleton<HUD_Controller>.HasInstance() == false
-                            && MonoBehaviourSingleton<HUD_WorldMapController>.HasInstance() == false;
-
-                if (xpLevel == 0 && !inCC && !MonoBehaviourSingleton<Game>.GetInstance().DoesPartyHaveSkill(editor.skillName))
-                    return "unlearned";
-
-                if (displayedLevel > xpLevel) return "buffed";
-                if (displayedLevel < xpLevel) return "debuffed";
-            }
-            catch (Exception ex) { MelonLogger.Warning($"[CharacterAnnouncementHelper] GetSkillState failed: {ex.Message}"); }
-            return "";
-        }
-
-        /// <summary>
-        /// Names the active sources moving a stat in the given direction so a
-        /// "debuffed"/"buffed" announcement can explain *why*. Scans the same three
-        /// modifier sources PCStats.RecalculateAllStats sums — status effects,
-        /// equipment, and active traits — for any flat contribution to <paramref name="statName"/>.
-        /// Returns e.g. "Radiation Sickness minus 2, Leather Armor minus 1", or "" when
-        /// no concrete flat source is found (e.g. the debuff comes from a trait percent
-        /// modifier or, for skills, an attribute-cap drop the game applies separately).
-        /// </summary>
-        /// <param name="wantNegative">true to list debuff sources (negative), false for buffs (positive).</param>
-        public static string BuildStatSourceClause(PCTemplate template, string statName, bool wantNegative)
-        {
-            if (template == null || string.IsNullOrEmpty(statName)) return "";
-            var sources = new List<string>();
-
-            // --- Status effects (radiation, injuries, drugs, etc.) ---
-            try
-            {
-                if (template.statusEffects != null)
-                {
-                    foreach (var eff in template.statusEffects)
-                    {
-                        if (eff == null || eff.statEffects == null) continue;
-                        int amt = 0;
-                        foreach (var se in eff.statEffects)
-                            if (se != null && se.statName == statName) amt += se.amount;
-                        if (Wants(amt, wantNegative))
-                            sources.Add(FormatStatSource(EffectDisplayName(eff), amt));
-                    }
-                }
-            }
-            catch (Exception ex) { MelonLogger.Warning($"[CharacterAnnouncementHelper] BuildStatSourceClause status-effect section failed: {ex.Message}"); }
-
-            // --- Equipment (armor/weapon penalties or bonuses) ---
-            try
-            {
-                if (template.equipment != null)
-                {
-                    for (int i = 0; i < template.equipment.Length; i++)
-                    {
-                        // Slots 9 and 10 are skipped by GetEquipmentBonus itself.
-                        if (i == 9 || i == 10) continue;
-                        var eq = template.equipment[i];
-                        if (eq == null) continue;
-                        int bonus = eq.GetBonus(statName);
-                        if (Wants(bonus, wantNegative))
-                            sources.Add(FormatStatSource(EquipmentDisplayName(eq), bonus));
-                    }
-                }
-            }
-            catch (Exception ex) { MelonLogger.Warning($"[CharacterAnnouncementHelper] BuildStatSourceClause equipment section failed: {ex.Message}"); }
-
-            // --- Active traits / quirks ---
-            try
-            {
-                var traits = template.GetActiveTraits();
-                if (traits != null)
-                {
-                    foreach (var t in traits)
-                    {
-                        if (t == null) continue;
-                        int amt = t.GetStat(statName);
-                        if (Wants(amt, wantNegative))
-                            sources.Add(FormatStatSource(TraitDisplayName(t), amt));
-                    }
-                }
-            }
-            catch (Exception ex) { MelonLogger.Warning($"[CharacterAnnouncementHelper] BuildStatSourceClause trait section failed: {ex.Message}"); }
-
-            return string.Join(", ", sources.ToArray());
-        }
-
-        private static bool Wants(int amount, bool wantNegative)
-        {
-            if (amount == 0) return false;
-            return wantNegative ? amount < 0 : amount > 0;
-        }
-
-        private static string FormatStatSource(string name, int amount)
-        {
-            if (string.IsNullOrEmpty(name)) name = "unknown source";
-            string sign = amount > 0 ? "plus" : "minus";
-            return $"{name} {sign} {Math.Abs(amount)}";
-        }
-
-        private static string EffectDisplayName(StatusEffect eff)
-        {
-            try
-            {
-                if (!string.IsNullOrEmpty(eff.displayName))
-                {
-                    string n = UITextExtractor.CleanText(Language.Localize(eff.displayName, false, false, string.Empty));
-                    if (!string.IsNullOrEmpty(n)) return n;
-                }
-            }
-            catch (Exception ex) { MelonLogger.Warning($"[CharacterAnnouncementHelper] EffectDisplayName failed: {ex.Message}"); }
-            return eff != null ? eff.name : null;
-        }
-
-        private static string EquipmentDisplayName(ItemInstance_Equipment eq)
-        {
-            try
-            {
-                if (eq.template != null && !string.IsNullOrEmpty(eq.template.displayName))
-                    return UITextExtractor.CleanText(Language.Localize(eq.template.displayName, false, false, string.Empty));
-            }
-            catch (Exception ex) { MelonLogger.Warning($"[CharacterAnnouncementHelper] EquipmentDisplayName failed: {ex.Message}"); }
-            return null;
-        }
-
-        private static string TraitDisplayName(Trait t)
-        {
-            try
-            {
-                if (!string.IsNullOrEmpty(t.displayName))
-                    return UITextExtractor.CleanText(Language.Localize(t.displayName, false, false, string.Empty));
-            }
-            catch (Exception ex) { MelonLogger.Warning($"[CharacterAnnouncementHelper] TraitDisplayName failed: {ex.Message}"); }
-            return null;
+            // The character's own points are no modifier: leave the stat and the template out.
+            List<string> sources = UITextExtractor.CleanLines(
+                stat.GetStatModifiersTooltipString(pc, 0, "", "", false, pc.pcTemplate));
+            parts.Add(sources.Count == 0 ? word : word + " by " + string.Join(", ", sources.ToArray()));
         }
 
         public static string GetTraitEditorAnnouncement(CHA_TraitEditor editor)
@@ -504,16 +266,13 @@ namespace Wasteland2AccessibilityMod.Helpers
             if (trait != null && !string.IsNullOrEmpty(trait.displayName))
                 return UITextExtractor.CleanText(Language.Localize(trait.displayName, false, false, string.Empty));
 
-            string name = editor.traitName;
-            if (string.IsNullOrEmpty(name))
+            string name = null;
+            var nameBtn = editor.nameButton;
+            if (nameBtn != null)
             {
-                var nameBtn = editor.nameButton;
-                if (nameBtn != null)
-                {
-                    var label = nameBtn.GetComponentInChildren<UILabel>();
-                    if (label != null)
-                        name = UITextExtractor.CleanText(label.text);
-                }
+                var label = nameBtn.GetComponentInChildren<UILabel>();
+                if (label != null)
+                    name = UITextExtractor.CleanText(label.text);
             }
             // The "no quirk" placeholder
             if (editor.nameLabel != null && !string.IsNullOrEmpty(editor.nameLabel.text) && string.IsNullOrEmpty(name))

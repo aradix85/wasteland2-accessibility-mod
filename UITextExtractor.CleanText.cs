@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Text.RegularExpressions;
 
 namespace Wasteland2AccessibilityMod
@@ -22,6 +23,9 @@ namespace Wasteland2AccessibilityMod
             // GameObject name. Anchored to start and requires trailing underscore so it
             // never touches mid-sentence text.
             text = Regex.Replace(text, @"^(AZ|CA|LA)\d?_", "");
+
+            // Zero-width spaces: the Fan-Made Patch uses them to mark text as already translated.
+            text = text.Replace("\u200b", "");
 
             // Remove NGUI color/formatting codes like [FFFFFF], [-], [b], [/b], etc.
             text = Regex.Replace(text, @"\[/?[\w-]*\]", "");
@@ -49,6 +53,21 @@ namespace Wasteland2AccessibilityMod
             text = Regex.Replace(text, @"\s+", " ");
 
             return text.Trim();
+        }
+
+        /// <summary>
+        /// Splits a multi-line tooltip into cleaned lines, leaving out the empty ones.
+        /// </summary>
+        public static List<string> CleanLines(string text)
+        {
+            var lines = new List<string>();
+            if (string.IsNullOrEmpty(text)) return lines;
+            foreach (string line in text.Split('\n'))
+            {
+                string clean = CleanText(line);
+                if (!string.IsNullOrEmpty(clean)) lines.Add(clean);
+            }
+            return lines;
         }
     }
 }

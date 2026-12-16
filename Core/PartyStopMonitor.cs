@@ -102,10 +102,10 @@ namespace Wasteland2AccessibilityMod.Core
 
         private static void TickWorldMap()
         {
-            WorldMapParty party = WorldMapParty.instance;
+            WorldMapParty party = WorldMapParty.Instance;
             if (party == null) { ResetWorldMap(); return; }
 
-            bool movingNow = party.HasPath();
+            bool movingNow = party.HasPath;
             if (movingNow)
             {
                 worldMapWasMoving = true;

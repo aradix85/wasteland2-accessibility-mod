@@ -53,17 +53,13 @@ namespace Wasteland2AccessibilityMod.Helpers
 
         /// <summary>
         /// Blast radius in world units, matching what CursorManager.SetSphereRadius shows
-        /// and what Mob.Attack uses for the damage sphere: the template radius plus the
-        /// PC's own modifier (perks/traits).
+        /// and what PC.UseAOEWeapon uses for the damage sphere (weapon, perks and traits).
         /// </summary>
         public static float GetBlastRadius(PC pc)
         {
             var template = GetAoeTemplate(pc);
             if (template == null) return 0f;
-            float radius = template.aoeRadius;
-            try { radius += pc.pcStats.GetAOERadiusModifier(); }
-            catch (Exception ex) { MelonLogger.Warning($"[AoeAimHelper] AOE radius modifier failed: {ex.Message}"); }
-            return radius;
+            return pc.pcStats[DerivedStatEnum.AoeRadius];
         }
 
         /// <summary>

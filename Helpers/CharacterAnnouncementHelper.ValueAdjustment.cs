@@ -4,10 +4,8 @@ using UnityEngine;
 
 namespace Wasteland2AccessibilityMod.Helpers
 {
-    // Value adjustment for attribute / skill / trait editors. Each operation
-    // invokes the original NGUI handler via the cached reflection set up in
-    // CharacterAnnouncementHelper.cs and announces boundary cases ("Maximum",
-    // "Minimum", "Locked", "Cannot select").
+    // Value adjustment for attribute / skill / trait editors, through the game's own
+    // editors, announcing boundary cases ("Maximum", "Minimum", "Locked", "Cannot select").
     public static partial class CharacterAnnouncementHelper
     {
         // ========== Value Adjustment ==========
@@ -18,43 +16,17 @@ namespace Wasteland2AccessibilityMod.Helpers
         }
 
         /// <summary>
-        /// Applies up to <paramref name="repeats"/> single steps, stopping early at the cap
-        /// or when the points run out. Each step must go through the editor's own handler —
-        /// the value is priced per point and validated per click, so there is no "set to N"
-        /// shortcut to take. Only one announcement is made, at the end: firing the callback
-        /// ten times would bury the result under nine stale readings.
+        /// Moves the value by up to <paramref name="repeats"/> steps; the editor itself stops at the
+        /// cap or when the points run out. SetCurrentValue is what a click on the level bar calls.
+        /// OnPlusClicked and OnMinusClicked still exist in the patch but pass +1 and -1 where an
+        /// absolute level is expected, so on attributes they do nothing.
         /// </summary>
         public static void AdjustAttribute(CHA_AttributeEditor editor, int direction, int repeats, Action announceCallback)
         {
-            EnsureReflectionCached();
             if (editor == null) return;
-            if (repeats < 1) repeats = 1;
-
-            int applied = 0;
-            for (int i = 0; i < repeats; i++)
-            {
-                if (direction > 0)
-                {
-                    if (!editor.CanIncreaseValue()) break;
-                    if (attrOnPlusClickedMethod == null) break;
-                    attrOnPlusClickedMethod.Invoke(editor, new object[] { null });
-                }
-                else
-                {
-                    if (!editor.CanDecreaseValue()) break;
-                    if (attrOnMinusClickedMethod == null) break;
-                    attrOnMinusClickedMethod.Invoke(editor, new object[] { null });
-                }
-                applied++;
-            }
-
-            if (applied == 0)
-            {
-                ScreenReaderManager.SpeakInterrupt(direction > 0 ? "Maximum" : "Minimum");
-                return;
-            }
-
-            announceCallback?.Invoke();
+            int before = editor.GetAdjustedBaseValue();
+            editor.SetCurrentValue(Mathf.Clamp(before + direction * repeats, Attribute.MinValue, Attribute.MaxValue));
+            AnnounceAdjustment(editor.GetAdjustedBaseValue() != before, direction, announceCallback);
         }
 
         public static void AdjustSkill(CHA_SkillEditor editor, int direction, Action announceCallback)
@@ -62,37 +34,25 @@ namespace Wasteland2AccessibilityMod.Helpers
             AdjustSkill(editor, direction, 1, announceCallback);
         }
 
-        /// <summary>
-        /// Applies up to <paramref name="repeats"/> single steps. Unlike attributes there is
-        /// no public CanDecreaseValue on CHA_SkillEditor — OnMinusClicked guards internally
-        /// (currentValue &lt;= 0 || currentValue &lt;= initialValue) — so progress is detected
-        /// by watching GetCurrentValue(), which also covers a raise refused because the next
-        /// level costs more XP than remains. Announces once, at the end.
-        /// </summary>
+        /// <summary>The same for a skill.</summary>
         public static void AdjustSkill(CHA_SkillEditor editor, int direction, int repeats, Action announceCallback)
         {
-            EnsureReflectionCached();
             if (editor == null) return;
-            if (repeats < 1) repeats = 1;
+            int before = editor.GetAdjustedBaseValue();
+            editor.SetCurrentValue(Mathf.Clamp(before + direction * repeats, Skill.MinValue, Skill.MaxValue));
+            AnnounceAdjustment(editor.GetAdjustedBaseValue() != before, direction, announceCallback);
+        }
 
-            var method = direction > 0 ? skillOnPlusClickedMethod : skillOnMinusClickedMethod;
-            if (method == null) return;
-
-            int applied = 0;
-            for (int i = 0; i < repeats; i++)
-            {
-                int before = editor.GetCurrentValue();
-                method.Invoke(editor, new object[] { null });
-                if (editor.GetCurrentValue() == before) break;
-                applied++;
-            }
-
-            if (applied == 0)
+        private static void AnnounceAdjustment(bool changed, int direction, Action announceCallback)
+        {
+            if (!changed)
             {
                 ScreenReaderManager.SpeakInterrupt(direction > 0 ? "Maximum" : "Minimum");
                 return;
             }
-
+            GlobalFxHandler sounds = MonoBehaviourSingleton<GlobalFxHandler>.GetInstance();
+            if (direction > 0) sounds.CharacterCreation_Skill_Plus();
+            else sounds.CharacterCreation_Skill_Minus();
             announceCallback?.Invoke();
         }
 

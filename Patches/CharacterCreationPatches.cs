@@ -27,13 +27,13 @@ namespace Wasteland2AccessibilityMod.Patches
 
     /// <summary>
     /// Harmony patch to announce difficulty selection descriptions
-    /// Patches: public void SelectDifficulty(int difficultyLevel)
+    /// Patches: public void SelectDifficulty(GameDifficulty difficultyLevel)
     /// </summary>
     [HarmonyPatch(typeof(DifficultySelectionMenu), "SelectDifficulty")]
     public class DifficultySelectionMenu_SelectDifficulty_Patch
     {
         [HarmonyPostfix]
-        public static void Postfix(DifficultySelectionMenu __instance, int difficultyLevel)
+        public static void Postfix(DifficultySelectionMenu __instance, GameDifficulty difficultyLevel)
         {
             if (__instance == null || __instance.descriptionLabel == null) return;
 
@@ -48,14 +48,14 @@ namespace Wasteland2AccessibilityMod.Patches
                     // Announce the difficulty name and description
                     string difficultyName = difficultyLevel switch
                     {
-                        0 => "Rookie",
-                        1 => "Seasoned",
-                        2 => "Ranger",
-                        3 => "Legend",
+                        GameDifficulty.Easy => "Rookie",
+                        GameDifficulty.Normal => "Seasoned",
+                        GameDifficulty.Hard => "Ranger",
+                        GameDifficulty.VeryHard => "Legend",
                         _ => "Unknown"
                     };
 
-                    string announcement = $"{difficultyName}, {difficultyLevel + 1} of 4. {cleanedText}";
+                    string announcement = $"{difficultyName}, {(int)difficultyLevel + 1} of 4. {cleanedText}";
                     ScreenReaderManager.SpeakInterrupt(announcement);
                 }
             }
@@ -64,13 +64,13 @@ namespace Wasteland2AccessibilityMod.Patches
 
     /// <summary>
     /// Harmony patch to announce skill descriptions in character creation/sheet
-    /// Patches: public void SetSkill(string skillName, bool unknown = false, int level = -1)
+    /// Patches: public void SetSkill(PC pc, Skill skill, int nextLevel, int pointCost)
     /// </summary>
     [HarmonyPatch(typeof(CHA_DescriptionPanel), "SetSkill")]
     public class CHA_DescriptionPanel_SetSkill_Patch
     {
         [HarmonyPostfix]
-        public static void Postfix(CHA_DescriptionPanel __instance, int level)
+        public static void Postfix(CHA_DescriptionPanel __instance)
         {
             if (__instance == null || __instance.nameLabel == null || __instance.descriptionLabel == null) return;
 
@@ -82,17 +82,11 @@ namespace Wasteland2AccessibilityMod.Patches
                 string cleanedName = UITextExtractor.CleanText(name);
                 string cleanedDesc = UITextExtractor.CleanText(description);
 
-                // Build announcement with skill name and level (if provided)
                 string announcement = cleanedName;
 
-                // Add level if it was passed (not -1)
-                if (level >= 0)
-                {
-                    announcement += $", Level {level}";
-                }
-
                 // Add cost information if reasonLabel exists and has text
-                if (__instance.reasonLabel != null && !string.IsNullOrEmpty(__instance.reasonLabel.text))
+                if (__instance.reasonLabel != null && __instance.reasonLabel.transform.parent.gameObject.activeSelf
+                    && !string.IsNullOrEmpty(__instance.reasonLabel.text))
                 {
                     string costText = UITextExtractor.CleanText(__instance.reasonLabel.text);
                     if (!string.IsNullOrEmpty(costText))
@@ -114,13 +108,13 @@ namespace Wasteland2AccessibilityMod.Patches
 
     /// <summary>
     /// Harmony patch to announce attribute descriptions in character creation/sheet
-    /// Patches: public void SetAttribute(string attributeName, int level = -1)
+    /// Patches: public void SetAttribute(PC pc, Attribute attribute, int nextLevel, int pointCost)
     /// </summary>
     [HarmonyPatch(typeof(CHA_DescriptionPanel), "SetAttribute")]
     public class CHA_DescriptionPanel_SetAttribute_Patch
     {
         [HarmonyPostfix]
-        public static void Postfix(CHA_DescriptionPanel __instance, int level)
+        public static void Postfix(CHA_DescriptionPanel __instance)
         {
             if (__instance == null || __instance.nameLabel == null || __instance.descriptionLabel == null) return;
 
@@ -132,14 +126,7 @@ namespace Wasteland2AccessibilityMod.Patches
                 string cleanedName = UITextExtractor.CleanText(name);
                 string cleanedDesc = UITextExtractor.CleanText(description);
 
-                // Build announcement with attribute name and level (if provided)
                 string announcement = cleanedName;
-
-                // Add level if it was passed (not -1)
-                if (level >= 0)
-                {
-                    announcement += $", Level {level}";
-                }
 
                 // Add full description
                 if (!string.IsNullOrEmpty(cleanedDesc))
@@ -192,7 +179,8 @@ namespace Wasteland2AccessibilityMod.Patches
                 }
 
                 // Add cost information if reasonLabel exists
-                if (__instance.reasonLabel != null && !string.IsNullOrEmpty(__instance.reasonLabel.text))
+                if (__instance.reasonLabel != null && __instance.reasonLabel.transform.parent.gameObject.activeSelf
+                    && !string.IsNullOrEmpty(__instance.reasonLabel.text))
                 {
                     string costText = UITextExtractor.CleanText(__instance.reasonLabel.text);
                     if (!string.IsNullOrEmpty(costText))
@@ -231,9 +219,9 @@ namespace Wasteland2AccessibilityMod.Patches
                 skillName = UITextExtractor.CleanText(__instance.nameLabel.text);
             }
 
-            if (__instance.levelLabel != null)
+            if (__instance.valueLabel != null)
             {
-                skillLevel = __instance.levelLabel.text;
+                skillLevel = __instance.valueLabel.text;
             }
 
             if (!string.IsNullOrEmpty(skillName))

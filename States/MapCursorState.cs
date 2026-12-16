@@ -1023,11 +1023,7 @@ namespace Wasteland2AccessibilityMod.States
                     {
                         try
                         {
-                            int hitChance = Mathf.Clamp(aimingPC.GetChanceToHit(mob, false), 0, 100);
-                            int critChance = Mathf.Clamp(aimingPC.GetChanceToCriticalHit(mob), 0, 100);
-                            mobName += ", " + hitChance + "% hit";
-                            if (critChance > 0)
-                                mobName += ", " + critChance + "% crit";
+                            mobName += ", " + AttackEstimate.For(aimingPC, mob).Chances;
                         }
                         catch (Exception ex) { MelonLogger.Warning($"[MapCursorState] hit/crit chance for '{mobName}' failed: {ex.Message}"); }
                     }
@@ -1782,7 +1778,7 @@ namespace Wasteland2AccessibilityMod.States
                     // through FindMobsOnTile, so skip them here to avoid duplication.
                     if (mob is PC || mob is NPC)
                     {
-                        if (mob.isDead)
+                        if (mob.IsDead)
                         {
                             string deadName = GetMobName(mob) ?? "corpse";
                             return deadName + ", dead";
@@ -2009,7 +2005,7 @@ namespace Wasteland2AccessibilityMod.States
             var skob = mob.GetComponent<SkillObject_Examine>();
             string skobStr = (skob != null) ? $"diff={skob.difficulty}, perceived={skob.perceived}, hidden={skob.hidden}" : "null";
             Vector3 pos = mob.transform != null ? mob.transform.position : Vector3.zero;
-            ModLog.Debug($"{prefix} go='{goName}' display='{displayName}' pos=({pos.x:F1},{pos.y:F1},{pos.z:F1}) type={mob.GetType().Name} drama={dramaType} hasExamine={hasExamine} skob=[{skobStr}] dead={mob.isDead} hidden={mob.isHidden}");
+            ModLog.Debug($"{prefix} go='{goName}' display='{displayName}' pos=({pos.x:F1},{pos.y:F1},{pos.z:F1}) type={mob.GetType().Name} drama={dramaType} hasExamine={hasExamine} skob=[{skobStr}] dead={mob.IsDead} hidden={mob.isHidden}");
         }
 
         private string WhyNexusFiltered(InteractableNexus nexus)
@@ -2181,7 +2177,7 @@ namespace Wasteland2AccessibilityMod.States
                         for (int i = 0; i < game.party.Count; i++)
                         {
                             PC member = game.party[i];
-                            if (!member.isConscious) continue;
+                            if (!member.IsConscious) continue;
                             ItemInstance item = member.inventory.inventory.GetInstanceOfTemplate(acceptor.desiredItemTemplate);
                             if (item != null)
                             {
@@ -3180,7 +3176,7 @@ namespace Wasteland2AccessibilityMod.States
             // --- Swap Weapons ---
             try
             {
-                var secondary = pc.pcStats.GetSecondaryWeaponInstance();
+                var secondary = pc.pcStats.GetWeaponInstance(true);
                 string swapInfo = "";
                 if (secondary != null && secondary.template != null)
                     swapInfo = ", to " + UITextExtractor.CleanText(
@@ -3246,7 +3242,7 @@ namespace Wasteland2AccessibilityMod.States
                             Execute = () =>
                             {
                                 var evt = ObjectPool.Get<EventInfo_CommandUnjam>();
-                                evt.target = pc;
+                                evt.mob = pc;
                                 MonoBehaviourSingleton<EventManager>.GetInstance().Publish(evt);
                                 ScreenReaderManager.SpeakInterrupt("Unjamming weapon");
                             }
@@ -3255,7 +3251,7 @@ namespace Wasteland2AccessibilityMod.States
                     else
                     {
                         int currentAmmo = rangedWeapon.GetAmmoCount();
-                        int clipSize = rangedWeapon.GetClipSize();
+                        int clipSize = pc.pcStats.GetClipSize();
                         bool canReload = pc.CanReload();
                         string ammoStatus = currentAmmo + " of " + clipSize;
 
@@ -3301,19 +3297,14 @@ namespace Wasteland2AccessibilityMod.States
                             for (int modeIdx = 0; modeIdx < rangedTemplate.firingModeInfos.Length; modeIdx++)
                             {
                                 var modeInfo = rangedTemplate.firingModeInfos[modeIdx];
-                                string modeName;
-                                if (modeInfo.ammoCost == 1)
-                                    modeName = "Single";
-                                else if (modeInfo.ammoCost == rangedTemplate.clipSize)
-                                    modeName = "Full Auto";
-                                else
-                                    modeName = "Burst";
+                                string modeName = UITextExtractor.CleanText(Language.Localize(modeInfo.DisplayName));
+                                int ammoCost = rangedWeapon.GetItemStat(PCStatsManager.shotsPerAttack, modeIdx).totalRoundedDown;
 
                                 int capturedModeIdx = modeIdx;
                                 string asiName = (weaponTemplate is ItemTemplate_WeaponShotgun) ? "coneattack" : "attack";
 
                                 int currentAmmo = rangedWeapon.GetAmmoCount();
-                                bool hasAmmo = currentAmmo >= modeInfo.ammoCost;
+                                bool hasAmmo = currentAmmo >= ammoCost;
                                 bool isJammed = rangedWeapon.IsJammed();
                                 string status = weaponName + ", " + currentAmmo + " ammo";
                                 if (isJammed) status += ", jammed";
@@ -4040,17 +4031,13 @@ namespace Wasteland2AccessibilityMod.States
                     Language.Localize(weaponTemplate.displayName, false, false, string.Empty));
                 string modeInfo = "";
                 if (rangedWeapon != null)
-                    modeInfo = ", " + rangedWeapon.GetFiringModeName();
+                    modeInfo = ", " + UITextExtractor.CleanText(Language.Localize(rangedWeapon.GetFiringModeInfo().DisplayName));
 
                 // Include hit/crit chance in the attack announcement
                 string chanceInfo = "";
                 try
                 {
-                    int hitChance = Mathf.Clamp(pc.GetChanceToHit(target, false), 0, 100);
-                    int critChance = Mathf.Clamp(pc.GetChanceToCriticalHit(target), 0, 100);
-                    chanceInfo = ", " + hitChance + "% hit";
-                    if (critChance > 0)
-                        chanceInfo += ", " + critChance + "% crit";
+                    chanceInfo = ", " + AttackEstimate.For(pc, target).Chances;
                 }
                 catch (Exception ex) { MelonLogger.Warning($"[MapCursorState] attack hit/crit chance failed: {ex.Message}"); }
 

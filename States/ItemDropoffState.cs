@@ -315,7 +315,7 @@ namespace Wasteland2AccessibilityMod.States
             string name = ItemName(entry.Item);
             // Stackable multi-quantity moves open the game's quantity dialog (a separate
             // modal), which this state yields to via isTopMenu.
-            bool willPromptQuantity = entry.Item.isStackable && entry.Item.quantity > 1;
+            bool willPromptQuantity = entry.Item.IsStackable && entry.Item.quantity > 1;
 
             menu.OnItemDoubleClicked(dragItem);
             isDirty = true;
@@ -458,10 +458,9 @@ namespace Wasteland2AccessibilityMod.States
 
             infoLines.Clear();
             PC pc = GetCurrentPC();
-            ItemInfoBox infoBox = GetMenu()?.itemInfoBox;
             ItemInstance comparison = InventoryFormatting.ResolveEquippedComparisonItem(item, pc);
             infoLines.AddRange(InventoryFormatting.BuildItemInfoLines(
-                item, pc, infoBox, equippedSlotName: null, comparisonEquipped: comparison));
+                item, pc, equippedSlotName: null, comparisonEquipped: comparison));
 
             if (infoLines.Count == 0)
             {

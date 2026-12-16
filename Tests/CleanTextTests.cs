@@ -114,5 +114,26 @@ namespace Wasteland2AccessibilityMod.Tests
                 "Health 10 of 20",
                 UITextExtractor.CleanText("[c][FFFFFF]Health[-] 10 of 20\n"));
         }
+
+        // --- Fan-Made Patch tooltips ---
+
+        [Fact]
+        public void ZeroWidthSpaces_AreRemoved()
+        {
+            Assert.Equal("Strength - Level 5", UITextExtractor.CleanText("Strength\u200b - Level\u200b 5\u200b"));
+        }
+
+        [Fact]
+        public void CleanLines_KeepsOneEntryPerNonEmptyLine()
+        {
+            Assert.Equal(new[] { "12-18 Damage", "65% Chance to Hit" },
+                UITextExtractor.CleanLines("[b][FFFFFF]12-18[-] Damage[/b]\n\n  [b]65% Chance to Hit[/b]\n[-]\u200b"));
+        }
+
+        [Fact]
+        public void CleanLines_NullGivesNoLines()
+        {
+            Assert.Empty(UITextExtractor.CleanLines(null));
+        }
     }
 }
