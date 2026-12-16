@@ -44,6 +44,10 @@ namespace Wasteland2AccessibilityMod.Core
         /// </summary>
         public static void ProcessInput()
         {
+            // Meant for the Escape of one frame. The game clears it only when it sees that Escape, and when
+            // the mod kept the key to itself it would swallow the next one, whenever that comes.
+            if (!Input.GetKeyDown(KeyCode.Escape)) EventManager.ignoreNextBack = false;
+
             InputConsumedThisFrame = false;
 
             // Reset suppression flags each frame

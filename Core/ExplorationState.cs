@@ -81,14 +81,14 @@ namespace Wasteland2AccessibilityMod.Core
             // Ctrl+PageDown = next category
             if (ctrl && Input.GetKeyDown(KeyCode.PageDown))
             {
-                NavigationManager.NextCategory();
+                NavigationManager.SwitchCategory(1);
                 return true;
             }
 
             // Ctrl+PageUp = previous category
             if (ctrl && Input.GetKeyDown(KeyCode.PageUp))
             {
-                NavigationManager.PreviousCategory();
+                NavigationManager.SwitchCategory(-1);
                 return true;
             }
 

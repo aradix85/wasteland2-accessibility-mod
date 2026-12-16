@@ -105,6 +105,13 @@ namespace Wasteland2AccessibilityMod.Helpers
             if (io != null && io.isLocked && HasBeenExamined(nexus, io))
                 parts.Add("locked");
 
+            // The game shows these with its cursor once somebody noticed them and it was looked at.
+            if (io != null && io.isPerceived && (io.HasBeenProdded() || HasBeenExamined(nexus, io)))
+            {
+                if (io.isDemolitionsTrapped && !(io is LandMine)) parts.Add("trapped");
+                if (io.isAlarmed) parts.Add("alarmed");
+            }
+
             if (parts.Count == 0) return null;
             return string.Join(", ", parts.ToArray());
         }

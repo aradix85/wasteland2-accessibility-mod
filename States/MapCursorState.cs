@@ -50,6 +50,9 @@ namespace Wasteland2AccessibilityMod.States
         // The cursor still stands where the scanner put it; moving it by hand ends that.
         private bool onSelection;
 
+        // Until something moves the cursor it goes where the party goes.
+        private bool withParty;
+
         // Radius in tiles of the scan around the cursor (O), changed with Shift and Control.
         private int scanRadius = 10;
 
@@ -107,7 +110,7 @@ namespace Wasteland2AccessibilityMod.States
                 return true;
             }
 
-            if (!cursorInitialized) InitializeToPartyPosition();
+            if (!cursorInitialized || (withParty && Input.anyKeyDown)) InitializeToPartyPosition();
             if (!cursorInitialized) return false;
 
             if (partyInfo.IsOpen)
@@ -253,6 +256,7 @@ namespace Wasteland2AccessibilityMod.States
                 // Another area: the cursor starts again from the party.
                 fullMap = tiles;
                 cursorInitialized = false;
+                NavigationManager.Forget();
             }
             return true;
         }
@@ -292,7 +296,7 @@ namespace Wasteland2AccessibilityMod.States
             }
             cursorInitialized = true;
             onSelection = false;
-            ModLog.Debug($"[MapCursorState] Party at world ({worldPos.x:F1}, {worldPos.y:F1}, {worldPos.z:F1}) -> grid {CursorGridId}");
+            withParty = true;
         }
 
         private CombatAStarNode FindNodeAtPosition(Vector3 worldPos)
@@ -377,6 +381,7 @@ namespace Wasteland2AccessibilityMod.States
             CursorGridId = result.GridId;
             CursorPosition = result.Position;
             onSelection = false;
+            withParty = false;
             if (cameraFollowsCursor) SnapCameraToCursor();
 
             string prefix = result.SingleStep
@@ -643,7 +648,8 @@ namespace Wasteland2AccessibilityMod.States
                         int tileDistZ = Mathf.Abs((int)CursorGridId.z - (int)partyNode.id.z);
                         int tileDist = Mathf.Max(tileDistX, tileDistZ);
                         string direction = DirectionHelper.GetDirectionDescription(pc.transform.position, CursorPosition);
-                        parts.Add(tileDist + (tileDist == 1 ? " tile " : " tiles ") + direction + " from party");
+                        parts.Add(tileDist == 0 ? "at the party"
+                            : tileDist + (tileDist == 1 ? " tile " : " tiles ") + direction + " from party");
                     }
                 }
             }
@@ -716,17 +722,10 @@ namespace Wasteland2AccessibilityMod.States
 
         private void JumpToSelectedInteractable()
         {
-            // Point categories (Cover, Labels): jump to the selected position (announce-only
-            // path, no InteractableNexus behind it).
-            if (NavigationManager.IsPointCategory)
+            // A place, a label or cover has only a position.
+            if (NavigationManager.SelectedPointPosition.HasValue)
             {
-                Vector3? pointPos = NavigationManager.SelectedPointPosition;
-                if (!pointPos.HasValue)
-                {
-                    ScreenReaderManager.SpeakInterrupt("Nothing selected");
-                    return;
-                }
-                SnapCursorToWorldTile(pointPos.Value);
+                SnapCursorToWorldTile(NavigationManager.SelectedPointPosition.Value);
                 return;
             }
 
@@ -755,6 +754,7 @@ namespace Wasteland2AccessibilityMod.States
         /// </summary>
         private void PlaceOnTileOf(Vector3 worldPos)
         {
+            withParty = false;
             int naturalX = Mathf.RoundToInt(worldPos.x / TileCoordinateSystem.SquareSize);
             int naturalZ = Mathf.RoundToInt(worldPos.z / TileCoordinateSystem.SquareSize);
 
@@ -805,26 +805,20 @@ namespace Wasteland2AccessibilityMod.States
 
         private void AnnounceDistanceToSelected()
         {
-            // Point categories (Cover, Labels): report distance/direction to the selection.
-            if (NavigationManager.IsPointCategory)
+            Vector3? pointPos = NavigationManager.SelectedPointPosition;
+            if (pointPos.HasValue)
             {
-                Vector3? pointPos = NavigationManager.SelectedPointPosition;
-                if (!pointPos.HasValue)
-                {
-                    ScreenReaderManager.SpeakInterrupt("Nothing selected");
-                    return;
-                }
                 string pointDist = TileCoordinateSystem.GetDistanceText(CursorPosition, pointPos.Value);
                 string pointDir = DirectionHelper.GetDirectionDescription(CursorPosition, pointPos.Value);
                 ScreenReaderManager.SpeakInterrupt(
-                    (NavigationManager.SelectedPointLabel ?? "Selection") + ", " + pointDist + ", " + pointDir);
+                    NavigationManager.SelectedPointLabel + ", " + pointDist + ", " + pointDir);
                 return;
             }
 
             InteractableNexus selected = NavigationManager.SelectedInteractable;
             if (selected == null)
             {
-                ScreenReaderManager.SpeakInterrupt("No interactable selected");
+                ScreenReaderManager.SpeakInterrupt("Nothing found yet, press Page Down");
                 return;
             }
 
@@ -838,8 +832,7 @@ namespace Wasteland2AccessibilityMod.States
             string distanceStr = TileCoordinateSystem.GetDistanceText(CursorPosition, targetWorldPos);
             string direction = DirectionHelper.GetDirectionDescription(CursorPosition, targetWorldPos);
 
-            string name = ObjectNames.OfObject(selected);
-            string announcement = (name ?? "Object") + ", " + distanceStr + ", " + direction;
+            string announcement = ObjectNames.Of(selected) + ", " + distanceStr + ", " + direction;
             ScreenReaderManager.SpeakInterrupt(announcement);
         }
 

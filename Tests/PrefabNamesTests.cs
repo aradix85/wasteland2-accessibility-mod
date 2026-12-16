@@ -18,6 +18,8 @@ namespace Wasteland2AccessibilityMod.Tests
         [InlineData("RepairableToaster - JB", "Toaster")]
         [InlineData("H.R. Log Book", "H.R. log book")]
         [InlineData("JailDoor(Clone)", "Jail door")]
+        [InlineData("P_CoverWall_3x2", "Wall")]
+        [InlineData("P_Rock_Desert_04", "Rock desert")]
         public void SaysWhatItIs(string raw, string spoken)
         {
             Assert.Equal(spoken, PrefabNames.Describe(raw));

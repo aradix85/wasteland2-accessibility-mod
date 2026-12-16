@@ -139,7 +139,7 @@ namespace Wasteland2AccessibilityMod.Helpers
             else
                 parts.Add($"{name}, level {value}");
 
-            if (editor.valueLabel.color == GUIManager.unlearnedTextColor)
+            if (value == 0)
                 parts.Add("unlearned");
             else
                 AppendModifierClause(parts, GetEditorPC(editor), editor.skill, editor.valueLabel);
@@ -227,7 +227,7 @@ namespace Wasteland2AccessibilityMod.Helpers
             if (!string.IsNullOrEmpty(inlineEffects))
                 parts.Add(inlineEffects);
 
-            parts.Add("quirk");
+            parts.Add(trait == null || trait.IsQuirk ? "quirk" : "perk");
             return string.Join(", ", parts.ToArray());
         }
 

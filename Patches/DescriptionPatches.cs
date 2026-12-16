@@ -41,7 +41,8 @@ namespace Wasteland2AccessibilityMod.Patches
                 // (cmd.bark / cmd.barkOther — e.g. the Howdy/Jill exchange on the second
                 // "Rangers" topic in AZ5_Howdy) reaches this log and nothing else. Skipping it
                 // here left that whole exchange silent while the drama waited it out.
-                if (Drama.isConversationOn && textType == HUD_Controller.TextType.Conversation)
+                if (Drama.isConversationOn && (textType == HUD_Controller.TextType.Conversation ||
+                    textType == HUD_Controller.TextType.Radio))
                 {
                     var emitting = BubbleTextInfo_EmitToTextWindow_Patch.CurrentEmit;
                     if (emitting == null || !emitting.isBarkText)
@@ -89,8 +90,6 @@ namespace Wasteland2AccessibilityMod.Patches
                     return "Failed";
                 case HUD_Controller.TextType.CombatDescription:
                     return "Combat";
-                case HUD_Controller.TextType.Radio:
-                    return "Radio";
                 case HUD_Controller.TextType.System:
                     return "System";
                 default:

@@ -23,7 +23,7 @@ namespace Wasteland2AccessibilityMod.States
         public List<MenuAction> Actions { get; private set; }
         public bool IsOpen { get; private set; }
 
-        /// <param name="closedText">Said when the menu closes, also when an action was chosen.</param>
+        /// <param name="closedText">Said when the menu closes without a choice.</param>
         /// <param name="repeatsChoice">Says the chosen action before it is carried out.</param>
         /// <param name="sideways">Left and Right step through the list as well.</param>
         public ActionMenu(string closedText, bool repeatsChoice, bool sideways = true)
@@ -71,7 +71,7 @@ namespace Wasteland2AccessibilityMod.States
             }
 
             if (repeatsChoice) ScreenReaderManager.SpeakInterrupt(action.Label);
-            Close();
+            Reset();
             action.Execute();
         }
 

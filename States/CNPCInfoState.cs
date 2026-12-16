@@ -494,6 +494,8 @@ namespace Wasteland2AccessibilityMod.States
 
                 infoLines.AddRange(
                     CharacterAnnouncementHelper.BuildPartyMemberInfoLines(row.Companion, false));
+                AddStats("Attributes: ", row.Entry.attributeList.attributeGrid);
+                AddStats("Skills: ", row.Entry.skillList.skillGrid);
             }
 
             if (infoLines.Count <= 1)
@@ -503,6 +505,14 @@ namespace Wasteland2AccessibilityMod.States
             infoIndex = 0;
             ScreenReaderManager.SpeakInterrupt(
                 infoLines[0] + ". Up and Down to read, Escape to go back, " + infoLines.Count + " lines");
+        }
+
+        private void AddStats(string header, UIGrid grid)
+        {
+            var stats = new List<string>();
+            foreach (CHA_StatDisplay stat in grid.GetComponentsInChildren<CHA_StatDisplay>(true))
+                stats.Add(UITextExtractor.CleanText(stat.nameLabel.text) + " " + UITextExtractor.CleanText(stat.valueLabel.text));
+            if (stats.Count > 0) infoLines.Add(header + string.Join(", ", stats.ToArray()));
         }
 
         private bool HandleInfoBrowsing()

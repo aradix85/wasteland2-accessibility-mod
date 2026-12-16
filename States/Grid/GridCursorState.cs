@@ -193,8 +193,8 @@ namespace Wasteland2AccessibilityMod.States
                     lower.StartsWith("plane") || lower.StartsWith("quad"))
                     continue;
 
-                string name = current.gameObject.name.Replace("_", " ").Replace("(Clone)", "").Trim();
-                if (name.Length > 0) return name;
+                string name = PrefabNames.Describe(current.gameObject.name);
+                if (name != "Object") return name;
             }
             return null;
         }

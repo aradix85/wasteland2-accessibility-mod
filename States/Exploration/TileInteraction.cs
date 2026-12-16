@@ -57,7 +57,7 @@ namespace Wasteland2AccessibilityMod.States
                 foreach (InteractableNexus nexus in objects)
                 {
                     InteractableNexus target = nexus;
-                    choices.Add(NameOr(nexus, "Object"), () => OpenOptions(target));
+                    choices.Add(ObjectNames.Of(nexus), () => OpenOptions(target));
                 }
                 choices.Open(choices.Count + (pcs.Count > 0 ? " things on tile. " : " objects. ") + choices.Current);
             }
@@ -90,6 +90,10 @@ namespace Wasteland2AccessibilityMod.States
 
         private void AddInteractions(InteractableNexus target)
         {
+            // Looked at first, as the mouse would: until then a lock or a trap is not part of it.
+            var looked = target.drama as InteractableObject;
+            if (looked != null && !looked.HasBeenProdded()) looked.ProdIt();
+
             Dictionary<string, int> interactions = target.drama == null ? null : target.drama.GetAllowedInteractions();
             if (interactions == null) return;
 
@@ -97,11 +101,10 @@ namespace Wasteland2AccessibilityMod.States
             if (interactions.TryGetValue("Poked", out poked) && poked == 1)
                 choices.Add("Interact", () => Interact(target, null));
 
-            // 1 is available, 0 failed or used up, -1 not yet looked at with the mouse. The mouse never
-            // passes over anything here, so -1 counts as available.
+            // 1 is possible, 0 failed or used up, -1 not for this object, or for a trap nobody noticed.
             foreach (var interaction in interactions)
             {
-                if (interaction.Key == "Poked" || interaction.Value == 0) continue;
+                if (interaction.Key == "Poked" || interaction.Value != 1) continue;
                 string asi = interaction.Key;
                 choices.Add(SkillNames.Of(asi), () => Interact(target, asi));
             }

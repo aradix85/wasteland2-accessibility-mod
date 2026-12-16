@@ -49,7 +49,7 @@ namespace Wasteland2AccessibilityMod.Helpers
             { "m corpse", "corpse" },
             { "f corpse", "corpse" },
             { "drug lab tank", "tank" },
-            { "switch", "switch" },
+            { "cover wall", "wall" },
             { "door enter mine", "mine entrance" },
             { "door exit mine", "mine exit" },
             { "h r log book", "H.R. log book" },
@@ -60,13 +60,15 @@ namespace Wasteland2AccessibilityMod.Helpers
         // A name that starts with one of these and goes on, is that thing with the rest in front of it.
         private static readonly string[] Heads = { "double door", "crate", "safe", "corpse" };
 
-        private static readonly Regex Zone = new Regex(@"^(?:TEST_\w+\s+)?(?:(?:AZ|CA|LA|E)\d+[_ ]|(?:AZ|CA|LA)_)?");
+        private static readonly Regex Zone = new Regex(@"^(?:TEST_\w+\s+)?(?:(?:AZ|CA|LA|E)\d+[_ ]|(?:AZ|CA|LA|P)_)?");
+        private static readonly Regex Size = new Regex(@"\d+x\d+");
         private static readonly Regex Words = new Regex(@"[A-Z]+(?![a-z])(?:'s)?|[A-Z]?[a-z]+(?:'s)?");
         private static readonly Regex BoobyTrap = new Regex(@"booby ?trap(?:ped)? ?");
 
         public static string Describe(string raw)
         {
             string name = Zone.Replace((raw ?? string.Empty).Replace("(Clone)", string.Empty).Trim(), string.Empty);
+            name = Size.Replace(name, string.Empty);
 
             // After a dash stands which one it is, for the designer. Only a name that says nothing by
             // itself needs it: "Examine Object - Security Desk".

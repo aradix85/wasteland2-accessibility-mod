@@ -293,8 +293,6 @@ namespace Wasteland2AccessibilityMod.States
         public override void OnActivated()
         {
             base.OnActivated();
-            cursorInitialized = false;
-            lastTrackedActor = null;
             EnsureCursorReady();
         }
 
@@ -307,12 +305,17 @@ namespace Wasteland2AccessibilityMod.States
             items.Reset();
             aim.Reset();
             partyInfo.Close();
+            base.OnDeactivated();
+
+            // Only a screen on top of it: the cursor and the turn stay as they were.
+            if (MonoBehaviourSingleton<CombatManager>.HasInstance() &&
+                MonoBehaviourSingleton<CombatManager>.GetInstance().inCombat) return;
+
             scanner.Reset();
             cursorInitialized = false;
             combatMap = null;
             fullMap = null;
             lastTrackedActor = null;
-            base.OnDeactivated();
         }
 
         /// <summary>Loads the grid, and puts the cursor on whoever gets the turn.</summary>

@@ -77,7 +77,7 @@ namespace Wasteland2AccessibilityMod
         /// <summary>True while the scanner is on a category backed by points rather than
         /// interactables (Cover, Labels), so callers use the SelectedPoint* API instead of
         /// SelectedInteractable.</summary>
-        public static bool IsPointCategory =>
+        private static bool IsPointCategory =>
             currentCategory == InteractableCategory.Cover ||
             currentCategory == InteractableCategory.Places ||
             currentCategory == InteractableCategory.Labels;
@@ -98,10 +98,8 @@ namespace Wasteland2AccessibilityMod
         /// own label text), or null.</summary>
         public static string SelectedPointLabel => hasSelectedPoint ? selectedPoint.Label : null;
 
-        /// <summary>
-        /// Cycles to the next category (Page Down)
-        /// </summary>
-        public static void NextCategory()
+        /// <summary>Another category. What was found last stays the selection until something else is.</summary>
+        public static void SwitchCategory(int step)
         {
             if (!FOWHelper.IsFOWReady())
             {
@@ -109,54 +107,21 @@ namespace Wasteland2AccessibilityMod
                 return;
             }
 
-            int currentIdx = System.Array.IndexOf(categoryOrder, currentCategory);
-            currentIdx = (currentIdx + 1) % categoryOrder.Length;
-            currentCategory = categoryOrder[currentIdx];
-
-            // Reset selection when changing category
+            int place = System.Array.IndexOf(categoryOrder, currentCategory) + step;
+            currentCategory = categoryOrder[(place + categoryOrder.Length) % categoryOrder.Length];
             currentIndex = -1;
-            selectedInteractable = null;
             pointIndex = -1;
-            hasSelectedPoint = false;
-
-            // Update list and announce
             UpdateFilteredList();
-            string categoryName = GetCategoryDisplayName(currentCategory);
-            int count = CurrentCount();
-            ScreenReaderManager.SpeakInterrupt($"{categoryName}, {count} found");
-
-            ModLog.Debug($"Category changed to: {categoryName} ({count} items)");
+            ScreenReaderManager.SpeakInterrupt(GetCategoryDisplayName(currentCategory) + ", " + CurrentCount() + " found");
         }
 
-        /// <summary>
-        /// Cycles to the previous category (Page Up)
-        /// </summary>
-        public static void PreviousCategory()
+        /// <summary>Another area: nothing found there yet.</summary>
+        public static void Forget()
         {
-            if (!FOWHelper.IsFOWReady())
-            {
-                ScreenReaderManager.SpeakInterrupt("Still loading, try again");
-                return;
-            }
-
-            int currentIdx = System.Array.IndexOf(categoryOrder, currentCategory);
-            currentIdx--;
-            if (currentIdx < 0) currentIdx = categoryOrder.Length - 1;
-            currentCategory = categoryOrder[currentIdx];
-
-            // Reset selection when changing category
-            currentIndex = -1;
             selectedInteractable = null;
-            pointIndex = -1;
             hasSelectedPoint = false;
-
-            // Update list and announce
-            UpdateFilteredList();
-            string categoryName = GetCategoryDisplayName(currentCategory);
-            int count = CurrentCount();
-            ScreenReaderManager.SpeakInterrupt($"{categoryName}, {count} found");
-
-            ModLog.Debug($"Category changed to: {categoryName} ({count} items)");
+            currentIndex = -1;
+            pointIndex = -1;
         }
 
         private static string GetCategoryDisplayName(InteractableCategory category)
@@ -259,7 +224,6 @@ namespace Wasteland2AccessibilityMod
             {
                 ScreenReaderManager.SpeakInterrupt(EmptyPointMessage());
                 pointIndex = -1;
-                hasSelectedPoint = false;
                 return;
             }
 
@@ -269,6 +233,7 @@ namespace Wasteland2AccessibilityMod
 
             selectedPoint = points[pointIndex];
             hasSelectedPoint = true;
+            selectedInteractable = null;
             MoveSelectionTo(selectedPoint.Position);
             AnnouncePoint(selectedPoint);
         }
@@ -354,6 +319,7 @@ namespace Wasteland2AccessibilityMod
             if (nexus.GetHighlight() != null) nexus.GetHighlight().CursorOver();
 
             selectedInteractable = nexus;
+            hasSelectedPoint = false;
             MoveSelectionTo(nexus.transform.position);
         }
 

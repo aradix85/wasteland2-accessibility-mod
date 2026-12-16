@@ -44,13 +44,9 @@ namespace Wasteland2AccessibilityMod.Patches
         {
             if (pc != null && __instance.pointsRemainingLabel != null)
             {
-                string pointsText = __instance.pointsRemainingLabel.text;
-                if (!string.IsNullOrEmpty(pointsText))
-                {
-                    pointsText = UITextExtractor.CleanText(pointsText);
-                    string announcement = $"{pointsText} attribute points available";
-                    ScreenReaderManager.Speak(announcement);
-                }
+                string points = UITextExtractor.CleanText(__instance.pointsRemainingLabel.text);
+                if (!string.IsNullOrEmpty(points) && points != "0")
+                    ScreenReaderManager.Speak(points + " attribute points available");
             }
         }
     }
@@ -149,13 +145,9 @@ namespace Wasteland2AccessibilityMod.Patches
         {
             if (pc != null && __instance.pointsRemainingLabel != null)
             {
-                string pointsText = __instance.pointsRemainingLabel.text;
-                if (!string.IsNullOrEmpty(pointsText))
-                {
-                    pointsText = UITextExtractor.CleanText(pointsText);
-                    string announcement = $"{pointsText} skill points available";
-                    ScreenReaderManager.Speak(announcement);
-                }
+                string points = UITextExtractor.CleanText(__instance.pointsRemainingLabel.text);
+                if (!string.IsNullOrEmpty(points) && points != "0")
+                    ScreenReaderManager.Speak(points + " skill points available");
             }
         }
     }

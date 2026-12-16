@@ -62,68 +62,90 @@ namespace Wasteland2AccessibilityMod.Patches
         }
     }
 
-    /// <summary>
-    /// Patch for Inventory.AddItem - announces when items are added to inventory
-    /// </summary>
+    /// <summary>What a ranger gets or loses, unless it only moves between hand and backpack.</summary>
+    internal static class InventoryNews
+    {
+        // Above zero while the game puts something on or takes it off.
+        internal static int Equipping;
+
+        internal static void Say(string what, Inventory inventory, ItemInstance item, int count)
+        {
+            // While a game loads or starts, everything everybody has is added one by one.
+            if (Equipping > 0 || count <= 0 || item == null || !(inventory is InventoryPlayer) ||
+                GameLoadState.IsBulkInventoryWindow()) return;
+
+            // What the game puts in an empty hand, and nobody ever carries.
+            if (item.template.name.StartsWith("Fists")) return;
+
+            ScreenReaderManager.Speak(what + " " + (count > 1 ? count + " " : string.Empty) + NameOf(item));
+        }
+
+        internal static void SayWorn(string what, ItemInstance item)
+        {
+            if (Equipping == 0 && item != null && !item.template.name.StartsWith("Fists") &&
+                !GameLoadState.IsBulkInventoryWindow())
+                ScreenReaderManager.Speak(what + " " + NameOf(item));
+        }
+
+        private static string NameOf(ItemInstance item)
+        {
+            return UITextExtractor.CleanText(
+                Language.Localize(item.template.displayName, false, false, string.Empty));
+        }
+    }
+
+    [HarmonyPatch(typeof(PCInventory), "Equip")]
+    public class PCInventory_Equip_Patch
+    {
+        [HarmonyPrefix]
+        public static void Prefix()
+        {
+            InventoryNews.Equipping++;
+        }
+
+        [HarmonyFinalizer]
+        public static void Finalizer(ItemInstance_Equipment equipItem, bool __result)
+        {
+            InventoryNews.Equipping--;
+            if (__result) InventoryNews.SayWorn("Equipped", equipItem);
+        }
+    }
+
+    [HarmonyPatch(typeof(PCInventory), "UnEquip")]
+    public class PCInventory_UnEquip_Patch
+    {
+        [HarmonyPrefix]
+        public static void Prefix(PCInventory __instance, EquipmentSlot slot, out ItemInstance __state)
+        {
+            InventoryNews.Equipping++;
+            __state = __instance.equipment[slot];
+        }
+
+        [HarmonyFinalizer]
+        public static void Finalizer(bool __result, ItemInstance __state)
+        {
+            InventoryNews.Equipping--;
+            if (__result) InventoryNews.SayWorn("Took off", __state);
+        }
+    }
+
     [HarmonyPatch(typeof(Inventory), "AddItem")]
     public class Inventory_AddItem_Patch
     {
         [HarmonyPostfix]
-        public static void Postfix(Inventory __instance, ItemInstance item, int numToAdd, int __result)
+        public static void Postfix(Inventory __instance, ItemInstance item, int __result)
         {
-            // Only announce for player inventories (not for vendors, containers, etc.)
-            if (__instance is InventoryPlayer && item != null && __result > 0)
-            {
-                // Suppress the burst of adds the game fires while populating inventories
-                // on a fresh start or a save load — that's the "starting item spam," not
-                // a pickup the player initiated.
-                if (GameLoadState.IsBulkInventoryWindow()) return;
-
-                string itemName = UITextExtractor.CleanText(item.template.displayName);
-                string announcement;
-
-                if (__result > 1)
-                {
-                    announcement = $"Added {__result} {itemName}";
-                }
-                else
-                {
-                    announcement = $"Added {itemName}";
-                }
-
-                // Don't interrupt current speech for additions
-                ScreenReaderManager.Speak(announcement);
-            }
+            InventoryNews.Say("Added", __instance, item, __result);
         }
     }
 
-    /// <summary>
-    /// Patch for Inventory.RemoveItemInstance - announces when items are removed from inventory
-    /// </summary>
     [HarmonyPatch(typeof(Inventory), "RemoveItemInstance")]
     public class Inventory_RemoveItemInstance_Patch
     {
         [HarmonyPostfix]
         public static void Postfix(Inventory __instance, ItemInstance item, int numToRemove, bool __result)
         {
-            // Only announce for player inventories and successful removals
-            if (__instance is InventoryPlayer && item != null && __result && numToRemove > 0)
-            {
-                string itemName = UITextExtractor.CleanText(item.template.displayName);
-                string announcement;
-
-                if (numToRemove > 1)
-                {
-                    announcement = $"Removed {numToRemove} {itemName}";
-                }
-                else
-                {
-                    announcement = $"Removed {itemName}";
-                }
-
-                // Don't interrupt for removals
-                ScreenReaderManager.Speak(announcement);
-            }
+            if (__result) InventoryNews.Say("Removed", __instance, item, numToRemove);
         }
     }
 

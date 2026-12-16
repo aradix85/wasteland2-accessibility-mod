@@ -227,7 +227,12 @@ namespace Wasteland2AccessibilityMod.Patches
                     return;
                 }
 
-                // Clean the text
+                // The name stands on a line of its own above what is said.
+                var emitting = BubbleTextInfo_EmitToTextWindow_Patch.CurrentEmit;
+                int nameEnds = p_value.IndexOf('\n');
+                if (nameEnds > 0 && emitting != null && !string.IsNullOrEmpty(emitting.textSpeakerName))
+                    p_value = p_value.Substring(0, nameEnds) + ": " + p_value.Substring(nameEnds + 1);
+
                 string cleanedText = UITextExtractor.CleanText(p_value);
 
                 if (string.IsNullOrEmpty(cleanedText))

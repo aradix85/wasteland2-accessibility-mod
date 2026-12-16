@@ -233,10 +233,11 @@ namespace Wasteland2AccessibilityMod.States
                 return true;
             }
 
-            // Suppress other input while dialog is open
+            // No other key may reach the screen underneath. Escape still goes to the game, which closes
+            // the dialog with it.
             InputSuppressor.ShouldSuppressUINavigation = true;
             InputSuppressor.ShouldSuppressGameInput = true;
-            return false;
+            return true;
         }
 
         public override void OnActivated()
@@ -797,7 +798,7 @@ namespace Wasteland2AccessibilityMod.States
                 if (unitValue > 0f)
                 {
                     int totalPrice = Mathf.CeilToInt(value * unitValue);
-                    ScreenReaderManager.SpeakInterrupt($"{value} of {max}, {totalPrice} scrap");
+                    ScreenReaderManager.SpeakInterrupt($"{value} of {max}, ${totalPrice}");
                 }
                 else
                 {

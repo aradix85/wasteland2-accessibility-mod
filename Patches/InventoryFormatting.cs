@@ -22,7 +22,8 @@ namespace Wasteland2AccessibilityMod.Patches
             if (item == null || item.template == null)
                 return "Empty slot";
 
-            string itemName = UITextExtractor.CleanText(item.template.displayName);
+            string itemName = UITextExtractor.CleanText(
+                Language.Localize(item.template.displayName, false, false, string.Empty));
             string announcement = itemName;
 
             // Add quantity if stackable and more than 1

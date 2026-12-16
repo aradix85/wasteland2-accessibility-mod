@@ -192,8 +192,13 @@ namespace Wasteland2AccessibilityMod.States
                 if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
                 {
                     isEditingTextField = false;
-                    string value = cachedSaveLoadScreen != null && cachedSaveLoadScreen.nameInput != null
-                        ? cachedSaveLoadScreen.nameInput.value : "";
+                    // Nothing typed: the name that stood there.
+                    if (string.IsNullOrEmpty(cachedSaveLoadScreen.nameInput.value))
+                    {
+                        uiInputMValueField.SetValue(cachedSaveLoadScreen.nameInput, editingOriginalValue);
+                        cachedSaveLoadScreen.nameInput.UpdateLabel();
+                    }
+                    string value = cachedSaveLoadScreen.nameInput.value;
                     ModLog.Debug($"[GenericMenuState] Exited editing (Enter), value='{value}'");
                     ScreenReaderManager.SpeakInterrupt(!string.IsNullOrEmpty(value) ? $"Saving as {value}" : "Confirmed");
 
@@ -1530,7 +1535,8 @@ namespace Wasteland2AccessibilityMod.States
                         cachedSaveLoadScreen.nameInput.value = "";
                     }
                     ModLog.Debug($"[GenericMenuState] Entered editing mode for save name, original='{editingOriginalValue}'");
-                    ScreenReaderManager.SpeakInterrupt("Editing save name. Type a name, then press Enter to save or Escape to cancel.");
+                    ScreenReaderManager.SpeakInterrupt("Type a name and press Enter to save" + (string.IsNullOrEmpty(editingOriginalValue)
+                        ? string.Empty : ", or just Enter for " + editingOriginalValue) + ". Escape cancels.");
                     return;
                 }
                 if (cachedSaveLoadScreen.saveButton != null && current == cachedSaveLoadScreen.saveButton.gameObject)
