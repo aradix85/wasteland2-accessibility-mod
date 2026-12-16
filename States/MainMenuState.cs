@@ -154,7 +154,7 @@ namespace Wasteland2AccessibilityMod.States
             if (!announcedVersion)
             {
                 announcedVersion = true;
-                intro = $"Wasteland 2 Accessibility Mod version {AccessibilityMod.Version} loaded. " + intro;
+                intro = $"Accessibility mod for the Fan-Made Patch, version {BuildInfo.Version}. " + intro;
             }
             ScreenReaderManager.SpeakInterrupt(intro);
 

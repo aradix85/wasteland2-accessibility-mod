@@ -135,7 +135,7 @@ namespace Wasteland2AccessibilityMod.Core
 
             if (helpRequested)
             {
-                ScreenReaderManager.SpeakInterrupt(state.GetHelpText());
+                HelpState.Open(state.GetHelpText());
                 InputConsumedThisFrame = true;
                 return true;
             }

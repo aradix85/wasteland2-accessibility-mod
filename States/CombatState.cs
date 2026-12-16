@@ -20,16 +20,21 @@ namespace Wasteland2AccessibilityMod.States
 
         public override string GetHelpText()
         {
-            return "Combat, turn-based. The cursor jumps to the active actor each turn. " +
-                   "Arrows move the cursor one step, Shift Left and Shift Right change the step size, " +
-                   "Ctrl plus an arrow moves until blocked. The right bracket key moves the actor to the cursor, costing AP. " +
-                   "Tab opens the actions menu, T the initiative tracker, O says who is left, how far and who is hurt, " +
-                   "Shift L opens the combat log, L the logbook. " +
-                   "Enter on a hostile opens target actions, Enter on an ally opens their info. " +
-                   "Page Up and Page Down cycle combatants and take the cursor along; Home returns to the last one, Shift Home to the current actor. " +
+            return "Combat. " +
+                   "The cursor goes to whoever has the turn. " +
+                   "O tells the fight at a glance: whose turn, who is left and how far, and who is hurt. " +
+                   "Page Up and Page Down go through everyone in it and take the cursor along, Ctrl with them chooses all, enemies, allies or cover. " +
+                   "Enter on an enemy lists the ways to attack, on a ranger how they are. " +
+                   "F aims a precision shot at the enemy under the cursor. " +
+                   "Tab lists the other actions, T the order of turns. " +
+                   "Arrows move the cursor one step, Ctrl with an arrow until something is in the way, Shift with Left or Right changes the step. " +
+                   "The right bracket moves the ranger to the cursor, which costs AP. " +
+                   "Backslash says all about the tile, with its coordinates. " +
+                   "Home goes back to the one found last, End says how far that is, Shift Home goes to whoever has the turn. " +
+                   "Semicolon crouches, apostrophe stands up, X swaps weapons, B changes the fire mode, R reloads, V waits in ambush. " +
                    "1 to 9 use the skill or item under that number, Shift with a number chooses what goes there. " +
-                   "The game's own keys: semicolon crouches, apostrophe stands, X swaps weapons, B changes the fire mode, R reloads, V ambushes. " +
-                   "Backslash gives a detailed tile readout, F aims a precision shot at the enemy under the cursor. I opens inventory on your turn. Space ends your turn.";
+                   "I opens the inventory on your turn, L the logbook, Shift L what was said in this fight. " +
+                   "Space ends the turn, Escape opens the pause menu.";
         }
 
         // The tiles the fight is held on, and all tiles of the area around it.

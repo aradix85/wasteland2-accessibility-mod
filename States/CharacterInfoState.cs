@@ -21,7 +21,8 @@ namespace Wasteland2AccessibilityMod.States
         public override string GetHelpText()
         {
             return "Character info. Tab announces the panel and position, D reads the character summary, " +
-                   "Page Up and Page Down switch tabs, E reads current XP, S opens the stats browser. " +
+                   "Page Up and Page Down switch tabs, F1 to F7 switch ranger, Escape closes. " +
+                   "E reads current XP, S opens the stats browser. " +
                    "On Attributes and Skills: Up and Down move, plus and minus change the value, Enter confirms the points, " +
                    "hold Shift for five points at a time or Control for ten, " +
                    "I describes, P points remaining; on Skills, F cycles skill categories. " +

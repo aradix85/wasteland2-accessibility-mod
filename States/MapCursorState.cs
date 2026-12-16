@@ -22,19 +22,24 @@ namespace Wasteland2AccessibilityMod.States
 
         public override string GetHelpText()
         {
-            return "Exploration. One cursor: arrows move one step, Shift Left and Shift Right change the step size, " +
-                   "Ctrl plus an arrow moves until blocked, Tab opens the actions menu, Enter opens the tile context menu, " +
-                   "the right bracket key orders the ranger to walk to the cursor, backslash scans the tile, X examines, " +
-                   "O lists everything around the cursor, Shift O and Control O widen and narrow that circle, " +
-                   "N names this location so you can find it again, and repeating N on a labelled tile edits it, " +
-                   "M tells where you are: the area, the nearest place and the exits, " +
-                   "Home returns to what the scanner found last, Shift Home jumps to the party leader. " +
-                   "1 to 9 use the skill or item under that number, Shift with a number chooses what goes there. " +
+            return "Exploration. " +
+                   "Page Up and Page Down go through what is nearby, nearest first, and take the cursor along. " +
+                   "Ctrl with Page Up or Page Down chooses all, people, things, exits and places, or cover and labels. " +
+                   "Enter uses what is under the cursor, or lists what can be done with it. " +
+                   "The right bracket walks there, Backspace stops the party. " +
+                   "X examines, Tab lists skills and items to use here. " +
                    "Z searches the area on foot until there is something to decide, and any key stops it. " +
-                   "Scanner: Page Up and Page Down cycle what is nearby and take the cursor along, so Enter uses it and the right bracket walks there, Ctrl Page Up and Ctrl Page Down choose all, people, things, exits and places, or cover and labels. " +
-                   "Shift S opens the settings, such as reach checks and line of sight. Always on: F1 to F7 select party members, F10 toggles camera lock, " +
-                   "Space toggles tactical pause, I opens character and inventory, R answers the radio, " +
-                   "G toggles group mode, Escape opens the pause menu.";
+                   "M tells where you are: the area, the nearest place and the exits. " +
+                   "O lists everything around the cursor, Shift O and Ctrl O widen and narrow that circle. " +
+                   "Arrows move the cursor one step, Ctrl with an arrow until something is in the way, Shift with Left or Right changes the step. " +
+                   "Backslash says all about the tile, with its coordinates. " +
+                   "Home goes back to what was found last, End says how far it is, Shift Home goes to the party, Shift End says how far they are. " +
+                   "N gives the tile a name of your own, or changes it. " +
+                   "F1 to F7 choose a ranger and say how they are, G switches between the whole party and one ranger. " +
+                   "1 to 9 use the skill or item under that number, Shift with a number chooses what goes there. " +
+                   "Semicolon crouches, apostrophe stands up, Shift X swaps weapons, B changes the fire mode, R reloads. " +
+                   "I opens the inventory, L the logbook, Shift apostrophe says your scrap, period answers the radio. " +
+                   "Space pauses, F9 saves, F11 loads the last quick save, F10 locks or frees the camera, Escape opens the pause menu.";
         }
 
         private const int MinScanRadius = 2;

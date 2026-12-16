@@ -1,8 +1,12 @@
-Wasteland 2 Accessibility Mod
+Wasteland 2 Accessibility Mod for the Fan-Made Patch
 
-A screen-reader and keyboard accessibility mod for Wasteland 2 Director's Cut. Built for blind and low-vision players, and for anyone who prefers keyboard-only play.
+A screen-reader and keyboard accessibility mod for Wasteland 2 Director's Cut, for blind and low-vision players and anyone who prefers keyboard-only play.
 
-Status: public beta. Please report what you find (see Reporting bugs).
+This is a fork of the Wasteland 2 Accessibility Mod by Berenion (https://github.com/Berenion/wasteland2-accessibility-mod), who built it and made it work for the whole game. This edition runs together with the Fan-Made Patch by Executor_ (https://www.nexusmods.com/wasteland2/mods/93), which repairs a lot in the game, and it changes how some things work. It needs that patch. If you play without it, use Berenion's original.
+
+What is different here is in CHANGELOG.md, under 0.9.0. This edition is made with the help of AI (Claude Code) and tested in the running game.
+
+Status: beta. Please report what you find (see Reporting bugs).
 
 Sections in this file, in order. Search for a name to jump to it:
 - What it does
@@ -26,6 +30,8 @@ What it does
 - A scanner that goes through people, things, and exits and places, nearest first, plus a nearby-scan key (O) that lists everything within an adjustable radius of the cursor, each with its direction.
 - Optional sound cues when a new item enters the scanner, one per category, with a glossary in the settings menu to learn and preview them.
 - A "party stopped" notification when an ordered move finishes, in exploration and on the world map; ungrouped members are named individually.
+- Searching an area on foot (Z): the party walks past everything it can reach, names what comes into view, and stops where there is something to decide.
+- The fight at a glance (O), what every party member is up to (F1 to F7), and the last fifty spoken lines to read back (Shift+Backslash).
 - Location labels: name any tile (N) — "Rick's shop", or the teleporting door among five identical "Door"s — and hear it back on later visits. Named places are in the scanner, under Cover and labels, and the labels persist across saves and sessions.
 - A world-map review cursor with POI and radiation alerts, water-cost estimates, and POI cycling.
 - Tactical pause (Space) that freezes time outside combat. Auto-pauses for inventory, loot, and vendor screens.
@@ -34,21 +40,25 @@ What it does
 
 Requirements
 
-- Wasteland 2 Director's Cut (Steam or GOG), on Windows.
+- Wasteland 2 Director's Cut (Steam or GOG), on Windows. Tested on Steam only.
+- The Fan-Made Patch, version 0.9.4.135 or later. The installer puts it in once you downloaded it. A controller does not work with it.
 - A screen reader is optional: NVDA, JAWS, or any SAPI voice. With none running, speech falls back to SAPI.
 
-The installer below sets up everything else for you: MelonLoader 0.5.7 (the mod loader), the mod itself, and the Tolk speech bridge with the NVDA client. You do not need to install .NET — MelonLoader provides the runtime. To set it all up by hand instead, see Manual install.
+The installer below sets up the rest for you: MelonLoader 0.5.7 (the mod loader), the mod itself, and the Tolk speech bridge with the NVDA client. You do not need to install .NET — MelonLoader provides the runtime. To set it all up by hand instead, see Manual install.
 
 
 Installing
 
-The easiest way is the installer: one download, no prerequisites, and it keeps the mod up to date for you.
+The installer puts in both the mod and the Fan-Made Patch. The patch may not be included here, and Nexus Mods only gives it to you with an account (a free one will do), so that one download is yours to make. The installer finds it in your Downloads folder and does the rest. It also replaces Berenion's original when you have that; your settings and labels stay.
 
-1. Download Wasteland2AccessibilityMod-Installer.exe from the latest release: https://github.com/Berenion/wasteland2-accessibility-mod/releases
+0. Download the Fan-Made Patch from https://www.nexusmods.com/wasteland2/mods/93 , tab Files. Leave it in your Downloads folder as it is. If you skip this, the installer opens the page for you; download it then and choose Install / Update once more.
+1. Download Wasteland2AccessibilityMod-Installer.exe from the latest release: https://github.com/aradix85/wasteland2-accessibility-mod/releases
 2. Start your screen reader, then run the installer. Approve the Windows administrator prompt — it is needed to write into the game folder. An accessible window opens and speaks each step as it goes.
 3. It finds your Wasteland 2 install automatically. If it cannot, use Browse or type the path to the game's Build folder (on Steam that is ...\steamapps\common\Wasteland 2 Director's Cut\Build).
 4. Choose Install / Update. The installer sets up MelonLoader 0.5.7, downloads and installs the mod, and places Tolk.dll and nvdaControllerClient64.dll next to the game for you.
 5. Start the game with your screen reader running.
+
+When Steam verifies or updates the game it puts the game's own file back over the patch. The mod then says that the patch is missing; run the installer again.
 
 Updating: run the installer again and choose Install / Update — it updates in place. Uninstalling: run it and choose Uninstall; it asks whether to also remove MelonLoader. The same exe also takes command-line flags for scripted or headless use — run it with --help to see them (for example --check, --uninstall, --game-dir).
 
@@ -60,9 +70,10 @@ Manual install
 If you would rather set things up by hand — or the installer cannot reach GitHub — install the same pieces yourself. Download the release archive Wasteland2AccessibilityMod-v<version>.zip from the releases page; it mirrors the game's Build folder, so you can extract it straight into your Build directory after MelonLoader is installed, and the mod DLL, Tolk.dll, and nvdaControllerClient64.dll land in the right places. In full:
 
 1. Install MelonLoader 0.5.7. Get the latest MelonLoader.Installer.exe from https://github.com/LavaGang/MelonLoader/releases/latest . In the installer, open Advanced Options, tick "Show ALL Releases" so older builds appear, and select 0.5.7 from the version list — do not leave it on the default latest, which crashes this game. Point it at the folder holding WL2.exe and install. The installer does not find Wasteland 2 on its own, so use its game selector to browse to WL2.exe yourself. On Steam that folder is ...\steamapps\common\Wasteland 2 Director's Cut\Build\ . If a newer MelonLoader is already installed and the game crashes on launch, delete version.dll, dobby.dll, and the MelonLoader folder from the game directory first, then reinstall 0.5.7.
-2. Copy Wasteland2AccessibilityMod.dll into <game>\Mods\ . MelonLoader creates the Mods folder on first launch.
-3. Copy Tolk.dll next to WL2.exe, not into Mods. NVDA users: also copy nvdaControllerClient64.dll there (both ship in the archive).
-4. Start your screen reader, then launch the game.
+2. Unpack the Fan-Made Patch into the game's data folder, ...\Build\WL2_Data, so that its Managed and StreamingAssets folders land on the ones already there and Assembly-CSharp.dll is replaced.
+3. Copy Wasteland2AccessibilityMod.dll into <game>\Mods\ . MelonLoader creates the Mods folder on first launch.
+4. Copy Tolk.dll next to WL2.exe, not into Mods. NVDA users: also copy nvdaControllerClient64.dll there (both ship in the archive).
+5. Start your screen reader, then launch the game.
 
 To confirm it loaded, open <game>\MelonLoader\Latest.log and look for a "Wasteland 2 Accessibility Mod" line and a "Screen reader detected" line. If they are missing, recheck that the DLL is in Mods and that Tolk.dll sits next to WL2.exe, then see Reporting bugs.
 
@@ -88,7 +99,7 @@ The settings menu (Shift+S, available anywhere) lists every setting below as a n
 
 Reporting bugs
 
-Open an issue at https://github.com/Berenion/wasteland2-accessibility-mod/issues . Attach the log file, <game>\MelonLoader\Latest.log, and say which screen reader you use and what you were doing. That is usually enough to track it down.
+Open an issue at https://github.com/aradix85/wasteland2-accessibility-mod/issues , not with Berenion or Executor_, unless it also goes wrong without this edition. Attach the log file, <game>\MelonLoader\Latest.log, and say which screen reader you use and what you were doing. That is usually enough to track it down.
 
 
 Controls
@@ -103,7 +114,7 @@ Baseline keys are the same in nearly every list and menu. The sections below lis
 - Escape: close, cancel, or go back.
 - Home / End: first / last item.
 - Backslash: repeat the last announcement.
-- Shift+/ (the ? key): read back the controls for whatever screen or cursor you are in. The numpad slash works too (Shift+numpad-/), for layouts where slash is only on the numpad.
+- Shift+/ (the ? key): the keys of whatever screen or cursor you are in, as a list: Up / Down read line by line, Escape closes. The numpad slash works too (Shift+numpad-/), for layouts where slash is only on the numpad.
 - Shift+S: open the accessibility settings menu (a navigable on/off list of every mod setting). Works anywhere; Shift+S or Escape closes it.
 - F1 to F7: select party member 1 to 7 and hear how they are: health, what ails them, and whether a level is waiting.
 - Shift+Backslash: read back the last fifty lines, anywhere. Up is older, Down newer, Escape closes.
@@ -142,7 +153,7 @@ Exploration, scanner:
 - The game's own keys, spoken: semicolon crouches, apostrophe stands up, Shift+X swaps weapons, B changes the fire mode.
 - Enter: interact with the item the scanner is on. If the object needs an item your party carries (a shovel for a dirt pile, say), it is used automatically.
 - Backspace: stop party movement.
-- R: answer the radio. I: open character/inventory. G: toggle group mode.
+- R: reload. Period: answer the radio. I: open character/inventory. G: toggle group mode.
 - Shift or Ctrl plus F1 to F7: add that ranger to the selection, to build a multi-ranger group.
 - F1 to F7 on the current leader: re-press to centre the camera on them.
 - Escape: pause menu.
@@ -289,10 +300,9 @@ Original game keys in combat
 
 In combat the mod claims only the keys it needs; every other vanilla binding still reaches the game. The most useful:
 - Space: end turn. X: swap weapons. V: ambush (overwatch). R: reload. G: show the movement grid.
-- ' (apostrophe): stand. ; (semicolon): crouch. B: change fire mode. N: toggle show attack range. Z: highlight enemies.
-- 1 to 9: the on-screen item hotkey slots.
+- ' (apostrophe): stand. ; (semicolon): crouch. B: change fire mode. N: toggle show attack range.
 
-In exploration the map cursor owns the keyboard and suppresses the game's own input, so vanilla hotkeys generally do not fire there. Use the mod's equivalents instead: I for character/inventory, and the cursor for navigation and interaction.
+In exploration too, every key the mod does not use goes to the game.
 
 Camera keys: W A S D pan the camera and Q / E rotate it, but rotation only takes effect when the rotation lock is off (F10; on by default, so up stays north).
 
@@ -308,7 +318,7 @@ Some mod keys overlap with vanilla bindings. In exploration and combat the mod t
 
 Building from source
 
-The repo includes the reference DLLs in libs/, so no setup is needed. Build with:
+You need the .NET SDK and a game with the Fan-Made Patch. The game's own files may not be in the repository: libs\README.txt says which to copy into libs. Then:
 
 dotnet build -c Release
 
@@ -316,15 +326,18 @@ The DLL lands in bin\Release\net35\ and auto-copies to ..\Mods\ if that folder e
 
 powershell -ExecutionPolicy Bypass -File package.ps1
 
-That builds Release and produces dist\Wasteland2AccessibilityMod-v<version>.zip with the mod DLL, Tolk.dll, nvdaControllerClient64.dll, and this readme.
+That builds Release and produces dist\Wasteland2AccessibilityMod-v<version>.zip with the mod DLL, Tolk.dll, nvdaControllerClient64.dll, their licences, and this readme. The version number lives in Wasteland2AccessibilityMod.csproj.
 
 
 Credits and license
 
-- Tolk, by Davy Kager (BSD 3-clause). Bridges the mod to NVDA, JAWS, and SAPI.
+- Berenion, who made the Wasteland 2 Accessibility Mod. Almost everything here stands on that work.
+- Executor_, who made the Fan-Made Patch. It is not part of this mod and not included.
+- aradix85, for this edition, made with the help of AI.
+- Tolk, by Davy Kager (LGPL 3.0). Bridges the mod to NVDA, JAWS, and SAPI.
 - NVDA Controller Client, by NV Access (LGPL 2.1). Lets Tolk speak through NVDA; redistributed unmodified next to WL2.exe.
 - MelonLoader, by LavaGang. Loads the mod into the game.
 - Harmony, by Andreas Pardeike. Runtime method patching.
 - The Wasteland 2 community, for testing and feedback.
 
-Community accessibility mod. Modify and share freely.
+Community accessibility mod. Modify and share freely, as Berenion put it.

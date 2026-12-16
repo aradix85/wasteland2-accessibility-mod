@@ -1,5 +1,40 @@
 # Changelog
 
+## [0.9.0] - unreleased
+
+The first version of this fork, for the game with the Fan-Made Patch by Executor_. Everything below is compared with Berenion's 0.8.8.
+
+### Needed
+- **The Fan-Made Patch**, 0.9.4.135 or later. The mod says so when it is missing, and one part that does not fit a later patch no longer silences the rest. The installer finds the patch among your downloads and puts it into the game together with the mod.
+
+### Added
+- **Search the area (Z)**: the party walks past everything it can reach, names what comes into view, stays clear of mines it noticed, and stops for an enemy, someone who calls out, something noticed, or someone hurt.
+- **Where am I (M)**: the area, the nearest place on the game's map, and the exits with where they lead.
+- **The fight at a glance (O)**: whose turn, who is left and how far, who is hurt.
+- **Read back (Shift+Backslash)**: the last fifty spoken lines.
+- **The end of the story and the credits** are read. They were silent, and Escape threw the ending away.
+- **Number keys**: Shift with 1 to 9 chooses what goes under a number.
+- F1 to F7 say how a ranger is doing. The game's messages at the top of the screen are read, such as a new logbook entry. Rangers say when they notice something. The game's keys for stance, weapon, fire mode and ambush say what they did, or why not.
+
+### Changed
+- **One cursor**: Page Up and Page Down take it along, so Enter, X and ] are about what was just found.
+- **Five scanner groups** instead of twelve: all, people, things, exits and places, cover and labels.
+- Directions follow the north of the game's map in areas that are turned.
+- A tile says what is on it; its coordinates come with Backslash, or with a setting.
+- Tab says where you are on every screen. The help (Shift+/) is a list to read line by line.
+- Plus and minus spend points and Enter commits them; there is no edit mode.
+- Settings are only in their menu (Shift+S). K, H, Y, P, F, B and = are free again, and so are the game's L, R, F9 and F11 in exploration.
+- Objects are named by what they are and no longer give away that they are trapped. Their menu lists only what can be done.
+- Sounds are off until you turn them on.
+
+### Fixed
+- A dialog keeps its keys to itself, a menu keeps its place after one, and Escape is no longer swallowed now and then.
+- Enter on the name of a save keeps that name.
+- A companion's details include attributes and skills.
+
+### Underneath
+- The code is about an eighth smaller, new features included, and split by subject, with unit tests for what can be tested without the game.
+
 ## [0.8.8-beta] — 2026-09-04
 
 Reachability read-outs on the exploration cursor, conversations that no longer skip themselves, and an installer that explains a missing C++ runtime.

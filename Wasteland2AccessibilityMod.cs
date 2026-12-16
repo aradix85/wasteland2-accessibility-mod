@@ -1,54 +1,80 @@
+using System;
+using System.Runtime.CompilerServices;
+using HarmonyLib;
 using MelonLoader;
+using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
 using Wasteland2AccessibilityMod.States;
 
-[assembly: MelonInfo(typeof(Wasteland2AccessibilityMod.AccessibilityMod), "Wasteland 2 Accessibility Mod", Wasteland2AccessibilityMod.AccessibilityMod.Version, "AccessibilityModTeam")]
+[assembly: MelonInfo(typeof(Wasteland2AccessibilityMod.AccessibilityMod), Wasteland2AccessibilityMod.AccessibilityMod.Name, Wasteland2AccessibilityMod.BuildInfo.Version, "Berenion, aradix85", "https://github.com/aradix85/wasteland2-accessibility-mod")]
 [assembly: MelonGame("inXile Entertainment", "Wasteland 2 Director's Cut")]
+[assembly: HarmonyDontPatchAll]
 
 namespace Wasteland2AccessibilityMod
 {
-    /// <summary>
-    /// Main mod class for Wasteland 2 Accessibility Mod.
-    /// Provides screen reader support, keyboard navigation, and virtual map cursor.
-    /// </summary>
+    /// <summary>Starts the mod, and gives every part of it its turn each frame.</summary>
     public class AccessibilityMod : MelonMod
     {
-        /// <summary>
-        /// Single source of truth for the mod version. Used by the MelonInfo
-        /// attribute, the startup banner, and the spoken launch announcement.
-        /// </summary>
-        public const string Version = "0.8.8";
+        public const string Name = "Wasteland 2 Accessibility Mod for the Fan-Made Patch";
+
+        private const string PatchVersion = "0.9.4.135";
+        private const float SecondsBeforeSaying = 8f;
+        private const float SecondsBetweenSaying = 10f;
+
+        // Why the mod cannot do all it should; null when it can.
+        private string trouble;
+        private bool running;
+        private float lastSaid;
 
         public override void OnInitializeMelon()
         {
-            MelonLogger.Msg("===========================================");
-            MelonLogger.Msg($"Wasteland 2 Accessibility Mod v{Version} (beta)");
-            MelonLogger.Msg("===========================================");
-            MelonLogger.Msg("Features:");
-            MelonLogger.Msg("  - Screen reader support for UI navigation");
-            MelonLogger.Msg("  - Unified keyboard input routing");
-            MelonLogger.Msg("  - Exploration interactable navigation");
-            MelonLogger.Msg("  - Camera rotation lock (North = Up)");
-            MelonLogger.Msg("  - Audio-aware announcements");
-            MelonLogger.Msg("===========================================");
-            MelonLogger.Msg("Keyboard Controls:");
-            MelonLogger.Msg("  [ ] - Cycle interactables");
-            MelonLogger.Msg("  \\ - Repeat last announcement");
-            MelonLogger.Msg("  = - Toggle direction format");
-            MelonLogger.Msg("  ' - Announce party scrap");
-            MelonLogger.Msg("  PgUp/PgDn - Cycle categories");
-            MelonLogger.Msg("  Space - Tactical pause (freeze enemies)");
-            MelonLogger.Msg("  F10 - Toggle camera lock");
-            MelonLogger.Msg("  M - Toggle map cursor mode");
-            MelonLogger.Msg("  G - Toggle group mode");
-            MelonLogger.Msg("  T - Initiative/turn order (in combat)");
-            MelonLogger.Msg("  Shift+S - Accessibility settings menu");
-            MelonLogger.Msg("  Shift+/ - Read controls for current context");
-            MelonLogger.Msg("===========================================");
-
-            // Initialize screen reader support
+            MelonLogger.Msg($"{Name}, version {BuildInfo.Version}. Shift+/ reads the keys of any screen.");
             ScreenReaderManager.Initialize();
 
+            // Without the patch much of what the mod asks of the game does not exist. A silent game would
+            // leave a blind player to guess, so this much works in any game.
+            if (typeof(PC).Assembly.GetType("ModdingOptionsPanel") == null)
+            {
+                trouble = "The accessibility mod needs the Fan-Made Patch, which is not installed. " +
+                    "Get version " + PatchVersion + " or later from Nexus Mods, Wasteland 2, mod 93, and start the game again.";
+                MelonLogger.Error(trouble);
+                return;
+            }
+
+            int failed = ApplyHooks();
+            if (failed > 0)
+            {
+                trouble = failed + " parts of the accessibility mod do not fit this version of the Fan-Made Patch. " +
+                    "It was made for version " + PatchVersion + ".";
+                MelonLogger.Error(trouble);
+            }
+            Start();
+            running = true;
+        }
+
+        /// <summary>One hook that does not fit must not take the others with it. Returns how many did not.</summary>
+        private int ApplyHooks()
+        {
+            int failed = 0;
+            foreach (Type type in AccessTools.GetTypesFromAssembly(typeof(AccessibilityMod).Assembly))
+            {
+                try
+                {
+                    HarmonyInstance.CreateClassProcessor(type).Patch();
+                }
+                catch (Exception failure)
+                {
+                    failed++;
+                    MelonLogger.Error("Hook " + type.Name + " does not fit: " + failure);
+                }
+            }
+            return failed;
+        }
+
+        // On its own, so that a game without the patch never has to make sense of it.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void Start()
+        {
             // Initialize audio-aware announcement manager
             AudioAwareAnnouncementManager.Instance.Initialize();
 
@@ -59,10 +85,9 @@ namespace Wasteland2AccessibilityMod
             CameraLock.Initialize();
 
             // Register accessibility states with input router (order doesn't matter - sorted by priority)
-            // Phase 1: Core exploration
             InputRouter.Register(new ExplorationState());  // Priority 10 - exploration cycling
 
-            // Phase 2: Menu/dialog states
+            InputRouter.Register(new HelpState());         // Priority 96 - the keys of a screen, line by line (Shift+/)
             InputRouter.Register(new HistoryState());      // Priority 95 - the last lines read back (Shift+backslash)
             InputRouter.Register(new SettingsMenuState()); // Priority 90 - modal mod-settings menu (Shift+S)
             InputRouter.Register(new KeywordEntryState()); // Priority 72 - conversation custom-keyword/password text box
@@ -84,25 +109,43 @@ namespace Wasteland2AccessibilityMod
             InputRouter.Register(new CharacterState());    // Priority 50 - character creation navigation
             InputRouter.Register(new CharacterInfoState()); // Priority 50 - in-game character info (Attributes/Skills/Traits/Dossier)
 
-            // Phase 2b: Combat state
             InputRouter.Register(new CombatState());  // Priority 45 - combat initiative tracker and accessibility
 
-            // Phase 3: Map cursor and world map
             InputRouter.Register(new MapCursorState());    // Priority 30 - virtual map cursor (M to toggle)
             InputRouter.Register(new WorldMapState());     // Priority 20 - world map review cursor and navigation
 
-            MelonLogger.Msg("[Core] Input router initialized with all states (including MainMenu)");
         }
 
         public override void OnLateInitializeMelon()
         {
-            MelonLogger.Msg("Applying Harmony patches...");
+            if (running) ResetCamera();
+        }
 
-            // Capture initial camera rotation for lock
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void ResetCamera()
+        {
             CameraLock.ResetToNorth();
         }
 
         public override void OnUpdate()
+        {
+            if (running) Tick();
+            if (trouble != null) SayTrouble();
+        }
+
+        /// <summary>Once the game stands there, and without the mod again at a key, for it is all there is to hear.</summary>
+        private void SayTrouble()
+        {
+            float now = Time.realtimeSinceStartup;
+            bool first = lastSaid == 0f && now > SecondsBeforeSaying;
+            bool again = !running && lastSaid > 0f && now - lastSaid > SecondsBetweenSaying && Input.anyKeyDown;
+            if (!first && !again) return;
+            lastSaid = now;
+            ScreenReaderManager.SpeakDirect(trouble);
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void Tick()
         {
             // Process accessibility input FIRST (before game's Update methods run)
             InputRouter.ProcessInput();

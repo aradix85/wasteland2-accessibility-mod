@@ -27,7 +27,7 @@ namespace Wasteland2AccessibilityMod.States
                    "D opens the Derived Stats browser; on Skills, Left and Right switch category. " +
                    "On Traits: Enter or Space toggles, I gives a browsable description. " +
                    "On Dossier and Flavor: Left and Right cycle a dropdown value or toggle gender, " +
-                   "Enter on a text field starts editing. On party panels: D announces the character summary, " +
+                   "Enter on a text field starts editing. On party panels: D announces the character summary, Delete removes a ranger, S starts the game, " +
                    "R reads the biography on Add Character.";
         }
 

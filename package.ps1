@@ -7,6 +7,7 @@
     Mods\Wasteland2AccessibilityMod.dll   - the mod (goes in <game>\Mods\)
     Tolk.dll                              - bundled Tolk bridge (goes next to WL2.exe)
     nvdaControllerClient64.dll            - NVDA controller client (goes next to WL2.exe)
+    LICENSE-*.txt                         - the licences of those two (go next to WL2.exe)
     README.md                             - install + usage docs
 
   The zip mirrors the game's Build folder layout, so it can be extracted straight
@@ -42,6 +43,7 @@ New-Item -ItemType Directory -Path "$stage\Mods" -Force | Out-Null
 Copy-Item $modDll  "$stage\Mods\Wasteland2AccessibilityMod.dll" -Force
 Copy-Item $tolkDll "$stage\Tolk.dll" -Force
 Copy-Item $nvdaDll "$stage\nvdaControllerClient64.dll" -Force
+Copy-Item "$root\redist\LICENSE-*.txt" $stage -Force
 Copy-Item $readme  "$stage\README.md" -Force
 
 $zip = "$root\dist\Wasteland2AccessibilityMod-v$version.zip"

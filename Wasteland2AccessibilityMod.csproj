@@ -4,7 +4,8 @@
     <TargetFramework>net35</TargetFramework>
     <AssemblyName>Wasteland2AccessibilityMod</AssemblyName>
     <Description>Screen-reader and keyboard accessibility mod for Wasteland 2 Director's Cut</Description>
-    <Version>0.8.5</Version>
+    <!-- The one place for the version: the mod, the release and its file names take it from here. -->
+    <Version>0.9.0</Version>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <LangVersion>latest</LangVersion>
     <!-- The unit test project (net9.0) lives under Tests\; keep it out of the mod's net35 build. -->
@@ -38,6 +39,14 @@
       <Private>False</Private>
     </Reference>
   </ItemGroup>
+
+  <Target Name="WriteBuildInfo" BeforeTargets="CoreCompile">
+    <WriteLinesToFile File="$(IntermediateOutputPath)BuildInfo.cs" Overwrite="true" WriteOnlyWhenDifferent="true"
+      Lines="namespace Wasteland2AccessibilityMod { internal static class BuildInfo { public const string Version = &quot;$(Version)&quot;%3B } }" />
+    <ItemGroup>
+      <Compile Include="$(IntermediateOutputPath)BuildInfo.cs" />
+    </ItemGroup>
+  </Target>
 
   <Target Name="CopyToGameMods" AfterTargets="Build">
     <!-- Automatically copy the built DLL to the game's Mods folder after building -->

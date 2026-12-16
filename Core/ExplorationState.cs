@@ -21,7 +21,7 @@ namespace Wasteland2AccessibilityMod.Core
                    "Ctrl Page Up and Ctrl Page Down choose the group, Enter interacts with the current item, " +
                    "Shift apostrophe announces party scrap, " +
                    "Backspace stops party movement. Always on: F1 to F7 select party members, F10 toggles camera lock, " +
-                   "Space toggles tactical pause, I opens character and inventory, R answers the radio, " +
+                   "Space toggles tactical pause, I opens character and inventory, R reloads, period answers the radio, " +
                    "G toggles group mode, Escape opens the pause menu.";
         }
 
@@ -144,13 +144,6 @@ namespace Wasteland2AccessibilityMod.Core
             if (Input.GetKeyDown(KeyCode.Backspace))
             {
                 StopPartyMovement();
-                return true;
-            }
-
-            // R: radio call
-            if (Input.GetKeyDown(KeyCode.R))
-            {
-                MonoBehaviourSingleton<EventManager>.GetInstance().Publish(ObjectPool.Get<EventInfo_RadioAnswer>());
                 return true;
             }
 
