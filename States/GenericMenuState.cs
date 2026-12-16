@@ -138,6 +138,10 @@ namespace Wasteland2AccessibilityMod.States
                 if (topScreen is GameOverScreen)
                     return false;
 
+                // Not active for the shop - ShopState handles that
+                if (topScreen is VendorScreen)
+                    return false;
+
                 // Not active for the companion join / dismiss roster - CNPCInfoState names
                 // each follower. Generic navigation reads every row as a bare "Dismiss".
                 if (topScreen is CNPCInfoMenu)

@@ -4,8 +4,7 @@ namespace Wasteland2AccessibilityMod.Helpers
     /// Hit chance, critical chance and damage of a PC's attack on a target, from the
     /// Fan-Made Patch's AttackData calculation - the one AttackInfoTooltip shows and the
     /// attack itself uses. GetChanceToHit, GetChanceToCriticalHit and the old
-    /// CalculateDamage still exist in the patch but are marked obsolete and give
-    /// different numbers. Firing mode and special attack are read from the PC and weapon,
+    /// CalculateDamage still exist in the patch but are marked obsolete there. Firing mode and special attack are read from the PC and weapon,
     /// so set those before asking.
     /// </summary>
     public struct AttackEstimate

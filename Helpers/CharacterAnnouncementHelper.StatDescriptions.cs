@@ -41,7 +41,7 @@ namespace Wasteland2AccessibilityMod.Helpers
             int value = editor.GetDisplayValue();
 
             lines.Add($"{UITextExtractor.CleanText(editor.nameLabel.text)}, {value}, {UITextExtractor.CleanText(editor.descriptionLabel.text)}");
-            AppendSentences(lines, UITextExtractor.CleanText(Language.Localize(attribute.description)));
+            AppendDescription(lines, attribute);
             AppendSection(lines, $"At level {value}", attribute.GetValueDescriptionTooltipString(
                 pc, 0, false, 0, ValueAvailability.Purchased, BaseStat.TooltipDisplayTraitModifiers.ALL, false));
 
@@ -65,7 +65,7 @@ namespace Wasteland2AccessibilityMod.Helpers
             lines.Add($"{UITextExtractor.CleanText(editor.nameLabel.text)}, level {value}");
             if (skill.IsUnknown) return;
 
-            AppendSentences(lines, UITextExtractor.CleanText(Language.Localize(skill.description)));
+            AppendDescription(lines, skill);
             AppendSection(lines, $"At level {value}", skill.GetValueDescriptionTooltipString(
                 pc, 0, false, 0, ValueAvailability.Purchased, BaseStat.TooltipDisplayTraitModifiers.ALL, false, true));
 
@@ -84,6 +84,13 @@ namespace Wasteland2AccessibilityMod.Helpers
         private static string NextLevelTitle(int level, ValueAvailability availability)
         {
             return $"Next level {level}" + (availability == ValueAvailability.Unavailable_LackingPoints ? ", not enough points" : "");
+        }
+
+        /// <summary>The prose per sentence; the lists of strengths and weaknesses per line.</summary>
+        private static void AppendDescription(List<string> lines, BaseStat stat)
+        {
+            foreach (string line in UITextExtractor.CleanLines(Language.Localize(stat.description)))
+                AppendSentences(lines, line);
         }
 
         private static void AppendSection(List<string> lines, string title, string tooltip)

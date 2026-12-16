@@ -39,16 +39,19 @@ namespace Wasteland2AccessibilityMod.Helpers
         }
 
         /// <summary>
-        /// Requirement texts mark what is missing only by a red colour; say it.
+        /// A requirement text is a heading with one requirement per line, and marks what is missing
+        /// only by a red colour. Here every line says both: "Requires: 4 Strength, not met".
         /// </summary>
         public static List<string> RequirementLines(string tooltip)
         {
             var lines = new List<string>();
+            string heading = null;
             foreach (string line in (tooltip ?? "").Split('\n'))
             {
                 string clean = UITextExtractor.CleanText(line);
                 if (string.IsNullOrEmpty(clean)) continue;
-                lines.Add(line.Contains(GUIManager.redTextColorCode) ? clean + ", not met" : clean);
+                if (heading == null) heading = clean;
+                else lines.Add($"{heading}: {clean}{(line.Contains(GUIManager.redTextColorCode) ? ", not met" : "")}");
             }
             return lines;
         }
