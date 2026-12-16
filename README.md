@@ -23,7 +23,7 @@ What it does
 - Speaks UI, dialogue, combat events, item info, and world objects through NVDA, JAWS, or Windows SAPI (via the Tolk library).
 - Full keyboard navigation in every screen: menus, character creation, inventory, loot, shops, conversations, the world map, combat, and dialogs.
 - A virtual grid cursor for exploration and combat: move tile by tile, hear what is on each tile, and act on it. Optionally confine it to walkable ground so it stops at walls.
-- A scanner that cycles nearby interactables by category, plus a nearby-scan key (L) that lists everything within an adjustable radius of the cursor, each with its direction.
+- A scanner that cycles nearby interactables by category, plus a nearby-scan key (O) that lists everything within an adjustable radius of the cursor, each with its direction.
 - Optional sound cues when a new item enters the scanner, one per category, with a glossary in the settings menu to learn and preview them.
 - A "party stopped" notification when an ordered move finishes, in exploration and on the world map; ungrouped members are named individually.
 - Location labels: name any tile (N) — "Rick's shop", or the teleporting door among five identical "Door"s — and hear it back on later visits. Named places cycle in the scanner as their own category, and the labels persist across saves and sessions.
@@ -134,7 +134,7 @@ Exploration runs two cursors at once: the scanner cycles nearby interactables, a
 
 Exploration, scanner:
 - PgUp / PgDn: previous / next interactable in the current category.
-- Ctrl+PgUp / Ctrl+PgDn: previous / next category (containers, NPCs, doors, and so on). The Labels category cycles the places you have named; Home jumps the cursor to the selected one.
+- Ctrl+PgUp / Ctrl+PgDn: previous / next category (containers, NPCs, doors, and so on). The Places category cycles the names on the game's map, the Labels category the places you have named; Home jumps the cursor to the selected one.
 - =: toggle direction format (compass or clock).
 - K: toggle announcement order (coordinate first or object name first).
 - ' (apostrophe): announce party scrap.
@@ -151,7 +151,9 @@ Exploration, grid cursor:
 - Tab: open the actions menu (skills and usable items) at the cursor.
 - Enter: open the tile's context menu. Or fire/use when a free-aim or item mode is active, or open a single ranger's info if one ranger is on the tile.
 - Backslash: detailed scan of the current tile. X: examine the first examinable object on the tile.
-- L: list every scanner-visible item (interactables, characters, party, loot) within the scan radius of the cursor, nearest first, each with its direction from the cursor. Comma / period: decrease / increase that radius, two to forty tiles (default ten).
+- O: list every scanner-visible item (interactables, characters, party, loot) within the scan radius of the cursor, nearest first, each with its direction from the cursor. Ctrl+O / Shift+O: decrease / increase that radius, two to forty tiles (default ten).
+- M: where you are: the area, the nearest place the map has a name for, and the exits with where they lead.
+- Every key the cursor does not use goes to the game: L opens the logbook, period answers the radio, F9 saves and F11 loads.
 - N: name (label) the cursor's tile, so you can recognise it later; the label reads first in the tile scan and the place cycles in the scanner's Labels category. Press N again on a labelled tile to edit it, or clear the box to remove it. To label something the scanner found, press Home first to put the cursor on it.
 - ]: order the selected ranger to walk to the cursor.
 - Home: jump the cursor to the selected interactable (the one from the scanner). End: distance and direction to it.

@@ -26,7 +26,7 @@ namespace Wasteland2AccessibilityMod.States
                    "Grid cursor: arrows move one step, Shift Left and Shift Right change the step size, " +
                    "Ctrl plus an arrow moves until blocked, Tab opens the actions menu, Enter opens the tile context menu, " +
                    "the right bracket key orders the ranger to walk to the cursor, backslash scans the tile, X examines, " +
-                   "L lists everything within the scan radius of the cursor, comma and period shrink and grow that radius, " +
+                   "O lists everything around the cursor, Shift O and Control O widen and narrow that circle, " +
                    "N names this location so you can find it again, and repeating N on a labelled tile edits it, " +
                    "M tells where you are: the area, the nearest place and the exits, " +
                    "P toggles reach checks that say whether you can get to the tile and name the closed door in the way and its coordinates, " +
@@ -47,7 +47,7 @@ namespace Wasteland2AccessibilityMod.States
         private Dictionary<Vector3, CombatAStarNode> fullMap;
         private bool loggedNoParty;
 
-        // Radius in tiles of the scan around the cursor (L), changed with comma and period.
+        // Radius in tiles of the scan around the cursor (O), changed with Shift and Control.
         private int scanRadius = 10;
 
         private readonly ChoiceMenu choices = new ChoiceMenu();
@@ -159,7 +159,7 @@ namespace Wasteland2AccessibilityMod.States
             else if (Input.GetKeyDown(KeyCode.Escape)) return CancelAim();
             else if (EnterPressed) ActOnTile();
             else if (Input.GetKeyDown(KeyCode.RightBracket)) MovePartyToCursor();
-            else if (Input.GetKeyDown(KeyCode.L)) AnnounceNearbyScan();
+            else if (Input.GetKeyDown(KeyCode.O)) LookAround();
             else if (Input.GetKeyDown(KeyCode.N)) LabelCurrentTile();
             else if (Input.GetKeyDown(KeyCode.M)) SayWhere();
             else return false;
@@ -174,10 +174,16 @@ namespace Wasteland2AccessibilityMod.States
             else if (Input.GetKeyDown(KeyCode.P)) ModConfig.ToggleReachability();
             else if (Input.GetKeyDown(KeyCode.F)) ToggleCameraFollow();
             else if (Input.GetKeyDown(KeyCode.B)) ToggleWallTones();
-            else if (Input.GetKeyDown(KeyCode.Comma)) AdjustScanRadius(-1);
-            else if (Input.GetKeyDown(KeyCode.Period)) AdjustScanRadius(1);
             else return false;
             return true;
+        }
+
+        /// <summary>What lies around the cursor; with Shift or Control a wider or narrower circle.</summary>
+        private void LookAround()
+        {
+            if (ShiftHeld) AdjustScanRadius(1);
+            else if (CtrlHeld) AdjustScanRadius(-1);
+            else AnnounceNearbyScan();
         }
 
         private void ToggleWallTones()
@@ -889,7 +895,7 @@ namespace Wasteland2AccessibilityMod.States
             ScreenReaderManager.SpeakInterrupt(announcement);
         }
 
-        // --- Nearby scan (L key) ---
+        // --- Nearby scan (O) ---
 
         /// <summary>Shrink or grow the scan radius, clamped, and announce the new value.</summary>
         private void AdjustScanRadius(int delta)
