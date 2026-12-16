@@ -32,8 +32,9 @@ The first version of this fork, for the game with the Fan-Made Patch by Executor
 - Enter on the name of a save keeps that name.
 - A companion's details include attributes and skills.
 
-### Underneath
-- The code is about an eighth smaller, new features included, and split by subject, with unit tests for what can be tested without the game.
+### Refactored
+- Much of the code was reorganised before anything was added, so a comparison with 0.8.8 shows far more changed lines than changed behaviour. The two largest classes, for exploring and for fighting, are split into parts with one subject each, under `States/Exploration`, `States/Combat` and `States/Grid`. What several screens did in their own way now exists once, such as lists, names, settings and the scanner. Errors are caught and spoken in one place.
+- The whole is about an eighth smaller, new features included, and what can be tested without the game has unit tests.
 
 ## [0.8.8-beta] — 2026-09-04
 
