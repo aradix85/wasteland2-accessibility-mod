@@ -1,4 +1,4 @@
-﻿using HarmonyLib;
+using HarmonyLib;
 using MelonLoader;
 using System;
 using System.Collections;
@@ -123,11 +123,15 @@ namespace Wasteland2AccessibilityMod.Patches
         /// </summary>
         public static BubbleTextManager.BubbleTextInfo CurrentEmit { get; private set; }
 
+        /// <summary>Someone calls out to the party or to others, outside a conversation.</summary>
+        public static event Action<GameObject> Called;
+
         [HarmonyPrefix]
         public static void Prefix(BubbleTextManager.BubbleTextInfo __instance)
         {
             CurrentEmit = __instance;
             if (__instance == null) return;
+            if (__instance.isBarkText && Called != null) Called(__instance.goOwner);
             BubbleTextManager_Print_Patch.SetMetadata(
                 __instance.textKind, __instance.audioName, __instance.hasClickToContinue);
         }

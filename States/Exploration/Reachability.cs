@@ -60,6 +60,18 @@ namespace Wasteland2AccessibilityMod.States
 
             if (probe.Complete) return "reachable";
 
+            return ObstacleOf(probe, target) ??
+                (probe.SeparateRegion ? "separate area, no way there on foot" : "no route");
+        }
+
+        /// <summary>"behind Cell Door, closed, locked, at 42, 17" or "through Ladder, at 12, 8"; null when nothing known shuts it off.</summary>
+        public static string Obstacle(PC pc, Vector3 target)
+        {
+            return ObstacleOf(PathReachabilityHelper.Probe(pc, target), target);
+        }
+
+        private static string ObstacleOf(PathProbe probe, Vector3 target)
+        {
             // The route is cut. A partial path stops where it was cut, which for a shut door
             // is the doorway itself — and the backwards route stops on its far side, so a
             // door whose transform sits past the near face is caught there instead. Fall back
@@ -97,10 +109,9 @@ namespace Wasteland2AccessibilityMod.States
                         return "through " + portalName + ", at "
                             + GridCursorState.FormatGridCoords(TileCoordinateSystem.GetGridId(portal.transform.position));
                 }
-                return "separate area, no way there on foot";
             }
 
-            return "no route";
+            return null;
         }
 
         /// <summary>

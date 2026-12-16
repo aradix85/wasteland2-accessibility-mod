@@ -11,6 +11,9 @@ namespace Wasteland2AccessibilityMod.Patches
     [HarmonyPatch(typeof(SkillObject_Examine), "ChallengeObject")]
     public class SkillObject_Examine_ChallengeObject_Patch
     {
+        /// <summary>A ranger noticed this, and it was said.</summary>
+        public static event System.Action<InteractableNexus> Noticed;
+
         [HarmonyPrefix]
         public static void Prefix(SkillObject_Examine __instance, out bool __state)
         {
@@ -29,6 +32,7 @@ namespace Wasteland2AccessibilityMod.Patches
             ScreenReaderManager.Speak(ObjectNames.OfMob(pc) + " notices " + ObjectNames.Of(nexus) + ", " +
                 TileCoordinateSystem.GetDistanceText(from, to) + ", " +
                 DirectionHelper.GetDirectionDescription(from, to));
+            if (Noticed != null) Noticed(nexus);
         }
     }
 }

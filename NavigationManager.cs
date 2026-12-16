@@ -307,7 +307,7 @@ namespace Wasteland2AccessibilityMod
             {
                 // Found it - update our index and re-announce with fresh distance/direction
                 currentIndex = newIndex;
-                AnnounceInteractable(selectedInteractable, isFromCycling: true);
+                ScreenReaderManager.SpeakInterrupt(Describe(selectedInteractable));
             }
             else
             {
@@ -318,83 +318,43 @@ namespace Wasteland2AccessibilityMod
             }
         }
 
-        /// <summary>
-        /// Announces an interactable with name, distance, and direction.
-        /// </summary>
-        /// <param name="nexus">The interactable to announce</param>
-        /// <param name="isFromCycling">If true, this came from keyboard cycling and should update selectedInteractable</param>
-        public static void AnnounceInteractable(InteractableNexus nexus, bool isFromCycling = false)
+        /// <summary>"Gun crate, labelled mine, 3 tiles, north", seen from the selected ranger.</summary>
+        public static string Describe(InteractableNexus nexus)
         {
-            if (nexus == null) return;
+            Vector3 from = Rangers.Selected().transform.position;
 
-            var inputManager = MonoBehaviourSingleton<InputManager>.GetInstance();
-            if (inputManager == null) return;
+            // Labels belong to the place, not the object, and to the tile it stands on itself: that is where
+            // the cursor lands and where the player wrote the label. GetNexusPosition is where the ranger
+            // stands to use it, often another tile.
+            string label = LocationLabels.Get(nexus.transform.position);
+            return ObjectNames.Of(nexus) + (string.IsNullOrEmpty(label) ? string.Empty : ", labelled " + label) +
+                ", " + TileCoordinateSystem.GetDistanceText(from, nexus.InstigatePoint) +
+                ", " + DirectionHelper.GetDirectionDescription(from, nexus.InstigatePoint);
+        }
 
-            PC player = inputManager.GetFirstSelectedPlayer();
-            if (player == null) return;
-
-            string name = ObjectNames.Of(nexus);
-            string distanceStr = TileCoordinateSystem.GetDistanceText(player.transform.position, nexus.InstigatePoint);
-            string direction = DirectionHelper.GetDirectionDescription(player.transform.position, nexus.InstigatePoint);
-
-            // Any player label on the tile this sits on, so one of five identical "Door"s
-            // announces as the one they named. Labels belong to the place, not the object.
-            //
-            // Keyed on transform.position, NOT GetNexusPosition: that returns the instigate
-            // point (where the ranger stands to use it), which is frequently a different
-            // tile from the object itself. The cursor's Home jump snaps to the object's own
-            // tile (MapCursorState.SnapCursorToWorldTile via transform.position), so that is
-            // the tile the player labels — look it up in the same place they wrote it, or
-            // the label would silently never be found from the scanner.
-            string label = nexus.transform != null
-                ? LocationLabels.Get(nexus.transform.position)
-                : null;
-
-            // Format: "Name, [labelled X,] Distance, Direction"
-            string announcement = string.IsNullOrEmpty(label)
-                ? $"{name}, {distanceStr}, {direction}"
-                : $"{name}, labelled {label}, {distanceStr}, {direction}";
-
-            // Only update selectedInteractable if this came from keyboard cycling
-            // Proximity announcements should NOT overwrite the cycling selection
-            if (isFromCycling)
-            {
-                selectedInteractable = nexus;
-            }
-
-            ModLog.Debug($"Announcing: {announcement} (fromCycling: {isFromCycling})");
-            ScreenReaderManager.SpeakInterrupt(announcement);
+        public static float DistanceTo(InteractableNexus nexus)
+        {
+            return Vector3.Distance(Rangers.Selected().transform.position, nexus.InstigatePoint);
         }
 
         private static void SelectAndAnnounce(int index)
         {
-            if (index < 0 || index >= filteredInteractables.Count) return;
+            Select(filteredInteractables[index]);
+            ScreenReaderManager.SpeakInterrupt(Describe(selectedInteractable));
+        }
 
-            InteractableNexus nexus = filteredInteractables[index];
+        /// <summary>Puts the scanner on something, with the tile cursor and the game's own highlight.</summary>
+        public static void Select(InteractableNexus nexus)
+        {
+            var input = MonoBehaviourSingleton<InputManager>.GetInstance();
+            if (input.selectedInteractable != null && input.selectedInteractable.GetHighlight() != null)
+                input.selectedInteractable.GetHighlight().CursorOut();
 
-            var inputManager = MonoBehaviourSingleton<InputManager>.GetInstance();
-            if (inputManager == null) return;
+            input.selectedInteractable = nexus;
+            if (nexus.GetHighlight() != null) nexus.GetHighlight().CursorOver();
 
-            // Clear previous highlight
-            if (inputManager.selectedInteractable != null &&
-                inputManager.selectedInteractable.GetHighlight() != null)
-            {
-                inputManager.selectedInteractable.GetHighlight().CursorOut();
-            }
-
-            // Set new selection in game's InputManager
-            inputManager.selectedInteractable = nexus;
-
-            // Apply highlight
-            if (nexus.GetHighlight() != null)
-            {
-                nexus.GetHighlight().CursorOver();
-            }
-
+            selectedInteractable = nexus;
             MoveSelectionTo(nexus.transform.position);
-
-            // Announce with isFromCycling=true since this came from keyboard cycling
-            AnnounceInteractable(nexus, isFromCycling: true);
         }
 
         private static void UpdateFilteredList()
@@ -609,12 +569,6 @@ namespace Wasteland2AccessibilityMod
             }
 
             return result;
-        }
-
-        /// <summary>Public accessor for an interactable's spoken display name.</summary>
-        public static string GetDisplayName(InteractableNexus nexus)
-        {
-            return nexus == null ? null : ObjectNames.Of(nexus);
         }
 
         /// <summary>

@@ -209,31 +209,7 @@ namespace Wasteland2AccessibilityMod.Core
 
         private static void StopPartyMovement()
         {
-            if (!MonoBehaviourSingleton<Game>.HasInstance()) return;
-
-            var party = MonoBehaviourSingleton<Game>.GetInstance().party;
-            if (party == null) return;
-
-            bool anyStopped = false;
-            for (int i = 0; i < party.Count; i++)
-            {
-                PC pc = party[i];
-                if (pc != null && pc.navMeshAgent != null && pc.navMeshAgent.enabled && pc.navMeshAgent.hasPath)
-                {
-                    pc.navMeshAgent.Stop();
-                    pc.navMeshAgent.ResetPath();
-                    anyStopped = true;
-                }
-            }
-
-            if (anyStopped)
-            {
-                // We speak the confirmation here; keep the auto monitor from echoing it
-                // when it sees the poll-detected stop a moment later.
-                PartyStopMonitor.SuppressNextStop();
-                ScreenReaderManager.SpeakInterrupt("Party stopped");
-                ModLog.Debug("[ExplorationState] Stopped party movement");
-            }
+            if (States.PartyWalk.Stop()) ScreenReaderManager.SpeakInterrupt("Party stopped");
         }
 
         private static bool HandlePartySwitch()

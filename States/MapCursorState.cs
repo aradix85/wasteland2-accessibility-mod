@@ -30,6 +30,7 @@ namespace Wasteland2AccessibilityMod.States
                    "M tells where you are: the area, the nearest place and the exits, " +
                    "P toggles reach checks that say whether you can get to the tile and name the closed door in the way and its coordinates, " +
                    "Home returns to what the scanner found last, Shift Home jumps to the party leader, F toggles camera follow. " +
+                   "Z searches the area on foot until there is something to decide, and any key stops it. " +
                    "Scanner: Page Up and Page Down cycle what is nearby and take the cursor along, so Enter uses it and the right bracket walks there, Ctrl Page Up and Ctrl Page Down cycle category, " +
                    "the Labels category cycles the places you have named, " +
                    "Enter interacts. Always on: F1 to F7 select party members, F10 toggles camera lock, " +
@@ -58,6 +59,7 @@ namespace Wasteland2AccessibilityMod.States
         private readonly TileContents contents;
         private readonly TileInteraction interaction;
         private readonly ExplorationAim aim;
+        private readonly AreaSearch search = new AreaSearch();
 
         public MapCursorState()
         {
@@ -97,6 +99,8 @@ namespace Wasteland2AccessibilityMod.States
 
         public override bool HandleInput()
         {
+            search.Tick();
+
             if (Input.GetKeyDown(KeyCode.Space))
             {
                 TacticalPauseManager.TogglePause();
@@ -163,6 +167,7 @@ namespace Wasteland2AccessibilityMod.States
             else if (EnterPressed) ActOnTile();
             else if (Input.GetKeyDown(KeyCode.RightBracket)) MovePartyToCursor();
             else if (Input.GetKeyDown(KeyCode.O)) LookAround();
+            else if (Input.GetKeyDown(KeyCode.Z)) search.Toggle();
             else if (Input.GetKeyDown(KeyCode.N)) LabelCurrentTile();
             else if (Input.GetKeyDown(KeyCode.M)) SayWhere();
             else return false;
@@ -232,6 +237,7 @@ namespace Wasteland2AccessibilityMod.States
             partyInfo.Close();
             aim.ForgetConfirmations();
             WallSonification.Silence();
+            search.Interrupt();
             base.OnDeactivated();
         }
 
@@ -689,40 +695,19 @@ namespace Wasteland2AccessibilityMod.States
 
         private void MovePartyToCursor()
         {
-            if (!MonoBehaviourSingleton<InputManager>.HasInstance()) return;
-
-            var inputManager = MonoBehaviourSingleton<InputManager>.GetInstance();
             PC pc = Rangers.Selected();
             if (pc == null)
             {
                 ScreenReaderManager.SpeakInterrupt("No party leader");
                 return;
             }
-
-            // InputManager.Update() is suppressed while MapCursor is active, so
-            // activePCs goes stale. MoveInFormation iterates activePCs when ungrouped
-            // (InputManager.GetMovementPCs), and a stale/destroyed entry NREs there.
-            // Rebuild from selectedMobs as Update would.
-            inputManager.activePCs.Clear();
-            foreach (Mob mob in inputManager.selectedMobs)
-            {
-                if (mob != null && mob.asPartyPC != null)
-                    inputManager.activePCs.Add(mob.asPartyPC);
-            }
-            if (inputManager.activePCs.Count == 0)
-            {
-                PC leader = MonoBehaviourSingleton<Game>.GetInstance().pcLeader;
-                if (leader != null) inputManager.activePCs.Add(leader);
-            }
-
-            inputManager.MoveInFormation(inputManager.formation, CursorPosition,
-                false, null, 0f, null, true);
+            PartyWalk.To(CursorPosition);
 
             int tileDistX = Mathf.Abs((int)CursorGridId.x - Mathf.RoundToInt(pc.transform.position.x / TileCoordinateSystem.SquareSize));
             int tileDistZ = Mathf.Abs((int)CursorGridId.z - Mathf.RoundToInt(pc.transform.position.z / TileCoordinateSystem.SquareSize));
             int tileDist = Mathf.Max(tileDistX, tileDistZ);
 
-            string subject = inputManager.isPartyGrouped ? "party" : ObjectNames.OfMob(pc);
+            string subject = MonoBehaviourSingleton<InputManager>.GetInstance().isPartyGrouped ? "party" : ObjectNames.OfMob(pc);
             ScreenReaderManager.SpeakInterrupt("Moving " + subject + ", " + tileDist + (tileDist == 1 ? " tile" : " tiles"));
             ModLog.Debug($"[MapCursorState] Moving {subject} to cursor position {CursorPosition}");
         }
@@ -950,32 +935,19 @@ namespace Wasteland2AccessibilityMod.States
             // Collapse into "name direction" phrases with counts, keeping first-seen
             // (nearest) order. Direction is included so two of the same thing in different
             // directions stay distinct (only same name AND same direction merge).
-            var order = new List<string>();
-            var counts = new Dictionary<string, int>();
-            foreach (var kv in within)
+            List<string> parts = Tally.Of(within.ConvertAll(near =>
             {
-                string name = UITextExtractor.CleanText(NavigationManager.GetDisplayName(kv.Key));
-                if (string.IsNullOrEmpty(name)) name = "Object";
-                Vector3 pos = NavigationManager.GetNexusPosition(kv.Key);
-                string dir = DirectionHelper.GetDirectionDescription(CursorPosition, pos);
-                string phrase = string.IsNullOrEmpty(dir) ? name : $"{name} {dir}";
-                if (!counts.ContainsKey(phrase)) { counts[phrase] = 1; order.Add(phrase); }
-                else counts[phrase]++;
-            }
-
-            var parts = new List<string>();
-            int extraGroups = 0;
-            foreach (string phrase in order)
-            {
-                if (parts.Count >= MaxScanNames) { extraGroups++; continue; }
-                parts.Add(counts[phrase] > 1 ? $"{counts[phrase]} {phrase}" : phrase);
-            }
+                string direction = DirectionHelper.GetDirectionDescription(
+                    CursorPosition, NavigationManager.GetNexusPosition(near.Key));
+                return (ObjectNames.Of(near.Key) + " " + direction).Trim();
+            }));
+            int extraGroups = Mathf.Max(0, parts.Count - MaxScanNames);
+            if (extraGroups > 0) parts.RemoveRange(MaxScanNames, extraGroups);
 
             string body = string.Join(", ", parts.ToArray());
             if (extraGroups > 0) body += $", and {extraGroups} more";
 
             ScreenReaderManager.SpeakInterrupt($"{body}, within {scanRadius} tiles of cursor");
-            ModLog.Debug($"[MapCursorState] Scan radius {scanRadius}: {within.Count} items, {order.Count} distinct");
         }
 
         // --- Obstruction Detection ---

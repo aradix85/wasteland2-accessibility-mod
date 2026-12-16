@@ -26,7 +26,8 @@ namespace Wasteland2AccessibilityMod.Patches
                     lastSelectedInteractable = __instance.selectedInteractable;
                     ModLog.Debug($"Controller selected interactable: {__instance.selectedInteractable.name}");
                     // Controller cycling is intentional selection, so pass isFromCycling: true
-                    NavigationManager.AnnounceInteractable(__instance.selectedInteractable, isFromCycling: true);
+                    NavigationManager.Select(__instance.selectedInteractable);
+                    ScreenReaderManager.SpeakInterrupt(NavigationManager.Describe(__instance.selectedInteractable));
                 }
                 else if (__instance.selectedInteractable == null)
                 {

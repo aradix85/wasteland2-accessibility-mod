@@ -149,7 +149,7 @@ namespace Wasteland2AccessibilityMod.Core
                 if (pc == null) continue;
 
                 int id = pc.GetInstanceID();
-                if (IsMoving(pc))
+                if (States.PartyWalk.IsWalking(pc))
                 {
                     wasMoving.Add(id);
                     stopPendingSince.Remove(id);
@@ -194,12 +194,6 @@ namespace Wasteland2AccessibilityMod.Core
             }
 
             PruneStaleMembers(party);
-        }
-
-        private static bool IsMoving(PC pc)
-        {
-            NavMeshAgent agent = pc.navMeshAgent;
-            return agent != null && agent.enabled && (agent.hasPath || agent.pathPending);
         }
 
         private static string GetName(PC pc)

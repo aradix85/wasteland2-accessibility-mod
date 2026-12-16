@@ -13,6 +13,8 @@
   <ItemGroup>
     <!-- Source under test: the pure, Unity-free helpers, linked rather than referenced. -->
     <Compile Include="..\UITextExtractor.CleanText.cs" Link="SourceUnderTest\UITextExtractor.CleanText.cs" />
+    <Compile Include="..\Core\Tally.cs" Link="SourceUnderTest\Tally.cs" />
+    <Compile Include="..\Core\SearchProgress.cs" Link="SourceUnderTest\SearchProgress.cs" />
     <Compile Include="..\Helpers\PrefabNames.cs" Link="SourceUnderTest\PrefabNames.cs" />
   </ItemGroup>
 
