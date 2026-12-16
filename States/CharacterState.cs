@@ -13,7 +13,7 @@ namespace Wasteland2AccessibilityMod.States
     /// Handles all 8 panel types: UseDefaultParty, Party, AddCharacter, Attributes, Skills, Traits, Dossier, Flavor.
     /// Priority 50 - same as Inventory/Conversation.
     /// </summary>
-    public class CharacterState : AccessibilityStateBase
+    public class CharacterState : CharacterSheetState
     {
         public override string Name => "Character";
         public override int Priority => 53;
@@ -32,12 +32,9 @@ namespace Wasteland2AccessibilityMod.States
         }
 
         // Navigation state
-        private List<GameObject> controlList = new List<GameObject>();
-        private int controlIndex = -1;
         private CharacterScreen.EditorPanel lastPanelType = (CharacterScreen.EditorPanel)(-1);
         private bool skillsFocused = false;
         private bool isEditingTextField = false;
-        private bool isEditingValue = false;
 
         // Derived stats browsing mode
         private int derivedStatsIndex = -1;
@@ -60,8 +57,6 @@ namespace Wasteland2AccessibilityMod.States
         internal static bool blockUIInput = false;
 
         // Announcement tracking
-        private string lastAnnouncedText = null;
-        private int lastAnnouncedIndex = -1;
         private float activationTime = 0f;
         private bool initialAnnouncementDone = false;
         private const float ANNOUNCEMENT_DELAY = 0.3f;
@@ -783,55 +778,9 @@ namespace Wasteland2AccessibilityMod.States
             AnnounceCurrentControl();
         }
 
-        private void NavigateList(int direction)
-        {
-            if (controlList.Count == 0) return;
-
-            int newIndex = controlIndex + direction;
-
-            // Wrap around
-            bool wrapped = false;
-            if (newIndex < 0) { newIndex = controlList.Count - 1; wrapped = true; }
-            if (newIndex >= controlList.Count) { newIndex = 0; wrapped = true; }
-
-            if (newIndex != controlIndex)
-            {
-                controlIndex = newIndex;
-                if (wrapped) MenuCue.PlayWrap();
-                SelectControl(controlList[controlIndex]);
-                AnnounceCurrentControl();
-            }
-        }
-
-        /// <summary>
-        /// Sets UICamera.selectedObject and ensures UIInput fields don't auto-enter editing mode.
-        /// Users must press Enter to start editing text fields - prevents keyboard traps.
-        /// </summary>
-        private void SelectControl(GameObject obj)
-        {
-            UICamera.selectedObject = obj;
-        }
-
-        private void AnnounceCurrentControl(bool interrupt = true)
-        {
-            if (controlIndex < 0 || controlIndex >= controlList.Count) return;
-
-            var obj = controlList[controlIndex];
-            if (obj == null) return;
-
-            string announcement = GetControlAnnouncement(obj);
-            if (!string.IsNullOrEmpty(announcement) && (announcement != lastAnnouncedText || controlIndex != lastAnnouncedIndex))
-            {
-                lastAnnouncedText = announcement;
-                lastAnnouncedIndex = controlIndex;
-                if (interrupt) ScreenReaderManager.SpeakInterrupt(announcement); else ScreenReaderManager.Speak(announcement);
-                ModLog.Debug($"[CharacterState] Announce [{controlIndex}]: {announcement}");
-            }
-        }
-
         // ========== Control Announcements ==========
 
-        private string GetControlAnnouncement(GameObject obj)
+        protected override string DescribeControl(GameObject obj)
         {
             if (obj == null) return null;
 
@@ -1113,35 +1062,17 @@ namespace Wasteland2AccessibilityMod.States
 
         // ========== Stat Description Helper ==========
 
-        private void AnnounceCurrentStatDescription()
+        protected override void OpenStatDescription(GameObject stat)
         {
-            if (controlIndex < 0 || controlIndex >= controlList.Count) return;
-            OpenInfoBrowser(InfoMode.StatDescription, statObj: controlList[controlIndex]);
+            OpenInfoBrowser(InfoMode.StatDescription, statObj: stat);
+        }
+
+        protected override void OpenTraitDescription(Trait trait)
+        {
+            OpenInfoBrowser(InfoMode.TraitDescription, trait: trait);
         }
 
         // ========== Value Adjustment Helpers ==========
-
-        private void AdjustCurrentAttribute(int direction)
-        {
-            if (controlIndex < 0 || controlIndex >= controlList.Count) return;
-            var editor = controlList[controlIndex].GetComponent<CHA_AttributeEditor>();
-            if (editor == null) return;
-            // Shift / Ctrl ask for a bigger jump. Applied here rather than at the key
-            // checks so it covers Left/Right AND the plus/minus keys alike.
-            int repeats = StepInput.Repeats(StepInput.Current());
-            CharacterAnnouncementHelper.AdjustAttribute(editor, direction, repeats, () => AnnounceCurrentControl());
-        }
-
-        private void AdjustCurrentSkill(int direction)
-        {
-            if (controlIndex < 0 || controlIndex >= controlList.Count) return;
-            var editor = controlList[controlIndex].GetComponent<CHA_SkillEditor>();
-            if (editor == null) return;
-            // Shift / Ctrl ask for a bigger jump. Applied here rather than at the key
-            // checks so it covers Left/Right AND the plus/minus keys alike.
-            int repeats = StepInput.Repeats(StepInput.Current());
-            CharacterAnnouncementHelper.AdjustSkill(editor, direction, repeats, () => AnnounceCurrentControl());
-        }
 
         // ========== Panel-Specific Input Handlers ==========
 
@@ -1414,85 +1345,12 @@ namespace Wasteland2AccessibilityMod.States
 
         private bool HandleAttributesInput(CharacterScreen screen)
         {
-            // Edit mode: +/- and Left/Right adjust, Enter exits, all arrows blocked
-            if (isEditingValue)
-            {
-                if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.Escape))
-                {
-                    isEditingValue = false;
-                    ScreenReaderManager.SpeakInterrupt("Done editing");
-                    AnnounceCurrentControl(interrupt: false);
-                    return true;
-                }
-                if (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.KeypadMinus) || Input.GetKeyDown(KeyCode.Minus))
-                {
-                    AdjustCurrentAttribute(-1);
-                    return true;
-                }
-                if (Input.GetKeyDown(KeyCode.RightArrow) || Input.GetKeyDown(KeyCode.KeypadPlus) || Input.GetKeyDown(KeyCode.Equals))
-                {
-                    AdjustCurrentAttribute(1);
-                    return true;
-                }
-                // I for description in edit mode
-                if (Input.GetKeyDown(KeyCode.I))
-                {
-                    AnnounceCurrentStatDescription();
-                    return true;
-                }
-                // Block all other arrow keys while editing
-                if (Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.DownArrow))
-                    return true;
-                return false;
-            }
-
-            if (HandleCommonInput(screen)) return true;
-
-            if (Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.DownArrow))
-            {
-                int dir = Input.GetKeyDown(KeyCode.UpArrow) ? -1 : 1;
-                NavigateList(dir);
-                return true;
-            }
-
-            // +/- to adjust value directly
-            if (Input.GetKeyDown(KeyCode.KeypadPlus) || Input.GetKeyDown(KeyCode.Equals))
-            {
-                AdjustCurrentAttribute(1);
-                return true;
-            }
-            if (Input.GetKeyDown(KeyCode.KeypadMinus) || Input.GetKeyDown(KeyCode.Minus))
-            {
-                AdjustCurrentAttribute(-1);
-                return true;
-            }
-
-            // Enter to start editing (left/right adjustment mode)
-            if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
-            {
-                if (controlIndex >= 0 && controlIndex < controlList.Count)
-                {
-                    var editor = controlList[controlIndex].GetComponent<CHA_AttributeEditor>();
-                    if (editor != null)
-                    {
-                        isEditingValue = true;
-                        string name = editor.nameLabel != null ? UITextExtractor.CleanText(editor.nameLabel.text) : editor.attributeName;
-                        ScreenReaderManager.SpeakInterrupt($"Editing {name}. Left and Right to adjust, Enter to confirm");
-                    }
-                }
-                return true;
-            }
+            if (isEditingValue) return HandleEditingKeys();
+            if (HandleCommonInput(screen) || HandleValueKeys()) return true;
 
             // Block Left/Right in normal mode
             if (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.RightArrow))
                 return true;
-
-            // I for description
-            if (Input.GetKeyDown(KeyCode.I))
-            {
-                AnnounceCurrentStatDescription();
-                return true;
-            }
 
             // F to toggle to skills
             if (Input.GetKeyDown(KeyCode.F))
@@ -1524,87 +1382,14 @@ namespace Wasteland2AccessibilityMod.States
 
         private bool HandleSkillsInput(CharacterScreen screen)
         {
-            // Edit mode: +/- and Left/Right adjust, Enter exits, all arrows blocked
-            if (isEditingValue)
-            {
-                if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.Escape))
-                {
-                    isEditingValue = false;
-                    ScreenReaderManager.SpeakInterrupt("Done editing");
-                    AnnounceCurrentControl(interrupt: false);
-                    return true;
-                }
-                if (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.KeypadMinus) || Input.GetKeyDown(KeyCode.Minus))
-                {
-                    AdjustCurrentSkill(-1);
-                    return true;
-                }
-                if (Input.GetKeyDown(KeyCode.RightArrow) || Input.GetKeyDown(KeyCode.KeypadPlus) || Input.GetKeyDown(KeyCode.Equals))
-                {
-                    AdjustCurrentSkill(1);
-                    return true;
-                }
-                // I for description in edit mode
-                if (Input.GetKeyDown(KeyCode.I))
-                {
-                    AnnounceCurrentStatDescription();
-                    return true;
-                }
-                // Block all other arrow keys while editing
-                if (Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.DownArrow))
-                    return true;
-                return false;
-            }
-
-            if (HandleCommonInput(screen)) return true;
-
-            if (Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.DownArrow))
-            {
-                int dir = Input.GetKeyDown(KeyCode.UpArrow) ? -1 : 1;
-                NavigateList(dir);
-                return true;
-            }
-
-            // +/- to adjust value directly
-            if (Input.GetKeyDown(KeyCode.KeypadPlus) || Input.GetKeyDown(KeyCode.Equals))
-            {
-                AdjustCurrentSkill(1);
-                return true;
-            }
-            if (Input.GetKeyDown(KeyCode.KeypadMinus) || Input.GetKeyDown(KeyCode.Minus))
-            {
-                AdjustCurrentSkill(-1);
-                return true;
-            }
-
-            // Enter to start editing (left/right adjustment mode)
-            if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
-            {
-                if (controlIndex >= 0 && controlIndex < controlList.Count)
-                {
-                    var editor = controlList[controlIndex].GetComponent<CHA_SkillEditor>();
-                    if (editor != null)
-                    {
-                        isEditingValue = true;
-                        string name = editor.nameLabel != null ? UITextExtractor.CleanText(editor.nameLabel.text) : editor.skillName;
-                        ScreenReaderManager.SpeakInterrupt($"Editing {name}. Left and Right to adjust, Enter to confirm");
-                    }
-                }
-                return true;
-            }
+            if (isEditingValue) return HandleEditingKeys();
+            if (HandleCommonInput(screen) || HandleValueKeys()) return true;
 
             // Left/Right to switch skill category
             if (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.RightArrow))
             {
                 isEditingValue = false;
                 SwitchSkillCategory(screen, Input.GetKeyDown(KeyCode.RightArrow) ? 1 : -1);
-                return true;
-            }
-
-            // I for description
-            if (Input.GetKeyDown(KeyCode.I))
-            {
-                AnnounceCurrentStatDescription();
                 return true;
             }
 
@@ -1636,46 +1421,7 @@ namespace Wasteland2AccessibilityMod.States
 
         private bool HandleTraitsInput(CharacterScreen screen)
         {
-            if (HandleCommonInput(screen)) return true;
-
-            if (Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.DownArrow))
-            {
-                int dir = Input.GetKeyDown(KeyCode.UpArrow) ? -1 : 1;
-                NavigateList(dir);
-                return true;
-            }
-
-            // Enter or Space to toggle trait
-            if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.Space))
-            {
-                if (controlIndex >= 0 && controlIndex < controlList.Count)
-                {
-                    var editor = controlList[controlIndex].GetComponent<CHA_TraitEditor>();
-                    if (editor != null && editor.checkbox != null)
-                        CharacterAnnouncementHelper.ToggleTrait(editor);
-                }
-                return true;
-            }
-
-            // I: open browsable perk description
-            if (Input.GetKeyDown(KeyCode.I))
-            {
-                if (controlIndex >= 0 && controlIndex < controlList.Count)
-                {
-                    var editor = controlList[controlIndex].GetComponent<CHA_TraitEditor>();
-                    if (editor != null)
-                    {
-                        Trait trait = CharacterAnnouncementHelper.GetTraitFromEditor(editor);
-                        if (trait != null)
-                            OpenInfoBrowser(InfoMode.TraitDescription, trait: trait);
-                        else
-                            ScreenReaderManager.SpeakInterrupt("No description available");
-                    }
-                }
-                return true;
-            }
-
-            return false;
+            return HandleCommonInput(screen) || HandleTraitKeys();
         }
 
         private bool HandleDossierInput(CharacterScreen screen)
