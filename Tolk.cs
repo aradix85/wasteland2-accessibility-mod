@@ -20,9 +20,6 @@ namespace Tolk
         private static extern IntPtr Tolk_DetectScreenReader();
 
         [DllImport(TOLK_DLL, CallingConvention = CallingConvention.Cdecl)]
-        private static extern bool Tolk_HasSpeech();
-
-        [DllImport(TOLK_DLL, CallingConvention = CallingConvention.Cdecl)]
         private static extern bool Tolk_HasBraille();
 
         [DllImport(TOLK_DLL, CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Unicode)]
@@ -55,11 +52,6 @@ namespace Tolk
             if (ptr == IntPtr.Zero)
                 return null;
             return Marshal.PtrToStringUni(ptr);
-        }
-
-        public bool HasSpeech()
-        {
-            return Tolk_HasSpeech();
         }
 
         /// <summary>True if the active screen reader is driving a connected Braille display.</summary>

@@ -48,7 +48,7 @@ namespace Wasteland2AccessibilityMod.Helpers
             int next = editor.GetAdjustedBaseValue() + 1;
             if (next <= Attribute.MaxValue)
             {
-                var availability = ((ValueAvailability[])attrEditorAvailabilityField.GetValue(editor))[next];
+                var availability = (AttrEditorAvailability.Get(editor))[next];
                 AppendSection(lines, NextLevelTitle(next, availability), attribute.GetValueDescriptionTooltipString(
                     pc, next - pc.GetAttributeValue(attribute.name, true), true, editor.GetPointCost(next),
                     availability, BaseStat.TooltipDisplayTraitModifiers.NONE));
@@ -72,7 +72,7 @@ namespace Wasteland2AccessibilityMod.Helpers
             int next = editor.GetAdjustedBaseValue() + 1;
             if (next <= Skill.MaxValue)
             {
-                var availability = ((ValueAvailability[])skillEditorAvailabilityField.GetValue(editor))[next];
+                var availability = (SkillEditorAvailability.Get(editor))[next];
                 AppendSection(lines, NextLevelTitle(next, availability), skill.GetValueDescriptionTooltipString(
                     pc, next - pc.GetSkillLevel(skill.name, true), true, editor.GetPointCost(next),
                     availability, BaseStat.TooltipDisplayTraitModifiers.NONE));
@@ -198,8 +198,8 @@ namespace Wasteland2AccessibilityMod.Helpers
         public static Trait GetTraitFromEditor(CHA_TraitEditor editor)
         {
             EnsureReflectionCached();
-            if (editor == null || traitEditorTraitField == null) return null;
-            return traitEditorTraitField.GetValue(editor) as Trait;
+            if (editor == null) return null;
+            return TraitEditorTrait.Get(editor);
         }
 
         /// <summary>

@@ -2,12 +2,6 @@ using UnityEngine;
 
 namespace Wasteland2AccessibilityMod
 {
-    public enum DirectionFormat
-    {
-        Cardinal,  // North, Northeast, East, etc.
-        Clock      // 12 o'clock, 1 o'clock, etc. (fixed to world directions)
-    }
-
     public static class DirectionHelper
     {
         public static string GetDirectionDescription(Vector3 fromPos, Vector3 toPos)

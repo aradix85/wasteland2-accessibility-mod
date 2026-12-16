@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Reflection;
 using MelonLoader;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
@@ -44,7 +43,6 @@ namespace Wasteland2AccessibilityMod.States
         // The distinct names one scan reads before it only counts the rest.
         private const int MaxScanNames = 20;
 
-        private static FieldInfo fullMapField;
         private Dictionary<Vector3, CombatAStarNode> fullMap;
         private bool loggedNoParty;
 
@@ -227,56 +225,16 @@ namespace Wasteland2AccessibilityMod.States
 
         private bool TryEnsureGrid()
         {
-            // Always re-fetch fullMap from the singleton — CombatAStar.SceneStart()
-            // creates a new dictionary each scene load, so cached references go stale.
-            var freshMap = GetFullMap();
-            if (freshMap == null || freshMap.Count == 0)
-                return false;
+            var tiles = CombatGrid.Area;
+            if (tiles == null) return false;
 
-            if (freshMap != fullMap)
+            if (tiles != fullMap)
             {
-                // Map changed (new scene) — reset cursor
-                fullMap = freshMap;
+                // Another area: the cursor starts again from the party.
+                fullMap = tiles;
                 cursorInitialized = false;
-
-                // Log grid stats
-                float minX = float.MaxValue, maxX = float.MinValue;
-                float minZ = float.MaxValue, maxZ = float.MinValue;
-                foreach (var kvp in fullMap)
-                {
-                    if (kvp.Key.x < minX) minX = kvp.Key.x;
-                    if (kvp.Key.x > maxX) maxX = kvp.Key.x;
-                    if (kvp.Key.z < minZ) minZ = kvp.Key.z;
-                    if (kvp.Key.z > maxZ) maxZ = kvp.Key.z;
-                }
-                ModLog.Debug($"[MapCursorState] Grid loaded: {fullMap.Count} nodes, " +
-                    $"X range [{minX}-{maxX}], Z range [{minZ}-{maxZ}]");
             }
-
             return true;
-        }
-
-        private Dictionary<Vector3, CombatAStarNode> GetFullMap()
-        {
-            if (!MonoBehaviourSingleton<CombatAStar>.HasInstance())
-                return null;
-
-            var combatAStar = MonoBehaviourSingleton<CombatAStar>.GetInstance();
-            if (combatAStar == null) return null;
-
-            if (fullMapField == null)
-            {
-                fullMapField = typeof(CombatAStar).GetField("fullMap",
-                    BindingFlags.NonPublic | BindingFlags.Instance);
-
-                if (fullMapField == null)
-                {
-                    MelonLogger.Error("[MapCursorState] Could not find fullMap field via reflection");
-                    return null;
-                }
-            }
-
-            return fullMapField.GetValue(combatAStar) as Dictionary<Vector3, CombatAStarNode>;
         }
 
         // --- Initialization ---

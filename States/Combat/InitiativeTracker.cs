@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Reflection;
 using MelonLoader;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
@@ -11,7 +10,8 @@ namespace Wasteland2AccessibilityMod.States
     /// <summary>The turn order, under T: who comes when, and how they are doing.</summary>
     public class InitiativeTracker
     {
-        private static FieldInfo actQueueField;
+        private static readonly PrivateField<CombatManager, List<Mob>> ActQueue =
+            new PrivateField<CombatManager, List<Mob>>("actQueue");
 
         // A bomb has a turn but is no creature; it stands in the list as null.
         private readonly List<Mob> order = new List<Mob>();
@@ -62,13 +62,8 @@ namespace Wasteland2AccessibilityMod.States
         {
             order.Clear();
             var cm = MonoBehaviourSingleton<CombatManager>.GetInstance();
-            if (actQueueField == null)
-            {
-                actQueueField = typeof(CombatManager).GetField("actQueue",
-                    BindingFlags.NonPublic | BindingFlags.Instance);
-            }
 
-            AddTakingPart((List<Mob>)actQueueField.GetValue(cm));
+            AddTakingPart(ActQueue.Get(cm));
             AddTakingPart(cm.mobs);
             foreach (var actor in cm.displayQueue)
             {

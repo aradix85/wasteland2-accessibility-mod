@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Reflection;
 using MelonLoader;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
@@ -30,9 +29,6 @@ namespace Wasteland2AccessibilityMod.States
                    "Backslash gives a detailed tile readout, K toggles announcement order, Y toggles line of sight, " +
                    "F toggles camera follow. I opens inventory on your turn. Space ends your turn.";
         }
-
-        private static FieldInfo combatMapField;
-        private static FieldInfo fullMapField;
 
         // The tiles the fight is held on, and all tiles of the area around it.
         private Dictionary<Vector3, CombatAStarNode> combatMap;
@@ -404,37 +400,15 @@ namespace Wasteland2AccessibilityMod.States
 
         private bool TryEnsureCombatMap()
         {
-            if (!MonoBehaviourSingleton<CombatAStar>.HasInstance()) return false;
-            var combatAStar = MonoBehaviourSingleton<CombatAStar>.GetInstance();
+            var tiles = CombatGrid.Fight;
+            if (tiles == null) return false;
 
-            if (combatMapField == null)
+            if (tiles != combatMap)
             {
-                combatMapField = typeof(CombatAStar).GetField("map",
-                    BindingFlags.NonPublic | BindingFlags.Instance);
-                if (combatMapField == null)
-                {
-                    MelonLogger.Error("[CombatState] Could not find CombatAStar.map via reflection");
-                    return false;
-                }
-            }
-
-            if (fullMapField == null)
-            {
-                fullMapField = typeof(CombatAStar).GetField("fullMap",
-                    BindingFlags.NonPublic | BindingFlags.Instance);
-            }
-
-            var map = combatMapField.GetValue(combatAStar) as Dictionary<Vector3, CombatAStarNode>;
-            if (map == null || map.Count == 0) return false;
-
-            if (map != combatMap)
-            {
-                combatMap = map;
-                fullMap = fullMapField?.GetValue(combatAStar) as Dictionary<Vector3, CombatAStarNode>;
+                combatMap = tiles;
+                fullMap = CombatGrid.Area;
                 cursorInitialized = false;
-                ModLog.Debug($"[CombatState] Combat grid loaded: {combatMap.Count} nodes");
             }
-
             return true;
         }
 

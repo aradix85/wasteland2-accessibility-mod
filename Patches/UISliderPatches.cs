@@ -45,7 +45,6 @@ namespace Wasteland2AccessibilityMod.Patches
 
             // Debouncing logic: only announce if this is a different slider or value changed significantly
             bool isDifferentSlider = lastSlider != __instance;
-            bool valueChanged = Mathf.Abs(sliderValue - lastSliderValue) > 0.01f;
             bool enoughTimePassed = (currentTime - lastSliderAnnounceTime) >= SLIDER_DEBOUNCE_TIME;
 
             // For stepped sliders, announce every step change

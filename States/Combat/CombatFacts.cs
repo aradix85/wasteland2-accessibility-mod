@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Reflection;
 using MelonLoader;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
@@ -11,20 +10,13 @@ namespace Wasteland2AccessibilityMod.States
     /// <summary>What the game knows about the fight, in the words used everywhere.</summary>
     public static class CombatFacts
     {
-        private static FieldInfo curActorField;
+        private static readonly PrivateField<CombatManager, Mob> CurActor =
+            new PrivateField<CombatManager, Mob>("curActor");
 
+        /// <summary>Whose turn it is; null between turns.</summary>
         public static Mob CurrentActor()
         {
-            var cm = MonoBehaviourSingleton<CombatManager>.GetInstance();
-            if (cm == null) return null;
-
-            if (curActorField == null)
-            {
-                curActorField = typeof(CombatManager).GetField("curActor",
-                    BindingFlags.NonPublic | BindingFlags.Instance);
-            }
-
-            return curActorField?.GetValue(cm) as Mob;
+            return CurActor.Get(MonoBehaviourSingleton<CombatManager>.GetInstance());
         }
 
         public static string WeaponRange(Mob actor, float distance)

@@ -1,6 +1,3 @@
-using System.Reflection;
-using MelonLoader;
-
 namespace Wasteland2AccessibilityMod
 {
     /// <summary>
@@ -28,34 +25,15 @@ namespace Wasteland2AccessibilityMod
             "PopupMenu_Open",
         };
 
-        // AudioManager.Play(string) returns AudioObject, which lives in
-        // Assembly-CSharp-firstpass — an assembly the mod doesn't reference. Invoking it
-        // by reflection keeps that return type out of our compile-time surface so we don't
-        // have to add (and ship) another reference just to discard the result.
-        private static MethodInfo playMethod;
-
         public static void PlayWrap()
         {
-            try
-            {
-                if (!MonoBehaviourSingleton<AudioManager>.HasInstance()) return;
+            if (!MonoBehaviourSingleton<AudioManager>.HasInstance()) return;
 
-                if (playMethod == null)
-                    playMethod = typeof(AudioManager).GetMethod("Play", new[] { typeof(string) });
-                if (playMethod == null) return;
-
-                foreach (string trigger in WrapTriggers)
-                {
-                    if (AudioManager.IsValidAudioID(trigger))
-                    {
-                        playMethod.Invoke(null, new object[] { trigger });
-                        return;
-                    }
-                }
-            }
-            catch (System.Exception ex)
+            foreach (string trigger in WrapTriggers)
             {
-                MelonLogger.Warning($"[MenuCue] PlayWrap failed: {ex.Message}");
+                if (!AudioManager.IsValidAudioID(trigger)) continue;
+                AudioManager.Play(trigger);
+                return;
             }
         }
     }

@@ -121,75 +121,17 @@ namespace Wasteland2AccessibilityMod
         /// </summary>
         private bool IsVoiceAudioPlaying()
         {
-            try
+            var bubbles = VoiceoverHelper.Bubbles;
+
+            // The first text of a conversation takes a moment to appear; hold everything until then.
+            if (bubbles.Count == 0)
             {
-                var bubbleTextInfos = BubbleTextReflection.GetBubbleTextInfos();
-                if (bubbleTextInfos == null) return false;
-
-                // If conversation/cutscene started and no bubble texts yet, queue temporarily
-                if ((Drama.isConversationOn || Drama.isCutsceneOn) && bubbleTextInfos.Count == 0)
-                {
-                    float timeSinceConversationStart = Time.time - conversationStartTime;
-                    return timeSinceConversationStart < CONVERSATION_GRACE_PERIOD;
-                }
-
-                // No bubble texts outside conversation = no audio
-                if (bubbleTextInfos.Count == 0) return false;
-
-                // Check each bubble text for audio that is ACTUALLY playing right now
-                foreach (var btInfo in bubbleTextInfos)
-                {
-                    if (btInfo == null) continue;
-
-                    Type btInfoType = btInfo.GetType();
-
-                    // Get the textKind to filter out barks and radio messages
-                    FieldInfo textKindField = btInfoType.GetField("textKind");
-                    if (textKindField == null) continue;
-
-                    object textKindValue = textKindField.GetValue(btInfo);
-                    if (textKindValue == null) continue;
-
-                    string textKindName = textKindValue.ToString();
-
-                    // Only consider actual conversation dialogue, not barks or radio
-                    if (textKindName.Contains("Bark") || textKindName == "Radio" || textKindName == "RadioBark" || textKindName == "Label")
-                        continue;
-
-                    // Check if audio is ACTUALLY playing via audioRef
-                    FieldInfo audioRefField = btInfoType.GetField("audioRef");
-                    if (audioRefField == null) continue;
-
-                    var audioRef = audioRefField.GetValue(btInfo);
-                    if (audioRef == null) continue;
-
-                    MethodInfo getMethod = audioRef.GetType().GetMethod("Get");
-                    if (getMethod == null) continue;
-
-                    var audioObject = getMethod.Invoke(audioRef, null);
-                    if (audioObject == null) continue;
-
-                    MethodInfo isPlayingMethod = audioObject.GetType().GetMethod("IsPlaying");
-                    if (isPlayingMethod == null) continue;
-
-                    if ((bool)isPlayingMethod.Invoke(audioObject, null))
-                    {
-                        ModLog.Debug($"[AudioAware] Audio playing: textKind={textKindName}");
-                        return true;
-                    }
-
-                    // Note: We intentionally do NOT check for pending audio (timeStarted == -1).
-                    // Pending bubble texts may wait many seconds behind other bubbles from the
-                    // same owner, and blocking TTS for that long is wrong.
-                }
-
-                return false;
+                return (Drama.isConversationOn || Drama.isCutsceneOn)
+                    && Time.time - conversationStartTime < CONVERSATION_GRACE_PERIOD;
             }
-            catch (Exception ex)
-            {
-                MelonLogger.Error($"[AudioAware] Error checking voiceover status: {ex.Message}");
-                return false;
-            }
+
+            // Calls from bystanders and the radio do not hold anything up.
+            return bubbles.Exists(bubble => !bubble.isBarkText && !bubble.isRadio && VoiceoverHelper.IsPlaying(bubble));
         }
 
         /// <summary>

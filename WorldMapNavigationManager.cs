@@ -24,8 +24,6 @@ namespace Wasteland2AccessibilityMod
         private static string lastAnnouncement = "";
         private static object selectedItem = null;
 
-        public static object SelectedItem => selectedItem;
-
         private static WorldMapCategory currentCategory = WorldMapCategory.All;
         private static readonly WorldMapCategory[] categoryOrder =
         {
@@ -37,8 +35,6 @@ namespace Wasteland2AccessibilityMod
             WorldMapCategory.Shrines,
             WorldMapCategory.RadiationClouds
         };
-
-        public static WorldMapCategory CurrentCategory => currentCategory;
 
         public static void NextCategory(Vector3 relativeTo)
         {

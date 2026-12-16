@@ -9,10 +9,6 @@ namespace Wasteland2AccessibilityMod.Helpers
     {
         public const float SquareSize = 1.6f;
 
-        private static FieldInfo fullMapField;
-        private static Dictionary<Vector3, CombatAStarNode> cachedFullMap;
-        private static CombatAStar cachedInstance;
-
         private static int floorLayerMask = -1;
 
         /// <summary>
@@ -108,20 +104,6 @@ namespace Wasteland2AccessibilityMod.Helpers
             return bestDist <= SquareSize ? best : null;
         }
 
-        public static CombatAStarNode GetTileForMob(Mob mob)
-        {
-            if (mob == null) return null;
-
-            if (MonoBehaviourSingleton<CombatManager>.HasInstance()
-                && MonoBehaviourSingleton<CombatManager>.GetInstance().inCombat
-                && mob.currentSquare != null)
-            {
-                return mob.currentSquare;
-            }
-
-            return GetTileAtPosition(mob.transform.position);
-        }
-
         public static int GetTileDistance(Vector3 a, Vector3 b)
         {
             var nodeA = GetTileAtPosition(a);
@@ -165,35 +147,7 @@ namespace Wasteland2AccessibilityMod.Helpers
 
         private static bool TryGetFullMap(out Dictionary<Vector3, CombatAStarNode> map)
         {
-            if (!MonoBehaviourSingleton<CombatAStar>.HasInstance())
-            {
-                map = null;
-                return false;
-            }
-
-            var instance = MonoBehaviourSingleton<CombatAStar>.GetInstance();
-
-            if (instance != cachedInstance || cachedFullMap == null)
-            {
-                if (fullMapField == null)
-                {
-                    fullMapField = typeof(CombatAStar).GetField(
-                        "fullMap",
-                        BindingFlags.NonPublic | BindingFlags.Instance);
-
-                    if (fullMapField == null)
-                    {
-                        MelonLogger.Error("TileCoordinateSystem: could not reflect CombatAStar.fullMap");
-                        map = null;
-                        return false;
-                    }
-                }
-
-                cachedFullMap = fullMapField.GetValue(instance) as Dictionary<Vector3, CombatAStarNode>;
-                cachedInstance = instance;
-            }
-
-            map = cachedFullMap;
+            map = CombatGrid.Area;
             return map != null;
         }
     }

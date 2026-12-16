@@ -27,13 +27,20 @@ namespace Wasteland2AccessibilityMod.Helpers
     {
         // Reflection caches
         private static bool reflectionCached = false;
-        internal static FieldInfo skillEditorPcField;
-        internal static FieldInfo skillEditorAvailabilityField;
-        internal static FieldInfo attrEditorPcField;
-        internal static FieldInfo attrEditorAvailabilityField;
-        internal static FieldInfo traitEditorTraitField;
-        internal static FieldInfo pressedCallbackField;
-        internal static FieldInfo traitsPanelPlayerField;
+        internal static readonly PrivateField<CHA_SkillEditor, PC> SkillEditorPc =
+            new PrivateField<CHA_SkillEditor, PC>("pc");
+        internal static readonly PrivateField<CHA_SkillEditor, ValueAvailability[]> SkillEditorAvailability =
+            new PrivateField<CHA_SkillEditor, ValueAvailability[]>("tableAvailability");
+        internal static readonly PrivateField<CHA_AttributeEditor, PC> AttrEditorPc =
+            new PrivateField<CHA_AttributeEditor, PC>("pc");
+        internal static readonly PrivateField<CHA_AttributeEditor, ValueAvailability[]> AttrEditorAvailability =
+            new PrivateField<CHA_AttributeEditor, ValueAvailability[]>("tableAvailability");
+        internal static readonly PrivateField<CHA_TraitEditor, Trait> TraitEditorTrait =
+            new PrivateField<CHA_TraitEditor, Trait>("trait");
+        internal static readonly PrivateField<CHA_TraitEditor, Delegate> PressedCallback =
+            new PrivateField<CHA_TraitEditor, Delegate>("pressedCallback");
+        internal static readonly PrivateField<CHA_TraitsPanel, PC> TraitsPanelPlayer =
+            new PrivateField<CHA_TraitsPanel, PC>("player");
 
         // CHA_DescriptionPanel.BuildTraitUnlockString(string): the perks a stat unlocks, per level
         internal static MethodInfo descPanelBuildTraitUnlockByNameMethod;
@@ -68,17 +75,6 @@ namespace Wasteland2AccessibilityMod.Helpers
             if (reflectionCached) return;
 
             var flags = BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Public;
-
-            skillEditorPcField = typeof(CHA_SkillEditor).GetField("pc", flags);
-            skillEditorAvailabilityField = typeof(CHA_SkillEditor).GetField("tableAvailability", flags);
-            attrEditorPcField = typeof(CHA_AttributeEditor).GetField("pc", flags);
-            attrEditorAvailabilityField = typeof(CHA_AttributeEditor).GetField("tableAvailability", flags);
-
-            traitEditorTraitField = typeof(CHA_TraitEditor).GetField("trait", flags);
-            pressedCallbackField = typeof(CHA_TraitEditor).GetField("pressedCallback", flags);
-            // CHA_TraitsPanel.player is the PC the panel was populated for — the same field the
-            // game's own OnTraitEditorPressed uses to decide Purchased/RequirementsNotMet.
-            traitsPanelPlayerField = typeof(CHA_TraitsPanel).GetField("player", flags);
 
             // BuildTraitUnlockString has multiple overloads — we want the (string) one
             foreach (var m in typeof(CHA_DescriptionPanel).GetMethods(flags))
@@ -173,13 +169,13 @@ namespace Wasteland2AccessibilityMod.Helpers
         internal static PC GetEditorPC(CHA_SkillEditor editor)
         {
             EnsureReflectionCached();
-            return (PC)skillEditorPcField.GetValue(editor);
+            return SkillEditorPc.Get(editor);
         }
 
         internal static PC GetEditorPC(CHA_AttributeEditor editor)
         {
             EnsureReflectionCached();
-            return (PC)attrEditorPcField.GetValue(editor);
+            return AttrEditorPc.Get(editor);
         }
 
         /// <summary>
@@ -194,14 +190,14 @@ namespace Wasteland2AccessibilityMod.Helpers
 
         private static int GetAttributeMaxValue(CHA_AttributeEditor editor)
         {
-            return HighestOpenValue((ValueAvailability[])attrEditorAvailabilityField.GetValue(editor),
+            return HighestOpenValue(AttrEditorAvailability.Get(editor),
                 ValueAvailability.Unavailable_Penalty);
         }
 
         private static int GetSkillCap(CHA_SkillEditor editor)
         {
             return Math.Min(GetEditorPC(editor).GetSkillLimit(editor.skill),
-                HighestOpenValue((ValueAvailability[])skillEditorAvailabilityField.GetValue(editor),
+                HighestOpenValue(SkillEditorAvailability.Get(editor),
                     ValueAvailability.Unavailable_Penalty));
         }
 
@@ -227,9 +223,7 @@ namespace Wasteland2AccessibilityMod.Helpers
             EnsureReflectionCached();
             try
             {
-                Trait trait = traitEditorTraitField != null
-                    ? traitEditorTraitField.GetValue(editor) as Trait
-                    : null;
+                Trait trait = TraitEditorTrait.Get(editor);
 
                 string name = ResolveTraitName(editor, trait);
                 bool isChecked = editor.checkbox != null && editor.checkbox.value;
@@ -320,9 +314,9 @@ namespace Wasteland2AccessibilityMod.Helpers
         {
             EnsureReflectionCached();
 
-            if (panel != null && traitsPanelPlayerField != null)
+            if (panel != null)
             {
-                var pc = traitsPanelPlayerField.GetValue(panel) as PC;
+                var pc = TraitsPanelPlayer.Get(panel);
                 if (pc != null) return pc;
             }
 

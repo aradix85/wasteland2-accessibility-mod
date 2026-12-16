@@ -1,336 +1,94 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Reflection;
 using MelonLoader;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Helpers;
 
 namespace Wasteland2AccessibilityMod
 {
-    /// <summary>
-    /// Helper class to detect and wait for voiceover audio to complete
-    /// </summary>
+    using Bubble = BubbleTextManager.BubbleTextInfo;
+
+    /// <summary>What the game shows and plays of conversations, so that speech does not talk through it.</summary>
     public static class VoiceoverHelper
     {
+        private static readonly PrivateField<BubbleTextManager, List<Bubble>> BubbleTexts =
+            new PrivateField<BubbleTextManager, List<Bubble>>("bubbleTextInfos");
+
+        /// <summary>The texts on screen and those still waiting behind them.</summary>
+        internal static List<Bubble> Bubbles
+        {
+            get
+            {
+                List<Bubble> shown = MonoBehaviourSingleton<BubbleTextManager>.HasInstance()
+                    ? BubbleTexts.Get(MonoBehaviourSingleton<BubbleTextManager>.GetInstance())
+                    : null;
+                return shown ?? new List<Bubble>();
+            }
+        }
+
         /// <summary>
-        /// Checks if any voiceover audio is currently playing or will start soon in conversations
+        /// Its voice sounds right now. One still to come does not count: it may wait many seconds behind
+        /// others of the same speaker, and nothing would be said all that time.
         /// </summary>
+        internal static bool IsPlaying(Bubble bubble)
+        {
+            AudioObject audio = bubble.audioRef == null ? null : bubble.audioRef.Get();
+            return audio != null && audio.IsPlaying();
+        }
+
         public static bool IsVoiceoverPlaying()
         {
-            try
-            {
-                var bubbleTextInfos = BubbleTextReflection.GetBubbleTextInfos();
-                if (bubbleTextInfos == null || bubbleTextInfos.Count == 0)
-                    return false;
-
-                // Check each bubble text for audio that is ACTUALLY playing right now
-                foreach (var btInfo in bubbleTextInfos)
-                {
-                        if (btInfo == null) continue;
-
-                        Type btInfoType = btInfo.GetType();
-
-                        // Check if audio is ACTUALLY playing via audioRef
-                        FieldInfo audioRefField = btInfoType.GetField("audioRef");
-                        if (audioRefField != null)
-                        {
-                            var audioRef = audioRefField.GetValue(btInfo);
-                            if (audioRef != null)
-                            {
-                                MethodInfo getMethod = audioRef.GetType().GetMethod("Get");
-                                if (getMethod != null)
-                                {
-                                    var audioObject = getMethod.Invoke(audioRef, null);
-                                    if (audioObject != null)
-                                    {
-                                        MethodInfo isPlayingMethod = audioObject.GetType().GetMethod("IsPlaying");
-                                        if (isPlayingMethod != null)
-                                        {
-                                            bool isPlaying = (bool)isPlayingMethod.Invoke(audioObject, null);
-                                            if (isPlaying)
-                                            {
-                                                return true;
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                    // Note: We intentionally do NOT check for pending audio (timeStarted == -1).
-                    // Pending bubble texts may wait many seconds behind other bubbles from the
-                    // same owner, and blocking TTS for that long is wrong.
-                }
-
-                return false;
-            }
-            catch (Exception ex)
-            {
-                MelonLogger.Error($"Error checking voiceover status: {ex.Message}");
-                return false;
-            }
+            return Bubbles.Exists(IsPlaying);
         }
 
-        /// <summary>
-        /// Checks if there is any voiced conversation audio that is pending (not yet started)
-        /// or actively playing in BubbleTextManager. This catches audio that hasn't been
-        /// initialized yet due to BubbleTextManager's updateBlocked mechanism.
-        /// Use this to prevent TTS from speaking over voiced NPC dialogue.
-        /// </summary>
+        /// <summary>A voiced line of a conversation that sounds or is still to come.</summary>
         public static bool HasPendingOrActiveVoicedAudio()
         {
-            try
-            {
-                var bubbleTextInfos = BubbleTextReflection.GetBubbleTextInfos();
-                if (bubbleTextInfos == null || bubbleTextInfos.Count == 0) return false;
-
-                foreach (var btInfo in bubbleTextInfos)
-                {
-                    if (btInfo == null) continue;
-
-                    Type btInfoType = btInfo.GetType();
-
-                    // Check textKind - only care about AudioConversation (voiced NPC dialogue)
-                    FieldInfo textKindField = btInfoType.GetField("textKind");
-                    if (textKindField == null) continue;
-                    object textKindValue = textKindField.GetValue(btInfo);
-                    if (textKindValue == null) continue;
-                    string textKindName = textKindValue.ToString();
-
-                    if (textKindName != "AudioConversation") continue;
-
-                    // Check if this bubble text has an audio name that maps to a real audio file
-                    FieldInfo audioNameField = btInfoType.GetField("audioName");
-                    if (audioNameField != null)
-                    {
-                        string audioName = audioNameField.GetValue(btInfo) as string;
-                        if (!string.IsNullOrEmpty(audioName) && audioName.Length > 0 && audioName != "__")
-                        {
-                            // Verify the audio file actually exists in the audio system
-                            if (AudioManager.IsValidAudioID(audioName))
-                            {
-                                return true;
-                            }
-                            // audioName was set but no audio file exists — skip
-                        }
-                    }
-                }
-
-                return false;
-            }
-            catch (Exception ex)
-            {
-                MelonLogger.Error($"Error checking pending voiced audio: {ex.Message}");
-                return false;
-            }
+            return Bubbles.Exists(bubble => bubble.textKind == BubbleTextKind.AudioConversation &&
+                !string.IsNullOrEmpty(bubble.audioName) && bubble.audioName != "__" &&
+                AudioManager.IsValidAudioID(bubble.audioName));
         }
 
         /// <summary>
-        /// Checks if BubbleTextManager has ANY active conversation-type bubble texts.
-        /// This includes DescConversation, AudioConversation, DescPercConversation, etc.
-        /// Use this to prevent ConversationState from activating while NPC text is still
-        /// being displayed (with or without audio).
-        /// </summary>
-        public static bool HasActiveConversationBubbles()
-        {
-            try
-            {
-                var bubbleTextInfos = BubbleTextReflection.GetBubbleTextInfos();
-                if (bubbleTextInfos == null || bubbleTextInfos.Count == 0) return false;
-
-                foreach (var btInfo in bubbleTextInfos)
-                {
-                    if (btInfo == null) continue;
-
-                    Type btInfoType = btInfo.GetType();
-
-                    FieldInfo textKindField = btInfoType.GetField("textKind");
-                    if (textKindField == null) continue;
-                    object textKindValue = textKindField.GetValue(btInfo);
-                    if (textKindValue == null) continue;
-                    string textKindName = textKindValue.ToString();
-
-                    // Any conversation-type bubble text means NPC text is still displaying
-                    if (textKindName == "Conversation" ||
-                        textKindName == "AudioConversation" ||
-                        textKindName == "DescConversation" ||
-                        textKindName == "DescPercConversation" ||
-                        textKindName == "AsciiArtConversation" ||
-                        textKindName == "Epilogue")
-                    {
-                        return true;
-                    }
-                }
-
-                return false;
-            }
-            catch (Exception ex)
-            {
-                MelonLogger.Error($"Error checking conversation bubbles: {ex.Message}");
-                return false;
-            }
-        }
-
-        /// <summary>
-        /// Checks if BubbleTextManager has any active description-type bubble texts
-        /// (DescConversation, DescPercConversation). When present alongside AudioConversation,
-        /// it means the current AddText text is the description (read immediately),
-        /// not the subtitle for upcoming voiceover (wait).
+        /// A description is shown. Next to a voiced line it means that the text just added is the
+        /// description, to be read at once, and not the subtitle of the voice to come.
         /// </summary>
         public static bool HasActiveDescriptionBubbles()
         {
-            try
-            {
-                var bubbleTextInfos = BubbleTextReflection.GetBubbleTextInfos();
-                if (bubbleTextInfos == null || bubbleTextInfos.Count == 0) return false;
-
-                foreach (var btInfo in bubbleTextInfos)
-                {
-                    if (btInfo == null) continue;
-
-                    Type btInfoType = btInfo.GetType();
-                    FieldInfo textKindField = btInfoType.GetField("textKind");
-                    if (textKindField == null) continue;
-                    object textKindValue = textKindField.GetValue(btInfo);
-                    if (textKindValue == null) continue;
-                    string textKindName = textKindValue.ToString();
-
-                    if (textKindName == "DescConversation" || textKindName == "DescPercConversation")
-                    {
-                        return true;
-                    }
-                }
-
-                return false;
-            }
-            catch (Exception ex)
-            {
-                MelonLogger.Error($"Error checking description bubbles: {ex.Message}");
-                return false;
-            }
+            return Bubbles.Exists(bubble => bubble.textKind == BubbleTextKind.DescConversation ||
+                bubble.textKind == BubbleTextKind.DescPercConversation);
         }
 
         /// <summary>
-        /// Checks if BubbleTextManager is currently showing a bark bubble
-        /// (Bark, BarkSpecial, AudioBark, PositionedAudioBark, RadioBark).
-        ///
-        /// Dramas use barks for multi-speaker exchanges inside a conversation
-        /// (cmd.bark / cmd.barkOther). While one is up the conversation sits at
-        /// DramaGUI.WaitState.None with no click-to-continue prompt, which is
-        /// indistinguishable from the pre-input "loading" dead zone without this check.
+        /// Someone calls out something. Scenes use this for talk among several people inside a
+        /// conversation, which then waits without asking for a key, as it also does while loading.
         /// </summary>
         public static bool HasActiveBarkBubbles()
         {
-            try
-            {
-                var bubbleTextInfos = BubbleTextReflection.GetBubbleTextInfos();
-                if (bubbleTextInfos == null || bubbleTextInfos.Count == 0) return false;
-
-                foreach (var btInfo in bubbleTextInfos)
-                {
-                    if (btInfo == null) continue;
-
-                    Type btInfoType = btInfo.GetType();
-                    FieldInfo textKindField = btInfoType.GetField("textKind");
-                    if (textKindField == null) continue;
-                    object textKindValue = textKindField.GetValue(btInfo);
-                    if (textKindValue == null) continue;
-                    string textKindName = textKindValue.ToString();
-
-                    if (textKindName == "Bark" ||
-                        textKindName == "BarkSpecial" ||
-                        textKindName == "AudioBark" ||
-                        textKindName == "PositionedAudioBark" ||
-                        textKindName == "RadioBark")
-                    {
-                        return true;
-                    }
-                }
-
-                return false;
-            }
-            catch (Exception ex)
-            {
-                MelonLogger.Error($"Error checking bark bubbles: {ex.Message}");
-                return false;
-            }
+            return Bubbles.Exists(bubble => bubble.isBarkText && bubble.textKind != BubbleTextKind.Label);
         }
 
-        /// <summary>
-        /// Gets the remaining time for currently playing voiceover audio
-        /// </summary>
-        public static float GetVoiceoverRemainingTime()
+        private static float RemainingTime()
         {
-            try
-            {
-                var bubbleTextInfos = BubbleTextReflection.GetBubbleTextInfos();
-                if (bubbleTextInfos == null || bubbleTextInfos.Count == 0) return 0f;
-
-                float maxRemainingTime = 0f;
-
-                foreach (var btInfo in bubbleTextInfos)
-                {
-                    if (btInfo == null) continue;
-
-                    Type btInfoType = btInfo.GetType();
-
-                    // Get AudioClipTime and AudioTimeElapsed methods
-                    MethodInfo clipTimeMethod = btInfoType.GetMethod("AudioClipTime");
-                    MethodInfo timeElapsedMethod = btInfoType.GetMethod("AudioTimeElapsed");
-
-                    if (clipTimeMethod != null && timeElapsedMethod != null)
-                    {
-                        float clipTime = (float)clipTimeMethod.Invoke(btInfo, null);
-                        float elapsed = (float)timeElapsedMethod.Invoke(btInfo, null);
-                        float remaining = clipTime - elapsed;
-
-                        if (remaining > maxRemainingTime)
-                        {
-                            maxRemainingTime = remaining;
-                        }
-                    }
-                }
-
-                return maxRemainingTime;
-            }
-            catch (Exception ex)
-            {
-                MelonLogger.Error($"Error getting voiceover remaining time: {ex.Message}");
-                return 0f;
-            }
+            float longest = 0f;
+            foreach (Bubble bubble in Bubbles)
+                longest = Math.Max(longest, bubble.AudioClipTime() - bubble.AudioTimeElapsed());
+            return longest;
         }
 
-        /// <summary>
-        /// Speaks text with automatic delay if voiceover is playing
-        /// </summary>
-        public static void SpeakWithVoiceoverDelay(string text, bool interrupt = false, float additionalDelay = 0f)
+        /// <summary>Queues a text for when the voice is done.</summary>
+        public static void SpeakWithVoiceoverDelay(string text, float additionalDelay)
         {
-            float voiceoverRemaining = GetVoiceoverRemainingTime();
-            float totalDelay = voiceoverRemaining + additionalDelay;
-
-            if (totalDelay > 0.1f)
-            {
-                // Start a coroutine to delay the announcement
-                MelonCoroutines.Start(DelayedSpeak(text, interrupt, totalDelay));
-            }
-            else if (interrupt)
-            {
-                ScreenReaderManager.SpeakInterrupt(text);
-            }
-            else
-            {
-                ScreenReaderManager.Speak(text);
-            }
+            float delay = RemainingTime() + additionalDelay;
+            if (delay > 0.1f) MelonCoroutines.Start(DelayedSpeak(text, delay));
+            else ScreenReaderManager.Speak(text);
         }
 
-        private static IEnumerator DelayedSpeak(string text, bool interrupt, float delay)
+        private static IEnumerator DelayedSpeak(string text, float delay)
         {
             yield return new WaitForSeconds(delay);
-            if (interrupt)
-                ScreenReaderManager.SpeakInterrupt(text);
-            else
-                ScreenReaderManager.Speak(text);
+            ScreenReaderManager.Speak(text);
         }
     }
 }

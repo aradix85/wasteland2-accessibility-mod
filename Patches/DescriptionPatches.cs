@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using HarmonyLib;
 using MelonLoader;
 
@@ -24,11 +24,6 @@ namespace Wasteland2AccessibilityMod.Patches
         // before/after comparison around the call is reliable.
         private static int announcedCount;
         public static int AnnouncedCount => announcedCount;
-
-        public static void ClearLog()
-        {
-            combatLog.Clear();
-        }
 
         [HarmonyPostfix]
         public static void Postfix(string newText, HUD_Controller.TextType textType, bool hasAudio)

@@ -1,7 +1,4 @@
-using System;
-using System.Reflection;
 using HarmonyLib;
-using MelonLoader;
 using UnityEngine;
 
 namespace Wasteland2AccessibilityMod.Core
@@ -41,7 +38,7 @@ namespace Wasteland2AccessibilityMod.Core
     public static class KeyReleaseGuard
     {
         /// <summary>The cInput button Enter / KeypadEnter are bound to.</summary>
-        private const string AttackCurrentTarget = "Attack Current Target";
+        internal const string AttackCurrentTarget = "Attack Current Target";
 
         // True between a state consuming an Enter key-down and that key being released.
         private static bool enterPressConsumed;
@@ -75,50 +72,19 @@ namespace Wasteland2AccessibilityMod.Core
             }
         }
 
-        /// <summary>
-        /// Resolves cInput.GetButtonUp(string) by name and prefixes it. cInput lives in
-        /// Assembly-CSharp-firstpass.dll, which the mod does not reference, so the target is
-        /// looked up at runtime and patched manually instead of via [HarmonyPatch].
-        /// </summary>
-        public static void ApplyPatch(HarmonyLib.Harmony harmony)
+        /// <summary>True in the frame in which the game must not see the release.</summary>
+        internal static bool SwallowsRelease => swallowEnterFrame == Time.frameCount;
+    }
+
+    [HarmonyPatch(typeof(cInput), "GetButtonUp", typeof(string))]
+    public class CInput_GetButtonUp_Patch
+    {
+        [HarmonyPrefix]
+        public static bool Prefix(string description, ref bool __result)
         {
-            try
-            {
-                Type cInputType = AccessTools.TypeByName("cInput");
-                if (cInputType == null)
-                {
-                    MelonLogger.Warning("[Core] cInput type not found — paired key-release guard inactive");
-                    return;
-                }
-
-                MethodInfo target = AccessTools.Method(cInputType, "GetButtonUp", new[] { typeof(string) });
-                if (target == null)
-                {
-                    MelonLogger.Warning("[Core] cInput.GetButtonUp(string) not found — paired key-release guard inactive");
-                    return;
-                }
-
-                MethodInfo prefix = AccessTools.Method(typeof(KeyReleaseGuard), "GetButtonUpPrefix");
-                harmony.Patch(target, new HarmonyMethod(prefix));
-                MelonLogger.Msg("[Core] Paired key-release guard applied to cInput.GetButtonUp");
-            }
-            catch (Exception ex)
-            {
-                MelonLogger.Error($"Failed to patch cInput.GetButtonUp: {ex.Message}");
-            }
-        }
-
-        /// <summary>
-        /// Parameter name must match the original (cInput.GetButtonUp(string description)).
-        /// </summary>
-        private static bool GetButtonUpPrefix(string description, ref bool __result)
-        {
-            if (description == AttackCurrentTarget && swallowEnterFrame == Time.frameCount)
-            {
-                __result = false;
-                return false; // skip the original — the game must not see this release
-            }
-            return true;
+            if (description != KeyReleaseGuard.AttackCurrentTarget || !KeyReleaseGuard.SwallowsRelease) return true;
+            __result = false;
+            return false;
         }
     }
 }

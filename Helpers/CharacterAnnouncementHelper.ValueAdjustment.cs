@@ -72,11 +72,8 @@ namespace Wasteland2AccessibilityMod.Helpers
             }
 
             // Must call pressedCallback BEFORE toggling checkbox
-            if (pressedCallbackField != null)
-            {
-                var callback = pressedCallbackField.GetValue(editor) as Delegate;
-                callback?.DynamicInvoke(editor);
-            }
+            var callback = PressedCallback.Get(editor);
+            callback?.DynamicInvoke(editor);
 
             bool before = editor.checkbox.value;
             editor.checkbox.gameObject.SendMessage("OnClick", SendMessageOptions.DontRequireReceiver);

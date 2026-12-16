@@ -56,8 +56,6 @@ namespace Wasteland2AccessibilityMod
             InteractableCategory.Misc
         };
 
-        public static InteractableCategory CurrentCategory => currentCategory;
-
         // --- Point categories (Cover, Labels) ---
         // Some things worth cycling to aren't InteractableNexuses at all: cover comes from
         // Cover components, and a player label belongs to a bare tile that may hold nothing.

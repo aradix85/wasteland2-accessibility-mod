@@ -62,12 +62,6 @@ namespace Wasteland2AccessibilityMod.Patches
                     announcement += $", weight {weight:0.0}";
                 }
 
-                // Add equipped status
-                if (item is ItemInstance_Equipment equipment)
-                {
-                    // Check if this item is currently equipped
-                    // This will be checked in the context of the owning character
-                }
             }
 
             return announcement;
