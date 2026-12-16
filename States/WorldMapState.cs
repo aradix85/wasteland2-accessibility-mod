@@ -53,7 +53,6 @@ namespace Wasteland2AccessibilityMod.States
             new Vector3(-1, 0, 0)   // West (-X)
         };
 
-
         public override bool IsActive
         {
             get
@@ -801,58 +800,11 @@ namespace Wasteland2AccessibilityMod.States
 
         private bool HandlePartySwitch()
         {
-            for (int i = 0; i < 7; i++)
-            {
-                KeyCode key = KeyCode.F1 + i;
-                if (Input.GetKeyDown(key))
-                {
-                    SelectPartyMember(i);
-                    return true;
-                }
-            }
-            return false;
-        }
+            int place = RangerKeys.Pressed();
+            if (place < 0) return false;
 
-        private void SelectPartyMember(int index)
-        {
-            if (!MonoBehaviourSingleton<Game>.HasInstance() ||
-                !MonoBehaviourSingleton<InputManager>.HasInstance())
-                return;
-
-            var party = MonoBehaviourSingleton<Game>.GetInstance().party;
-            if (party == null || party.Count == 0)
-            {
-                ScreenReaderManager.SpeakInterrupt("No party members");
-                return;
-            }
-
-            if (index >= party.Count)
-            {
-                ScreenReaderManager.SpeakInterrupt($"No party member at position {index + 1}, {party.Count} available");
-                return;
-            }
-
-            PC pc = party[index];
-            if (pc == null) return;
-
-            var inputManager = MonoBehaviourSingleton<InputManager>.GetInstance();
-
-            if (!Input.GetKey(KeyCode.LeftShift) && !Input.GetKey(KeyCode.RightShift) &&
-                !Input.GetKey(KeyCode.LeftControl) && !Input.GetKey(KeyCode.RightControl))
-            {
-                inputManager.ClearSelection();
-            }
-
-            PC previousLeader = MonoBehaviourSingleton<Game>.GetInstance().pcLeader;
-            pc.MakeLeader();
-            inputManager.AddToSelection(pc);
-            if (previousLeader != null)
-                previousLeader.ShowSelectedFX(previousLeader.isSelected);
-
-            string name = UITextExtractor.CleanText(
-                Language.Localize(pc.pcTemplate.displayName, false, false, string.Empty));
-            ScreenReaderManager.SpeakInterrupt($"{name}, {index + 1} of {party.Count}");
-            ModLog.Debug($"[WorldMapState] Selected party member {index + 1}: {name}");
+            Rangers.Select(place, centerWhenSelected: false);
+            return true;
         }
 
         private void SuppressInput()

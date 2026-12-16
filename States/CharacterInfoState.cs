@@ -854,16 +854,11 @@ namespace Wasteland2AccessibilityMod.States
 
         private bool HandlePartySwitch(CharacterInfoMenu menu)
         {
-            for (int i = 0; i < 7; i++)
-            {
-                KeyCode key = KeyCode.F1 + i;
-                if (Input.GetKeyDown(key))
-                {
-                    SwitchToPartyMember(menu, i);
-                    return true;
-                }
-            }
-            return false;
+            int place = RangerKeys.Pressed();
+            if (place < 0) return false;
+
+            SwitchToPartyMember(menu, place);
+            return true;
         }
 
         private void SwitchToPartyMember(CharacterInfoMenu menu, int index)

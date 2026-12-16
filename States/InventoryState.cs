@@ -74,9 +74,7 @@ namespace Wasteland2AccessibilityMod.States
         private int suspendedPopupInstanceId = 0;
 
         // Item info browser mode
-        private bool isInfoBrowsing = false;
-        private List<string> infoLines = new List<string>();
-        private int infoLineIndex = -1;
+        private readonly ItemInfoPanel itemInfo = new ItemInfoPanel();
 
         // Announcement tracking
         private string lastAnnouncedText = null;
@@ -166,8 +164,11 @@ namespace Wasteland2AccessibilityMod.States
             InputSuppressor.ShouldSuppressButtonEvents = true;
 
             // Info browser mode intercepts all input
-            if (isInfoBrowsing)
-                return HandleInfoBrowserInput();
+            if (itemInfo.IsOpen)
+            {
+                itemInfo.HandleInput();
+                return true;
+            }
 
             // Any inventory change anywhere — including ones this mod did not perform —
             // invalidates the cached list. See Helpers/InventoryChangeTracker.
@@ -229,7 +230,7 @@ namespace Wasteland2AccessibilityMod.States
 
             lastAnnouncedText = null;
             isDirty = false;
-            isInfoBrowsing = false;
+            itemInfo.Reset();
 
             DetectContext();
 
@@ -327,7 +328,7 @@ namespace Wasteland2AccessibilityMod.States
             trackedPopupInstanceId = 0;
             currentList.Clear();
             isDirty = false;
-            isInfoBrowsing = false;
+            itemInfo.Reset();
             ModLog.Debug($"[InventoryState] Deactivated (suspended zone={suspendedZone}, index={suspendedIndex})");
         }
 
@@ -416,7 +417,7 @@ namespace Wasteland2AccessibilityMod.States
             // R - read description
             if (Input.GetKeyDown(KeyCode.R))
             {
-                AnnounceDescription();
+                ItemInfoPanel.SayDescription(GetCurrentItemInstance(), "No description available");
                 return true;
             }
 
@@ -535,7 +536,7 @@ namespace Wasteland2AccessibilityMod.States
             // R - read description
             if (Input.GetKeyDown(KeyCode.R))
             {
-                AnnounceDescription();
+                ItemInfoPanel.SayDescription(GetCurrentItemInstance(), "No description available");
                 return true;
             }
 
@@ -1201,16 +1202,11 @@ namespace Wasteland2AccessibilityMod.States
 
         private bool HandlePartySwitch()
         {
-            for (int i = 0; i < 7; i++)
-            {
-                KeyCode key = KeyCode.F1 + i;
-                if (Input.GetKeyDown(key))
-                {
-                    SwitchToPartyMember(i);
-                    return true;
-                }
-            }
-            return false;
+            int place = RangerKeys.Pressed();
+            if (place < 0) return false;
+
+            SwitchToPartyMember(place);
+            return true;
         }
 
         private void SwitchToPartyMember(int index)
@@ -1365,83 +1361,16 @@ namespace Wasteland2AccessibilityMod.States
 
         #region Info Browser
 
-        private bool HandleInfoBrowserInput()
-        {
-            if (Input.GetKeyDown(KeyCode.UpArrow))
-            {
-                if (infoLines.Count == 0) return true;
-                infoLineIndex--;
-                if (infoLineIndex < 0) { infoLineIndex = infoLines.Count - 1; if (infoLines.Count > 1) MenuCue.PlayWrap(); }
-                ScreenReaderManager.SpeakInterrupt($"{infoLines[infoLineIndex]}, {infoLineIndex + 1} of {infoLines.Count}");
-                return true;
-            }
-
-            if (Input.GetKeyDown(KeyCode.DownArrow))
-            {
-                if (infoLines.Count == 0) return true;
-                infoLineIndex++;
-                if (infoLineIndex >= infoLines.Count) { infoLineIndex = 0; if (infoLines.Count > 1) MenuCue.PlayWrap(); }
-                ScreenReaderManager.SpeakInterrupt($"{infoLines[infoLineIndex]}, {infoLineIndex + 1} of {infoLines.Count}");
-                return true;
-            }
-
-            if (Input.GetKeyDown(KeyCode.Home))
-            {
-                if (infoLines.Count > 0)
-                {
-                    infoLineIndex = 0;
-                    ScreenReaderManager.SpeakInterrupt($"{infoLines[infoLineIndex]}, {infoLineIndex + 1} of {infoLines.Count}");
-                }
-                return true;
-            }
-
-            if (Input.GetKeyDown(KeyCode.End))
-            {
-                if (infoLines.Count > 0)
-                {
-                    infoLineIndex = infoLines.Count - 1;
-                    ScreenReaderManager.SpeakInterrupt($"{infoLines[infoLineIndex]}, {infoLineIndex + 1} of {infoLines.Count}");
-                }
-                return true;
-            }
-
-            if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.I))
-            {
-                isInfoBrowsing = false;
-                infoLines.Clear();
-                infoLineIndex = -1;
-                ScreenReaderManager.SpeakInterrupt("Closed item info");
-                return true;
-            }
-
-            // Consume all other keys while browsing
-            return true;
-        }
-
         private void OpenInfoBrowser()
         {
             ItemInstance item = GetCurrentItemInstance();
             if (item == null || item.template == null)
-            {
                 ScreenReaderManager.SpeakInterrupt("No item selected");
-                return;
-            }
-
-            infoLines.Clear();
-            BuildInfoLines(item, GetCurrentPC());
-
-            if (infoLines.Count == 0)
-            {
-                ScreenReaderManager.SpeakInterrupt("No information available");
-                return;
-            }
-
-            isInfoBrowsing = true;
-            infoLineIndex = 0;
-            ScreenReaderManager.SpeakInterrupt($"Item info: {infoLines[0]}, {infoLines.Count} lines, use up and down to browse, escape to close");
+            else
+                itemInfo.Open(BuildInfoLines(item, GetCurrentPC()));
         }
 
-        private void BuildInfoLines(ItemInstance item, PC pc)
+        private List<string> BuildInfoLines(ItemInstance item, PC pc)
         {
             // "Equipped in: X" — only when the focused element is an equipment slot.
             string equippedSlotName = null;
@@ -1458,13 +1387,11 @@ namespace Wasteland2AccessibilityMod.States
                 ? GetEquippedComparisonItem(item, pc)
                 : null;
 
-            var lines = InventoryFormatting.BuildItemInfoLines(
+            return InventoryFormatting.BuildItemInfoLines(
                 item, pc,
                 equippedSlotName: equippedSlotName,
                 comparisonEquipped: comparisonEquipped,
                 valueLinesOverride: null);
-
-            infoLines.AddRange(lines);
         }
 
         // Returns the equipped ItemInstance to compare the focused item against:
@@ -1670,45 +1597,6 @@ namespace Wasteland2AccessibilityMod.States
                     ScreenReaderManager.SpeakInterrupt(details);
                 }
             }
-        }
-
-        private void AnnounceDescription()
-        {
-            ItemInstance item = null;
-
-            if (currentZone == NavigationZone.Equipment)
-            {
-                if (currentIndex >= 0 && currentIndex < currentList.Count)
-                {
-                    var slot = currentList[currentIndex] as INV_EquipmentSlot;
-                    if (slot != null)
-                    {
-                        var equipped = slot.GetCurrentItem(false);
-                        if (equipped != null)
-                            item = equipped.GetItem();
-                    }
-                }
-            }
-            else
-            {
-                var dragDropItem = GetCurrentDragDropItem();
-                if (dragDropItem != null)
-                    item = dragDropItem.GetItem();
-            }
-
-            if (item == null || item.template == null)
-            {
-                ScreenReaderManager.SpeakInterrupt("No description available");
-                return;
-            }
-
-            string description = UITextExtractor.CleanText(
-                Language.Localize(item.template.description, false, false, string.Empty));
-
-            if (string.IsNullOrEmpty(description))
-                ScreenReaderManager.SpeakInterrupt("No description available");
-            else
-                ScreenReaderManager.SpeakInterrupt(description);
         }
 
         private string FormatCurrentItemAnnouncement()

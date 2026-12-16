@@ -64,9 +64,7 @@ namespace Wasteland2AccessibilityMod.States
         private bool hasSuspendedState = false;
 
         // Info browser mode (reuses InventoryState's pattern)
-        private bool isInfoBrowsing = false;
-        private List<string> infoLines = new List<string>();
-        private int infoLineIndex = -1;
+        private readonly ItemInfoPanel itemInfo = new ItemInfoPanel();
 
         // Announcement tracking
         private string lastAnnouncedText = null;
@@ -131,8 +129,11 @@ namespace Wasteland2AccessibilityMod.States
             InputSuppressor.ShouldSuppressButtonEvents = true;
 
             // Info browser mode intercepts all input
-            if (isInfoBrowsing)
-                return HandleInfoBrowserInput();
+            if (itemInfo.IsOpen)
+            {
+                itemInfo.HandleInput();
+                return true;
+            }
 
             // Any inventory change anywhere — including ones this mod did not perform —
             // invalidates the cached list. See Helpers/InventoryChangeTracker.
@@ -187,7 +188,7 @@ namespace Wasteland2AccessibilityMod.States
             // R - read description
             if (Input.GetKeyDown(KeyCode.R))
             {
-                AnnounceDescription();
+                ItemInfoPanel.SayDescription(GetCurrentItemInstance(), "No item selected");
                 return true;
             }
 
@@ -233,7 +234,7 @@ namespace Wasteland2AccessibilityMod.States
 
             lastAnnouncedText = null;
             isDirty = false;
-            isInfoBrowsing = false;
+            itemInfo.Reset();
             cachedVendorScreen = null;
 
             // Restore suspended state if returning from an overlay
@@ -297,7 +298,7 @@ namespace Wasteland2AccessibilityMod.States
             lastAnnouncedText = null;
             currentList.Clear();
             isDirty = false;
-            isInfoBrowsing = false;
+            itemInfo.Reset();
             cachedVendorScreen = null;
             ModLog.Debug($"[ShopState] Deactivated (suspended zone={suspendedZone}, index={suspendedIndex})");
         }
@@ -1048,16 +1049,11 @@ namespace Wasteland2AccessibilityMod.States
 
         private bool HandlePartySwitch()
         {
-            for (int i = 0; i < 7; i++)
-            {
-                KeyCode key = KeyCode.F1 + i;
-                if (Input.GetKeyDown(key))
-                {
-                    SwitchToPartyMember(i);
-                    return true;
-                }
-            }
-            return false;
+            int place = RangerKeys.Pressed();
+            if (place < 0) return false;
+
+            SwitchToPartyMember(place);
+            return true;
         }
 
         private void SwitchToPartyMember(int index)
@@ -1103,86 +1099,17 @@ namespace Wasteland2AccessibilityMod.States
 
         #region Info Browser
 
-        private bool HandleInfoBrowserInput()
-        {
-            if (Input.GetKeyDown(KeyCode.UpArrow))
-            {
-                if (infoLines.Count == 0) return true;
-                infoLineIndex--;
-                if (infoLineIndex < 0) { infoLineIndex = infoLines.Count - 1; if (infoLines.Count > 1) MenuCue.PlayWrap(); }
-                ScreenReaderManager.SpeakInterrupt($"{infoLines[infoLineIndex]}, {infoLineIndex + 1} of {infoLines.Count}");
-                return true;
-            }
-
-            if (Input.GetKeyDown(KeyCode.DownArrow))
-            {
-                if (infoLines.Count == 0) return true;
-                infoLineIndex++;
-                if (infoLineIndex >= infoLines.Count) { infoLineIndex = 0; if (infoLines.Count > 1) MenuCue.PlayWrap(); }
-                ScreenReaderManager.SpeakInterrupt($"{infoLines[infoLineIndex]}, {infoLineIndex + 1} of {infoLines.Count}");
-                return true;
-            }
-
-            if (Input.GetKeyDown(KeyCode.Home))
-            {
-                if (infoLines.Count > 0)
-                {
-                    infoLineIndex = 0;
-                    ScreenReaderManager.SpeakInterrupt($"{infoLines[infoLineIndex]}, {infoLineIndex + 1} of {infoLines.Count}");
-                }
-                return true;
-            }
-
-            if (Input.GetKeyDown(KeyCode.End))
-            {
-                if (infoLines.Count > 0)
-                {
-                    infoLineIndex = infoLines.Count - 1;
-                    ScreenReaderManager.SpeakInterrupt($"{infoLines[infoLineIndex]}, {infoLineIndex + 1} of {infoLines.Count}");
-                }
-                return true;
-            }
-
-            if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.I))
-            {
-                isInfoBrowsing = false;
-                infoLines.Clear();
-                infoLineIndex = -1;
-                ScreenReaderManager.SpeakInterrupt("Closed item info");
-                return true;
-            }
-
-            // Consume all other keys while browsing
-            return true;
-        }
-
         private void OpenInfoBrowser()
         {
             ItemInstance item = GetCurrentItemInstance();
             if (item == null || item.template == null)
-            {
                 ScreenReaderManager.SpeakInterrupt("No item selected");
-                return;
-            }
-
-            infoLines.Clear();
-            BuildInfoLines(item);
-
-            if (infoLines.Count == 0)
-            {
-                ScreenReaderManager.SpeakInterrupt("No information available");
-                return;
-            }
-
-            isInfoBrowsing = true;
-            infoLineIndex = 0;
-            ScreenReaderManager.SpeakInterrupt($"Item info: {infoLines[0]}, {infoLines.Count} lines, use up and down to browse, escape to close");
+            else
+                itemInfo.Open(BuildInfoLines(item, GetCurrentPC()));
         }
 
-        private void BuildInfoLines(ItemInstance item)
+        private List<string> BuildInfoLines(ItemInstance item, PC pc)
         {
-            PC pc = GetCurrentPC();
-
             // Shop-specific trade price lines, inserted where the default "Value" line
             // would otherwise appear in the shared block.
             List<string> priceLines = BuildPriceInfoLines(item);
@@ -1191,13 +1118,11 @@ namespace Wasteland2AccessibilityMod.States
             // selected PC currently has equipped.
             ItemInstance comparisonEquipped = InventoryFormatting.ResolveEquippedComparisonItem(item, pc);
 
-            var lines = InventoryFormatting.BuildItemInfoLines(
+            return InventoryFormatting.BuildItemInfoLines(
                 item, pc,
                 equippedSlotName: null,
                 comparisonEquipped: comparisonEquipped,
                 valueLinesOverride: priceLines);
-
-            infoLines.AddRange(lines);
         }
 
         /// <summary>The price in this trade and, as the price tooltip shows, what it is made of.</summary>
@@ -1373,28 +1298,6 @@ namespace Wasteland2AccessibilityMod.States
                 summary += ", WARNING not enough scrap";
 
             return summary;
-        }
-
-        private void AnnounceDescription()
-        {
-            ItemInstance item = GetCurrentItemInstance();
-            if (item == null || item.template == null)
-            {
-                ScreenReaderManager.SpeakInterrupt("No item selected");
-                return;
-            }
-
-            if (!string.IsNullOrEmpty(item.template.description))
-            {
-                string desc = UITextExtractor.CleanText(
-                    Language.Localize(item.template.description, false, false, string.Empty));
-                if (!string.IsNullOrEmpty(desc))
-                {
-                    ScreenReaderManager.SpeakInterrupt(desc);
-                    return;
-                }
-            }
-            ScreenReaderManager.SpeakInterrupt("No description available");
         }
 
         #endregion

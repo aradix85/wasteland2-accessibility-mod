@@ -1,4 +1,5 @@
 using MelonLoader;
+using Wasteland2AccessibilityMod.Helpers;
 using UnityEngine;
 
 namespace Wasteland2AccessibilityMod.Core
@@ -237,66 +238,11 @@ namespace Wasteland2AccessibilityMod.Core
 
         private static bool HandlePartySwitch()
         {
-            for (int i = 0; i < 7; i++)
-            {
-                KeyCode key = KeyCode.F1 + i;
-                if (Input.GetKeyDown(key))
-                {
-                    SelectPartyMember(i);
-                    return true;
-                }
-            }
-            return false;
-        }
+            int place = RangerKeys.Pressed();
+            if (place < 0) return false;
 
-        private static void SelectPartyMember(int index)
-        {
-            if (!MonoBehaviourSingleton<Game>.HasInstance() ||
-                !MonoBehaviourSingleton<InputManager>.HasInstance())
-                return;
-
-            var party = MonoBehaviourSingleton<Game>.GetInstance().party;
-            if (party == null || party.Count == 0)
-            {
-                ScreenReaderManager.SpeakInterrupt("No party members");
-                return;
-            }
-
-            if (index >= party.Count)
-            {
-                ScreenReaderManager.SpeakInterrupt($"No party member at position {index + 1}, {party.Count} available");
-                return;
-            }
-
-            PC pc = party[index];
-            if (pc == null) return;
-
-            var inputManager = MonoBehaviourSingleton<InputManager>.GetInstance();
-
-            // Mirror the game's native Select Player handling from InputManager.OnButtonDown
-            bool wasSelected = pc.isSelected;
-            if (!Input.GetKey(KeyCode.LeftShift) && !Input.GetKey(KeyCode.RightShift) &&
-                !Input.GetKey(KeyCode.LeftControl) && !Input.GetKey(KeyCode.RightControl))
-            {
-                inputManager.ClearSelection();
-            }
-
-            PC previousLeader = MonoBehaviourSingleton<Game>.GetInstance().pcLeader;
-            pc.MakeLeader();
-            inputManager.AddToSelection(pc);
-            if (previousLeader != null)
-                previousLeader.ShowSelectedFX(previousLeader.isSelected);
-
-            // If already selected, center camera on them
-            if (wasSelected && MonoBehaviourSingleton<HUD_Controller>.HasInstance())
-            {
-                MonoBehaviourSingleton<HUD_Controller>.GetInstance().PartyMemberCenterCamera(pc, true);
-            }
-
-            string name = UITextExtractor.CleanText(
-                Language.Localize(pc.pcTemplate.displayName, false, false, string.Empty));
-            ScreenReaderManager.SpeakInterrupt($"{name}, {index + 1} of {party.Count}");
-            ModLog.Debug($"[ExplorationState] Selected party member {index + 1}: {name}");
+            Rangers.Select(place, centerWhenSelected: true);
+            return true;
         }
 
         private static void InteractWithSelected()
