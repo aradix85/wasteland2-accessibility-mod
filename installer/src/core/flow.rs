@@ -7,7 +7,7 @@ use super::detect::{self, InstallState};
 use super::github::{self, Asset};
 use super::install::{self, UpdateDecision};
 use super::vcredist::{self, VcRedistStatus};
-use super::{melonloader, paths, process};
+use super::{fan_patch, melonloader, paths, process};
 use std::path::Path;
 
 /// The result of inspecting an install: what's available, what's installed, and
@@ -25,9 +25,21 @@ pub struct Plan {
     /// Whether the machine has the VC++ runtime MelonLoader needs. Reported by
     /// both front-ends; never blocks the install.
     pub vcredist: VcRedistStatus,
+    pub fan_patch_present: bool,
 }
 
 impl Plan {
+    /// Everything the user still has to see to before the mod can speak.
+    pub fn warnings(&self) -> Vec<String> {
+        [
+            self.vcredist.advice(),
+            fan_patch::advice(self.fan_patch_present),
+        ]
+        .into_iter()
+        .flatten()
+        .collect()
+    }
+
     /// One-line human summary of the action, e.g. "update 0.8.0 -> 0.8.1".
     pub fn summary(&self) -> String {
         let action = match self.decision {
@@ -54,6 +66,7 @@ pub fn plan(game_dir: &Path, include_prerelease: bool) -> Result<Plan, String> {
         melonloader_present: detect::melonloader_present(game_dir),
         melonloader_incompatible: detect::melonloader_looks_incompatible(game_dir),
         vcredist: vcredist::check(),
+        fan_patch_present: fan_patch::is_present(game_dir),
         latest,
         tag: release.tag_name,
         prerelease: release.prerelease,
@@ -94,10 +107,18 @@ pub fn apply<F: FnMut(&str)>(
     let manifest = install::install_mod(game_dir, &plan.asset, &plan.latest, &tmp, &state, melon_flag)?;
     let _ = std::fs::remove_file(&tmp);
 
-    // Say it again at the end: a runtime warning printed before a wall of
-    // download progress is a warning the user has already scrolled past.
-    if let Some(advice) = plan.vcredist.advice() {
-        log(&format!("Warning: {advice}"));
+    for archive in fan_patch::install_from_downloads(game_dir)? {
+        log(&format!("Fan-Made Patch: installed {}", archive.display()));
+    }
+    let patched = fan_patch::is_present(game_dir);
+    if !patched {
+        fan_patch::open_download_page();
+    }
+
+    // Last, because a warning printed before a wall of download progress is a
+    // warning the user has already scrolled past.
+    for warning in [plan.vcredist.advice(), fan_patch::advice(patched)].into_iter().flatten() {
+        log(&format!("Warning: {warning}"));
     }
 
     Ok(format!(

@@ -7,7 +7,7 @@
 use std::path::{Path, PathBuf};
 
 /// GitHub `owner/repo` we pull mod releases from.
-pub const MOD_REPO: &str = "Berenion/wasteland2-accessibility-mod";
+pub const MOD_REPO: &str = "aradix85/wasteland2-accessibility-mod";
 
 /// MelonLoader source. We pin 0.5.7: 0.6.x and newer crash WL2 Director's Cut.
 pub const MELONLOADER_REPO: &str = "LavaGang/MelonLoader";

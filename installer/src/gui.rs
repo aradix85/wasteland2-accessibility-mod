@@ -146,8 +146,8 @@ pub fn run() {
                             None => "Installed: none managed by this installer".to_string(),
                         }));
                         let _ = tx.send(Msg::Line(plan.vcredist.summary()));
-                        if let Some(advice) = plan.vcredist.advice() {
-                            let _ = tx.send(Msg::Line(format!("Warning: {advice}")));
+                        for warning in plan.warnings() {
+                            let _ = tx.send(Msg::Line(format!("Warning: {warning}")));
                         }
                         format!("Action would be: {}", plan.summary())
                     });

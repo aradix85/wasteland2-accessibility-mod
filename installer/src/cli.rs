@@ -128,8 +128,8 @@ fn install_flow(opts: &Options) -> Result<String, String> {
     println!("{}", plan.vcredist.summary());
     println!("Action: {}", plan.summary());
 
-    if let Some(advice) = plan.vcredist.advice() {
-        println!("\nWarning: {advice}");
+    for warning in plan.warnings() {
+        println!("\nWarning: {warning}");
     }
 
     if plan.melonloader_incompatible {
@@ -146,6 +146,7 @@ fn install_flow(opts: &Options) -> Result<String, String> {
     let force_melon = opts.force_melonloader || plan.melonloader_incompatible;
     if plan.decision == install::UpdateDecision::UpToDate
         && plan.melonloader_present
+        && plan.fan_patch_present
         && !force_melon
     {
         return Ok("Already up to date. Nothing to do.".to_string());

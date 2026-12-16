@@ -2,9 +2,9 @@ Wasteland 2 Accessibility Mod for the Fan-Made Patch
 
 A screen-reader and keyboard accessibility mod for Wasteland 2 Director's Cut, for blind and low-vision players and anyone who prefers keyboard-only play.
 
-This is a fork of the Wasteland 2 Accessibility Mod by Berenion (https://github.com/Berenion/wasteland2-accessibility-mod), who built it and made it work for the whole game. This edition runs together with the Fan-Made Patch by Executor_ (https://www.nexusmods.com/wasteland2/mods/93), which repairs a lot in the game, and it changes how some things work. It needs that patch. If you play without it, use Berenion's original.
+This is a fork of the Wasteland 2 Accessibility Mod by Berenion (https://github.com/Berenion/wasteland2-accessibility-mod), who built it. This edition runs together with the Fan-Made Patch by Executor_ (https://www.nexusmods.com/wasteland2/mods/93), which repairs a lot in the game, and it changes how some things work. It needs that patch. If you play without it, use Berenion's original.
 
-What is different here is in CHANGELOG.md, under 0.9.0. This edition is made with the help of AI (Claude Code) and tested in the running game.
+What is different here is in CHANGELOG.md, under 0.9.0. This edition is made with the help of AI (Claude Code) and tested in the running game, screen by screen. Nobody has played the whole game with it yet.
 
 Status: beta. Please report what you find (see Reporting bugs).
 
@@ -49,9 +49,9 @@ The installer below sets up the rest for you: MelonLoader 0.5.7 (the mod loader)
 
 Installing
 
-The installer puts in both the mod and the Fan-Made Patch. The patch may not be included here, and Nexus Mods only gives it to you with an account (a free one will do), so that one download is yours to make. The installer finds it in your Downloads folder and does the rest. It also replaces Berenion's original when you have that; your settings and labels stay.
+The installer puts in both the mod and the Fan-Made Patch. The patch may not be included here, and Nexus Mods only gives it to you with an account (a free one will do), so those downloads are yours to make. The installer finds them in your Downloads folder and does the rest. It also replaces Berenion's original when you have that; your settings and labels stay.
 
-0. Download the Fan-Made Patch from https://www.nexusmods.com/wasteland2/mods/93 , tab Files. Leave it in your Downloads folder as it is. If you skip this, the installer opens the page for you; download it then and choose Install / Update once more.
+0. Download "DC Patch - Steam or GOG" from https://www.nexusmods.com/wasteland2/mods/93 , tab Files, with Manual download and then Slow download. Not the one for Xbox GamePass. The file "Localization" on the same page corrects some two hundred mistakes in the game's English texts; the mod does without, but it is worth having. Leave the files in your Downloads folder as they are. If you skip this, the installer opens the page for you; download the patch then and choose Install / Update once more.
 1. Download Wasteland2AccessibilityMod-Installer.exe from the latest release: https://github.com/aradix85/wasteland2-accessibility-mod/releases
 2. Start your screen reader, then run the installer. Approve the Windows administrator prompt — it is needed to write into the game folder. An accessible window opens and speaks each step as it goes.
 3. It finds your Wasteland 2 install automatically. If it cannot, use Browse or type the path to the game's Build folder (on Steam that is ...\steamapps\common\Wasteland 2 Director's Cut\Build).
@@ -70,7 +70,7 @@ Manual install
 If you would rather set things up by hand — or the installer cannot reach GitHub — install the same pieces yourself. Download the release archive Wasteland2AccessibilityMod-v<version>.zip from the releases page; it mirrors the game's Build folder, so you can extract it straight into your Build directory after MelonLoader is installed, and the mod DLL, Tolk.dll, and nvdaControllerClient64.dll land in the right places. In full:
 
 1. Install MelonLoader 0.5.7. Get the latest MelonLoader.Installer.exe from https://github.com/LavaGang/MelonLoader/releases/latest . In the installer, open Advanced Options, tick "Show ALL Releases" so older builds appear, and select 0.5.7 from the version list — do not leave it on the default latest, which crashes this game. Point it at the folder holding WL2.exe and install. The installer does not find Wasteland 2 on its own, so use its game selector to browse to WL2.exe yourself. On Steam that folder is ...\steamapps\common\Wasteland 2 Director's Cut\Build\ . If a newer MelonLoader is already installed and the game crashes on launch, delete version.dll, dobby.dll, and the MelonLoader folder from the game directory first, then reinstall 0.5.7.
-2. Unpack the Fan-Made Patch into the game's data folder, ...\Build\WL2_Data, so that its Managed and StreamingAssets folders land on the ones already there and Assembly-CSharp.dll is replaced.
+2. Unpack the Fan-Made Patch: Assembly-CSharp.dll goes into ...\Build\WL2_Data\Managed and replaces the one there, the text files, if you have them, go into ...\Build\WL2_Data\StreamingAssets\Localization.
 3. Copy Wasteland2AccessibilityMod.dll into <game>\Mods\ . MelonLoader creates the Mods folder on first launch.
 4. Copy Tolk.dll next to WL2.exe, not into Mods. NVDA users: also copy nvdaControllerClient64.dll there (both ship in the archive).
 5. Start your screen reader, then launch the game.
