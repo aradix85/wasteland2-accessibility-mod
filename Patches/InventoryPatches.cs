@@ -63,26 +63,6 @@ namespace Wasteland2AccessibilityMod.Patches
     }
 
     /// <summary>
-    /// Patch for InventoryGrid.SelectFirstItem - announces the first item when grid gets focus
-    /// </summary>
-    [HarmonyPatch(typeof(InventoryGrid), "SelectFirstItem")]
-    public class InventoryGrid_SelectFirstItem_Patch
-    {
-        [HarmonyPostfix]
-        public static void Postfix(InventoryGrid __instance, bool __result)
-        {
-            if (InventoryState.IsManagedNavigation) return;
-
-            // The focus patches will handle announcing the selected item
-            // We just announce context
-            if (__result)
-            {
-                ScreenReaderManager.Speak("Inventory grid");
-            }
-        }
-    }
-
-    /// <summary>
     /// Patch for Inventory.AddItem - announces when items are added to inventory
     /// </summary>
     [HarmonyPatch(typeof(Inventory), "AddItem")]
@@ -144,53 +124,6 @@ namespace Wasteland2AccessibilityMod.Patches
                 // Don't interrupt for removals
                 ScreenReaderManager.Speak(announcement);
             }
-        }
-    }
-
-    /// <summary>
-    /// Patch for INV_EquipmentSlot.PopulateData(PC) - announces equipment slot changes when character is selected
-    /// </summary>
-    [HarmonyPatch(typeof(INV_EquipmentSlot), "PopulateData", new Type[] { typeof(PC) })]
-    public class INV_EquipmentSlot_PopulateData_PC_Patch
-    {
-        [HarmonyPostfix]
-        public static void Postfix(INV_EquipmentSlot __instance, PC newPC)
-        {
-            if (InventoryState.IsManagedNavigation) return;
-
-            // Only announce if this slot is currently selected
-            if (UICamera.selectedObject != null && __instance != null)
-            {
-                // Check if the selected object is a child of this slot
-                GameObject selected = UICamera.selectedObject;
-                if (selected.transform.IsChildOf(__instance.transform))
-                {
-                    INV_DragDropItem currentItem = __instance.GetCurrentItem(create: false);
-                    ItemInstance item = currentItem?.GetItem();
-
-                    string announcement = InventoryFormatting.FormatEquipmentSlot(__instance.equipmentSlot, item);
-                    ScreenReaderManager.Speak(announcement);
-                }
-            }
-        }
-    }
-
-    /// <summary>
-    /// Patch for INV_EquipmentSlot.PopulateData(ItemInstance_Equipment) - announces when item is equipped/unequipped
-    /// </summary>
-    [HarmonyPatch(typeof(INV_EquipmentSlot), "PopulateData", new Type[] { typeof(ItemInstance_Equipment) })]
-    public class INV_EquipmentSlot_PopulateData_Item_Patch
-    {
-        [HarmonyPostfix]
-        public static void Postfix(INV_EquipmentSlot __instance, ItemInstance_Equipment newItem)
-        {
-            if (InventoryState.IsManagedNavigation) return;
-
-            // Announce equipment changes
-            string announcement = InventoryFormatting.FormatEquipmentSlot(__instance.equipmentSlot, newItem);
-
-            // Don't interrupt for equipment changes (they happen during inventory management)
-            ScreenReaderManager.Speak(announcement);
         }
     }
 
