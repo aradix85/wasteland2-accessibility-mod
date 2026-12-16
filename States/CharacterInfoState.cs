@@ -22,7 +22,7 @@ namespace Wasteland2AccessibilityMod.States
         {
             return "Character info. Tab announces the panel and position, D reads the character summary, " +
                    "Page Up and Page Down switch tabs, E reads current XP, S opens the stats browser. " +
-                   "On Attributes and Skills: Up and Down move, plus and minus or Enter raise with available points, " +
+                   "On Attributes and Skills: Up and Down move, plus and minus change the value, Enter confirms the points, " +
                    "hold Shift for five points at a time or Control for ten, " +
                    "I describes, P points remaining; on Skills, F cycles skill categories. " +
                    "On Traits: Enter or Space toggles if perk points are available, I gives the perk description. " +
@@ -169,7 +169,6 @@ namespace Wasteland2AccessibilityMod.States
             lastPanel = CharacterInfoMenu.InfoPanel.None;
             controlList.Clear();
             controlIndex = -1;
-            isEditingValue = false;
             infoMode = InfoMode.None;
             infoIndex = -1;
             infoLines.Clear();
@@ -220,7 +219,6 @@ namespace Wasteland2AccessibilityMod.States
             lastAnnouncedText = null;
             lastAnnouncedIndex = -1;
             controlList.Clear();
-            isEditingValue = false;
             infoMode = InfoMode.None;
             infoLines.Clear();
             logbookDetailMode = false;
@@ -282,7 +280,6 @@ namespace Wasteland2AccessibilityMod.States
         private void OnPanelChanged(CharacterInfoMenu menu, CharacterInfoMenu.InfoPanel newPanel)
         {
             lastPanel = newPanel;
-            isEditingValue = false;
             logbookDetailMode = false;
             logbookDetailIndex = -1;
             logbookDetailLines.Clear();
@@ -679,20 +676,10 @@ namespace Wasteland2AccessibilityMod.States
                 return true;
             }
 
-            // Home / End jump to first / last entry in the current panel. Skipped while
-            // editing a value so those keys still reach the edit interaction.
-            if (!isEditingValue)
+            if (Input.GetKeyDown(KeyCode.Home) || Input.GetKeyDown(KeyCode.End))
             {
-                if (Input.GetKeyDown(KeyCode.Home))
-                {
-                    JumpToEdge(toFirst: true);
-                    return true;
-                }
-                if (Input.GetKeyDown(KeyCode.End))
-                {
-                    JumpToEdge(toFirst: false);
-                    return true;
-                }
+                JumpToEdge(toFirst: Input.GetKeyDown(KeyCode.Home));
+                return true;
             }
 
             // D for character summary
@@ -843,7 +830,6 @@ namespace Wasteland2AccessibilityMod.States
 
         private bool HandleAttributesInput(CharacterInfoMenu menu)
         {
-            if (isEditingValue) return HandleEditingKeys();
             if (HandleCommonInput(menu) || HandleValueKeys()) return true;
 
             // Block Left/Right in normal mode
@@ -858,6 +844,19 @@ namespace Wasteland2AccessibilityMod.States
             }
 
             return false;
+        }
+
+        protected override void ConfirmPoints()
+        {
+            var menu = SceneQueryCache.Find<CharacterInfoMenu>();
+            bool attributes = lastPanel == CharacterInfoMenu.InfoPanel.Attributes;
+            UIButton button = attributes ? menu.attributePanel.commitButton : menu.skillPanel.commitButton;
+            if (!button.gameObject.activeInHierarchy || !button.isEnabled)
+                ScreenReaderManager.SpeakInterrupt("Nothing to confirm. Plus and minus change the value");
+            else if (attributes)
+                menu.OnCommitAttributesClicked(button.gameObject);
+            else
+                menu.OnCommitSkillsClicked(button.gameObject);
         }
 
         private void AnnounceAttributePointsRemaining(CharacterInfoMenu menu)
@@ -880,7 +879,6 @@ namespace Wasteland2AccessibilityMod.States
 
         private bool HandleSkillsInput(CharacterInfoMenu menu)
         {
-            if (isEditingValue) return HandleEditingKeys();
             if (HandleCommonInput(menu) || HandleValueKeys()) return true;
 
             // F to cycle skill sections (Learned → Combat → Knowledge → General)

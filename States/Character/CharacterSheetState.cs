@@ -16,7 +16,6 @@ namespace Wasteland2AccessibilityMod.States
         protected int controlIndex = -1;
 
         // Enter on a value: from then on Left and Right change it, until Enter or Escape.
-        protected bool isEditingValue;
 
         protected string lastAnnouncedText;
         protected int lastAnnouncedIndex = -1;
@@ -96,29 +95,13 @@ namespace Wasteland2AccessibilityMod.States
             if (skill != null) CharacterAnnouncementHelper.AdjustSkill(skill, direction, repeats, announce);
         }
 
-        /// <summary>The keys while a value is being edited. Up and Down do nothing then.</summary>
-        protected bool HandleEditingKeys()
-        {
-            if (EnterPressed || Input.GetKeyDown(KeyCode.Escape))
-            {
-                isEditingValue = false;
-                ScreenReaderManager.SpeakInterrupt("Done editing");
-                AnnounceCurrentControl(interrupt: false);
-            }
-            else if (Input.GetKeyDown(KeyCode.LeftArrow) || MinusPressed) AdjustCurrent(-1);
-            else if (Input.GetKeyDown(KeyCode.RightArrow) || PlusPressed) AdjustCurrent(1);
-            else if (Input.GetKeyDown(KeyCode.I)) DescribeCurrentStat();
-            else return Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.DownArrow);
-            return true;
-        }
-
         /// <summary>The keys a list of attributes or skills has anywhere.</summary>
         protected bool HandleValueKeys()
         {
             if (HandleUpAndDown()) return true;
             if (PlusPressed) AdjustCurrent(1);
             else if (MinusPressed) AdjustCurrent(-1);
-            else if (EnterPressed) StartEditing();
+            else if (EnterPressed) ConfirmPoints();
             else if (Input.GetKeyDown(KeyCode.I)) DescribeCurrentStat();
             else return false;
             return true;
@@ -153,19 +136,8 @@ namespace Wasteland2AccessibilityMod.States
             return true;
         }
 
-        private void StartEditing()
-        {
-            string name = null;
-            var attribute = Current<CHA_AttributeEditor>();
-            var skill = Current<CHA_SkillEditor>();
-            if (attribute != null) name = attribute.nameLabel != null ? attribute.nameLabel.text : attribute.attributeName;
-            else if (skill != null) name = skill.nameLabel != null ? skill.nameLabel.text : skill.skillName;
-            if (name == null) return;
-
-            isEditingValue = true;
-            ScreenReaderManager.SpeakInterrupt(
-                "Editing " + UITextExtractor.CleanText(name) + ". Left and Right to adjust, Enter to confirm");
-        }
+        /// <summary>Enter on an attribute or skill: make the changes final.</summary>
+        protected abstract void ConfirmPoints();
 
         private void DescribeCurrentStat()
         {

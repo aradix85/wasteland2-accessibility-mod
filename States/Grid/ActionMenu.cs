@@ -35,11 +35,11 @@ namespace Wasteland2AccessibilityMod.States
                 () => ScreenReaderManager.SpeakInterrupt(CurrentLine()), sideways);
         }
 
-        /// <summary>Opens on the first of Actions, which must hold at least one.</summary>
-        public void Open(string header)
+        /// <summary>Opens on the first of Actions, or the first that starts with a text. It must hold at least one.</summary>
+        public void Open(string header, string startsWith = "")
         {
             IsOpen = true;
-            browser.Index = 0;
+            browser.Index = Math.Max(0, Actions.FindIndex(action => action.Label.StartsWith(startsWith)));
             ScreenReaderManager.SpeakInterrupt(header + ". " + CurrentLine());
         }
 

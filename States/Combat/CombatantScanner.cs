@@ -132,6 +132,11 @@ namespace Wasteland2AccessibilityMod.States
                 if (category == Allies && enemy && !(mob is PC)) continue;
                 mobs.Add(mob);
             }
+
+            // The party itself after everyone else, as outside a fight.
+            List<Mob> rangers = mobs.FindAll(mob => mob is PC);
+            mobs.RemoveAll(mob => mob is PC);
+            mobs.AddRange(rangers);
         }
 
         private static int Nearer(Vector3 origin, Component a, Component b)

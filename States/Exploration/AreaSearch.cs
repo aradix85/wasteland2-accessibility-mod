@@ -96,6 +96,8 @@ namespace Wasteland2AccessibilityMod.States
         /// <summary>Every frame while the party can walk. What it passes counts as searched without a search too.</summary>
         public void Tick()
         {
+            // An area that is still being loaded has no fog yet.
+            if (FOWSystem.instance == null) return;
             if (area != FOWSystem.instance)
             {
                 area = FOWSystem.instance;

@@ -7,7 +7,7 @@ namespace Wasteland2AccessibilityMod.Core
     /// <summary>
     /// Handles keyboard input during exploration mode.
     /// Provides interactable cycling (PageUp/Down), category filtering (Ctrl+PageUp/Down),
-    /// announcement repeat (\), direction toggle (=), and scrap query (Shift+apostrophe).
+    /// and the scrap query (Shift+apostrophe).
     /// Lowest priority (10) - only handles input when no menus or cursor are active.
     /// </summary>
     public class ExplorationState : AccessibilityStateBase
@@ -18,8 +18,8 @@ namespace Wasteland2AccessibilityMod.Core
         public override string GetHelpText()
         {
             return "Exploration scanner. Page Up and Page Down cycle nearby interactables, " +
-                   "Ctrl Page Up and Ctrl Page Down cycle category, Enter interacts with the current item, " +
-                   "equals toggles direction format, K toggles announcement order, Shift apostrophe announces party scrap, " +
+                   "Ctrl Page Up and Ctrl Page Down choose the group, Enter interacts with the current item, " +
+                   "Shift apostrophe announces party scrap, " +
                    "Backspace stops party movement. Always on: F1 to F7 select party members, F10 toggles camera lock, " +
                    "Space toggles tactical pause, I opens character and inventory, R answers the radio, " +
                    "G toggles group mode, Escape opens the pause menu.";
@@ -95,42 +95,14 @@ namespace Wasteland2AccessibilityMod.Core
             // PageDown = next interactable
             if (Input.GetKeyDown(KeyCode.PageDown))
             {
-                NavigationManager.CycleNext();
+                NavigationManager.Cycle(1);
                 return true;
             }
 
             // PageUp = previous interactable
             if (Input.GetKeyDown(KeyCode.PageUp))
             {
-                NavigationManager.CyclePrevious();
-                return true;
-            }
-
-            // Repeat last announcement (\)
-            if (Input.GetKeyDown(KeyCode.Backslash))
-            {
-                NavigationManager.RepeatLastAnnouncement();
-                return true;
-            }
-
-            // Toggle direction format (=)
-            if (Input.GetKeyDown(KeyCode.Equals))
-            {
-                ModConfig.ToggleClockPositions();
-                return true;
-            }
-
-            // Toggle tile announcement order (K)
-            if (Input.GetKeyDown(KeyCode.K))
-            {
-                ModConfig.ToggleObjectNamesFirst();
-                return true;
-            }
-
-            // Toggle elevation announcements (H)
-            if (Input.GetKeyDown(KeyCode.H))
-            {
-                ModConfig.ToggleConveyElevation();
+                NavigationManager.Cycle(-1);
                 return true;
             }
 

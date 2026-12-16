@@ -29,8 +29,6 @@ namespace Wasteland2AccessibilityMod.States
         // World-space Y of the cursor before the last move, for "up/down N meters".
         protected float previousCursorY;
 
-        protected bool cameraFollowsCursor = true;
-
         private int stepSize = MinStepSize;
         private float lastMoveTime;
         private float lastStepChangeTime;
@@ -111,12 +109,6 @@ namespace Wasteland2AccessibilityMod.States
                 SuppressInput();
         }
 
-        protected void ToggleCameraFollow()
-        {
-            cameraFollowsCursor = !cameraFollowsCursor;
-            ScreenReaderManager.SpeakInterrupt(cameraFollowsCursor ? "Camera follows cursor" : "Camera stationary");
-        }
-
         protected void SnapCameraToCursor()
         {
             if (!MonoBehaviourSingleton<Game>.HasInstance()) return;
@@ -148,7 +140,15 @@ namespace Wasteland2AccessibilityMod.States
                 && Mathf.Abs(worldPos.z - CursorPosition.z) <= TileMatchRadius;
         }
 
-        internal static string FormatGridCoords(Vector3 gridId)
+        /// <summary>What is on the tile, and where it lies only when asked for. An empty one says so.</summary>
+        protected void SayTile(List<string> parts, bool detailed)
+        {
+            if (parts.Count == 0) parts.Add("clear");
+            if (detailed || ModConfig.SayCoordinates) parts.Add(FormatGridCoords(CursorGridId));
+            ScreenReaderManager.SpeakInterrupt(string.Join(", ", parts.ToArray()));
+        }
+
+        private static string FormatGridCoords(Vector3 gridId)
         {
             string coords = (int)gridId.x + ", " + (int)gridId.z;
             return gridId.y > 0 ? coords + ", floor " + ((int)gridId.y + 1) : coords;

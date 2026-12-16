@@ -24,7 +24,7 @@ namespace Wasteland2AccessibilityMod.States
                    "Difficulty selection: Left and Right change difficulty, Up and Down switch Play and Back. " +
                    "Quantity prompt: Left and Right change by one, Page Down and Page Up by ten, " +
                    "Home for the minimum, End for the maximum, Up and Down switch OK and Cancel. " +
-                   "Tutorial popups: Enter continues; the full text reads when it appears.";
+                   "Tutorial popups: Enter continues. Tab reads the question or the text again.";
         }
 
         private int selectedButtonIndex = 0;
@@ -76,6 +76,8 @@ namespace Wasteland2AccessibilityMod.States
             }
 
             if (buttons.Count == 0) return false;
+
+            if (Input.GetKeyDown(KeyCode.Tab)) AnnounceDialog();
 
             // Difficulty selection: Left/Right changes difficulty, Up/Down navigates Play/Back
             if (currentDifficultyMenu != null)

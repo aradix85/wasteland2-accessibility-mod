@@ -64,7 +64,7 @@ namespace Wasteland2AccessibilityMod.States
                 (probe.SeparateRegion ? "separate area, no way there on foot" : "no route");
         }
 
-        /// <summary>"behind Cell Door, closed, locked, at 42, 17" or "through Ladder, at 12, 8"; null when nothing known shuts it off.</summary>
+        /// <summary>"behind Cell door, closed, locked, 6 tiles, west" or "through Ladder, 12 tiles, north"; null when nothing known shuts it off.</summary>
         public static string Obstacle(PC pc, Vector3 target)
         {
             return ObstacleOf(PathReachabilityHelper.Probe(pc, target), target);
@@ -83,15 +83,7 @@ namespace Wasteland2AccessibilityMod.States
 
             if (door != null)
             {
-                // GetInteractableName already appends "closed" (and "locked" once the party
-                // has examined it). The door's own coordinates follow so the cursor can be
-                // walked straight to it — the whole reads "behind Cell Door, closed, locked,
-                // at 42, 17". TileCoordinateSystem.GetGridId rather than a grid lookup:
-                // doors sit in wall gaps that often have no walkable node of their own.
-                string name = ObjectNames.OfObject(door);
-                if (!string.IsNullOrEmpty(name))
-                    return "behind " + name + ", at "
-                        + GridCursorState.FormatGridCoords(TileCoordinateSystem.GetGridId(door.transform.position));
+                return "behind " + NavigationManager.Describe(door);
             }
 
             // Both ends of the break are far apart, so there is no obstacle between them to
@@ -103,12 +95,7 @@ namespace Wasteland2AccessibilityMod.States
             {
                 InteractableNexus portal = FindTeleporterInto(probe.Approach, probe.AreaMask);
                 if (portal != null)
-                {
-                    string portalName = ObjectNames.OfObject(portal);
-                    if (!string.IsNullOrEmpty(portalName))
-                        return "through " + portalName + ", at "
-                            + GridCursorState.FormatGridCoords(TileCoordinateSystem.GetGridId(portal.transform.position));
-                }
+                    return "through " + NavigationManager.Describe(portal);
             }
 
             return null;

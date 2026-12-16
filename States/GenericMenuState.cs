@@ -22,7 +22,7 @@ namespace Wasteland2AccessibilityMod.States
         {
             return "Menu. Up and Down move, Enter activates, Escape closes. " +
                    "Left and Right adjust the focused control, with Shift for a ten percent jump " +
-                   "and Control for twenty five percent. Tab moves to the next element, " +
+                   "and Control for twenty five percent. Tab says which menu this is and where you are, " +
                    "Page Up and Page Down switch Options tabs, I explains the focused option, Delete removes the selected save. " +
                    "In the save-name field, type a name, Enter saves, Escape cancels and restores the prior name.";
         }
@@ -304,6 +304,13 @@ namespace Wasteland2AccessibilityMod.States
                 ForceAnnounceCurrentSelection();
             }
 
+            if (Input.GetKeyDown(KeyCode.Tab))
+            {
+                AnnounceMenu(cachedTopScreen);
+                ForceAnnounceCurrentSelection();
+                return true;
+            }
+
             // Handle OptionsMenu tab switching with Page Up/Page Down
             if (cachedOptionsMenu != null)
             {
@@ -348,14 +355,6 @@ namespace Wasteland2AccessibilityMod.States
                 Navigate(KeyCode.RightArrow);
                 return true;
             }
-
-            // Tab is intentionally NOT handled here. It used to move to the "next
-            // element", but in menus without an indexed control list it followed
-            // selectOnRight ?? selectOnDown, so it jumped somewhere different from the
-            // arrow keys — "Tab reads something different from the arrow cursor". Up/Down
-            // already cover navigation, so Tab as a move key was redundant and confusing.
-            // (Other screens keep Tab for non-navigation roles: item info, panel/position,
-            // combat actions menu.)
 
             // Home / End jump to first / last option (indexed control-list menus only)
             if (Input.GetKeyDown(KeyCode.Home) && optionsControls != null && optionsControls.Count > 0)

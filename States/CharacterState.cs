@@ -21,9 +21,9 @@ namespace Wasteland2AccessibilityMod.States
         public override string GetHelpText()
         {
             return "Character creation. Tab announces the panel and position. N is Next or Done, Escape is Back. " +
-                   "On Attributes and Skills: Up and Down move, plus and minus adjust, Enter enters edit mode, " +
+                   "On Attributes and Skills: Up and Down move, plus and minus change the value, " +
                    "hold Shift for five points at a time or Control for ten, " +
-                   "I describes, P points remaining, F switches between Attributes and Skills, " +
+                   "I describes, P points remaining, Page Up, Page Down or F switches between Attributes and Skills, " +
                    "D opens the Derived Stats browser; on Skills, Left and Right switch category. " +
                    "On Traits: Enter or Space toggles, I gives a browsable description. " +
                    "On Dossier and Flavor: Left and Right cycle a dropdown value or toggle gender, " +
@@ -185,7 +185,6 @@ namespace Wasteland2AccessibilityMod.States
             controlList.Clear();
             controlIndex = -1;
             skillsFocused = false;
-            isEditingValue = false;
             derivedStatsBrowsing = false;
             derivedStatsIndex = -1;
             infoMode = InfoMode.None;
@@ -210,7 +209,6 @@ namespace Wasteland2AccessibilityMod.States
         {
             blockUIInput = false;
             isEditingTextField = false;
-            isEditingValue = false;
             derivedStatsBrowsing = false;
             derivedStatsIndex = -1;
             infoMode = InfoMode.None;
@@ -292,7 +290,6 @@ namespace Wasteland2AccessibilityMod.States
             lastPanelType = newPanel;
             skillsFocused = false;
             isEditingTextField = false;
-            isEditingValue = false;
             derivedStatsBrowsing = false;
             derivedStatsIndex = -1;
             infoMode = InfoMode.None;
@@ -1081,17 +1078,14 @@ namespace Wasteland2AccessibilityMod.States
             // Tab to announce current panel + context
             if (Input.GetKeyDown(KeyCode.Tab))
             {
-                string panelName = GetPanelDisplayName(lastPanelType);
-                string context = "";
-                if (skillsFocused)
-                    context = " (Skills sub-area, F to switch back)";
-                ScreenReaderManager.SpeakInterrupt($"{panelName}{context}, {controlIndex + 1} of {controlList.Count}");
+                string panelName = skillsFocused ? "Skills" : GetPanelDisplayName(lastPanelType);
+                ScreenReaderManager.SpeakInterrupt($"{panelName}, {controlIndex + 1} of {controlList.Count}");
                 return true;
             }
 
             // Home / End jump to first / last control in the panel. Skipped while editing a
             // text field or value so those keys still reach the field being edited.
-            if (!isEditingTextField && !isEditingValue)
+            if (!isEditingTextField)
             {
                 if (Input.GetKeyDown(KeyCode.Home))
                 {
@@ -1343,19 +1337,24 @@ namespace Wasteland2AccessibilityMod.States
             return false;
         }
 
+        private static bool PageKeyPressed => Input.GetKeyDown(KeyCode.PageUp) || Input.GetKeyDown(KeyCode.PageDown);
+
+        protected override void ConfirmPoints()
+        {
+            ScreenReaderManager.SpeakInterrupt("Plus and minus change the value, N goes on to the next step");
+        }
+
         private bool HandleAttributesInput(CharacterScreen screen)
         {
-            if (isEditingValue) return HandleEditingKeys();
             if (HandleCommonInput(screen) || HandleValueKeys()) return true;
 
             // Block Left/Right in normal mode
             if (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.RightArrow))
                 return true;
 
-            // F to toggle to skills
-            if (Input.GetKeyDown(KeyCode.F))
+            // Page Up, Page Down or F: the skills on the same panel
+            if (PageKeyPressed || Input.GetKeyDown(KeyCode.F))
             {
-                isEditingValue = false;
                 skillsFocused = true;
                 BuildControlList(screen, lastPanelType);
                 if (controlList.Count > 0)
@@ -1382,21 +1381,18 @@ namespace Wasteland2AccessibilityMod.States
 
         private bool HandleSkillsInput(CharacterScreen screen)
         {
-            if (isEditingValue) return HandleEditingKeys();
             if (HandleCommonInput(screen) || HandleValueKeys()) return true;
 
             // Left/Right to switch skill category
             if (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.RightArrow))
             {
-                isEditingValue = false;
                 SwitchSkillCategory(screen, Input.GetKeyDown(KeyCode.RightArrow) ? 1 : -1);
                 return true;
             }
 
             // F to toggle back to attributes (only if we're in the attributes panel with skills focused)
-            if (Input.GetKeyDown(KeyCode.F) && lastPanelType == CharacterScreen.EditorPanel.Attributes)
+            if ((PageKeyPressed || Input.GetKeyDown(KeyCode.F)) && lastPanelType == CharacterScreen.EditorPanel.Attributes)
             {
-                isEditingValue = false;
                 skillsFocused = false;
                 BuildControlList(screen, lastPanelType);
                 if (controlList.Count > 0)

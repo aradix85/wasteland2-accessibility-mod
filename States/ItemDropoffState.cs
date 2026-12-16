@@ -31,7 +31,7 @@ namespace Wasteland2AccessibilityMod.States
         public override string GetHelpText()
         {
             return "Give items. Left and Right switch between Your inventory and Items to give. " +
-                   "Up and Down move within a list, Enter moves the selected item across. " +
+                   "Up and Down move within a list, Tab says which, Enter moves the selected item across. " +
                    "G gives the staged items, I opens item info, R reads the description, " +
                    "Escape cancels. If the NPC needs specific items they are announced when the screen opens.";
         }
@@ -102,6 +102,7 @@ namespace Wasteland2AccessibilityMod.States
             if (Input.GetKeyDown(KeyCode.UpArrow)) { NavigateList(-1); return true; }
             if (Input.GetKeyDown(KeyCode.DownArrow)) { NavigateList(1); return true; }
 
+            if (Input.GetKeyDown(KeyCode.Tab)) { SayZone(); return true; }
             if (Input.GetKeyDown(KeyCode.LeftArrow)) { SwitchZone(-1); return true; }
             if (Input.GetKeyDown(KeyCode.RightArrow)) { SwitchZone(1); return true; }
 
@@ -246,11 +247,15 @@ namespace Wasteland2AccessibilityMod.States
             currentIndex = 0;
             RebuildList();
 
-            int itemCount = CountItems();
-            string zoneName = currentZone == Zone.Inventory ? "Your inventory" : "Items to give";
-            ScreenReaderManager.SpeakInterrupt($"{zoneName}, {itemCount} items");
+            SayZone();
             if (currentList.Count > 0)
                 AnnounceCurrentItem(interrupt: false);
+        }
+
+        private void SayZone()
+        {
+            ScreenReaderManager.SpeakInterrupt(
+                (currentZone == Zone.Inventory ? "Your inventory, " : "Items to give, ") + CountItems() + " items");
         }
 
         private int CountItems()

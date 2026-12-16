@@ -28,12 +28,10 @@ namespace Wasteland2AccessibilityMod.States
                    "O lists everything around the cursor, Shift O and Control O widen and narrow that circle, " +
                    "N names this location so you can find it again, and repeating N on a labelled tile edits it, " +
                    "M tells where you are: the area, the nearest place and the exits, " +
-                   "P toggles reach checks that say whether you can get to the tile and name the closed door in the way and its coordinates, " +
-                   "Home returns to what the scanner found last, Shift Home jumps to the party leader, F toggles camera follow. " +
+                   "Home returns to what the scanner found last, Shift Home jumps to the party leader. " +
                    "Z searches the area on foot until there is something to decide, and any key stops it. " +
-                   "Scanner: Page Up and Page Down cycle what is nearby and take the cursor along, so Enter uses it and the right bracket walks there, Ctrl Page Up and Ctrl Page Down cycle category, " +
-                   "the Labels category cycles the places you have named, " +
-                   "Enter interacts. Always on: F1 to F7 select party members, F10 toggles camera lock, " +
+                   "Scanner: Page Up and Page Down cycle what is nearby and take the cursor along, so Enter uses it and the right bracket walks there, Ctrl Page Up and Ctrl Page Down choose all, people, things, exits and places, or cover and labels. " +
+                   "Shift S opens the settings, such as reach checks and line of sight. Always on: F1 to F7 select party members, F10 toggles camera lock, " +
                    "Space toggles tactical pause, I opens character and inventory, R answers the radio, " +
                    "G toggles group mode, Escape opens the pause menu.";
         }
@@ -137,7 +135,7 @@ namespace Wasteland2AccessibilityMod.States
             }
 
             InputSuppressor.ShouldSuppressGameInput = true;
-            if (HandleArrowKeys() || HandleJumpKeys() || HandleTileKeys() || HandleToggleKeys())
+            if (HandleArrowKeys() || HandleJumpKeys() || HandleTileKeys())
             {
                 // A key used here must not also do what the game has it for: X swaps weapons there. Every
                 // other key goes through, so that F9 saves and F11 loads.
@@ -173,17 +171,8 @@ namespace Wasteland2AccessibilityMod.States
             else if (Input.GetKeyDown(KeyCode.Z)) search.Toggle();
             else if (Input.GetKeyDown(KeyCode.N)) LabelCurrentTile();
             else if (Input.GetKeyDown(KeyCode.M)) SayWhere();
-            else return false;
-            return true;
-        }
-
-        private bool HandleToggleKeys()
-        {
-            if (Input.GetKeyDown(KeyCode.K)) ModConfig.ToggleObjectNamesFirst();
-            else if (Input.GetKeyDown(KeyCode.H)) ModConfig.ToggleConveyElevation();
-            else if (Input.GetKeyDown(KeyCode.Y)) ModConfig.ToggleLineOfSight();
-            else if (Input.GetKeyDown(KeyCode.P)) ModConfig.ToggleReachability();
-            else if (Input.GetKeyDown(KeyCode.F)) ToggleCameraFollow();
+            // In the game this waits for the mouse to click on somebody.
+            else if (Input.GetKeyDown(KeyCode.F)) ScreenReaderManager.SpeakInterrupt("Precision shots are for a fight");
             else return false;
             return true;
         }
@@ -382,7 +371,7 @@ namespace Wasteland2AccessibilityMod.States
             CursorPosition = result.Position;
             onSelection = false;
             withParty = false;
-            if (cameraFollowsCursor) SnapCameraToCursor();
+            if (ModConfig.CameraFollowsCursor) SnapCameraToCursor();
 
             string prefix = result.SingleStep
                 ? null
@@ -518,9 +507,6 @@ namespace Wasteland2AccessibilityMod.States
                 parts.Add("labelled " + tileLabel);
             }
 
-            // Grid coordinates
-            string coords = FormatGridCoords(CursorGridId);
-
             // Objects on this tile
             var interactables = contents.FindInteractables();
             var mobs = contents.FindMobs();
@@ -560,23 +546,8 @@ namespace Wasteland2AccessibilityMod.States
                 obstruction = IdentifyObstruction(CursorPosition);
             }
 
-            // Add coords, objects, and terrain in configured order
-            if (ModConfig.ObjectNamesFirst)
-            {
-                // In object-names-first mode, terrain/obstruction also goes before coords
-                if (!string.IsNullOrEmpty(obstruction))
-                    parts.Add(obstruction);
-                if (objectParts.Count > 0)
-                    parts.AddRange(objectParts);
-                parts.Add(coords);
-            }
-            else
-            {
-                parts.Add(coords);
-                parts.AddRange(objectParts);
-                if (!string.IsNullOrEmpty(obstruction))
-                    parts.Add(obstruction);
-            }
+            if (!string.IsNullOrEmpty(obstruction)) parts.Add(obstruction);
+            parts.AddRange(objectParts);
 
             // While aiming an area weapon, read back what the blast centred here would
             // catch. Sighted players get this from the projected sphere highlighting its
@@ -601,7 +572,7 @@ namespace Wasteland2AccessibilityMod.States
                     parts.Add("indestructible cover");
             }
 
-            // Line of sight from the selected character to this tile (opt-in, toggled with V).
+            // Line of sight from the selected character to this tile (a setting).
             if (ModConfig.AnnounceLineOfSight)
             {
                 string los = GetLineOfSightDescription();
@@ -610,7 +581,7 @@ namespace Wasteland2AccessibilityMod.States
             }
 
             // Whether the selected ranger could actually walk here, and what is shut in
-            // the way when they can't (opt-in, toggled with P).
+            // the way when they can't (a setting).
             if (ModConfig.AnnounceReachability)
             {
                 string reach = Reachability.Describe(Rangers.Selected(), CursorPosition);
@@ -676,8 +647,7 @@ namespace Wasteland2AccessibilityMod.States
                 }
             }
 
-            string announcement = string.Join(", ", parts.ToArray());
-            ScreenReaderManager.SpeakInterrupt(announcement);
+            SayTile(parts, detailed);
         }
 
         // "in sight" / "out of sight" for the selected character, or null when

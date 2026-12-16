@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
@@ -20,7 +20,7 @@ namespace Wasteland2AccessibilityMod.States
 
         public override string GetHelpText()
         {
-            return "Conversation. Up and Down move through the options, Enter selects. " +
+            return "Conversation. Up and Down move through the options, Tab repeats the current one, Enter selects. " +
                    "While the speaker is still talking, Enter skips the voiceover instead of selecting. " +
                    "Skill-check options announce the required level and whether you pass; " +
                    "goodbye options announce as ends conversation.";
@@ -285,6 +285,12 @@ namespace Wasteland2AccessibilityMod.States
                     selectedIndex = 0;
                     AnnounceCurrentOptionQueued();
                 }
+            }
+
+            if (Input.GetKeyDown(KeyCode.Tab))
+            {
+                AnnounceCurrentOption();
+                return true;
             }
 
             // Down arrow - next option

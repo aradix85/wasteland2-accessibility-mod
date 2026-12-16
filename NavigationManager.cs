@@ -17,70 +17,46 @@ namespace Wasteland2AccessibilityMod
         Containers, // Lootable containers, lockers, etc.
         Objects,    // Doors, switches, computers, etc.
         Exits,      // Map exits and area transitions (SceneLoad)
-        Places,     // Names on the game's map (MinimapPointOfInterest). Not interactables.
         Examine,    // Examinable/perception objects (descriptions, clues)
         Loot,       // Ground items and loot piles
-        Cover,      // Cover positions (Cover components: short / tall). Not interactables.
-        Labels,     // Tiles the player has labelled (LocationLabels). Not interactables.
         Misc        // Everything else (teleporters, dig spots, etc.)
     }
 
     public static class NavigationManager
     {
-        private static List<InteractableNexus> filteredInteractables = new List<InteractableNexus>();
-        private static int currentIndex = -1;
-
-        // Separate tracking for keyboard-selected interactable (via cycling)
-        // This is NOT overwritten by proximity announcements
-        private static InteractableNexus selectedInteractable = null;
-
-        /// <summary>
-        /// The currently selected interactable from cycling (PageUp/PageDown).
-        /// Used by MapCursorState to jump the cursor to this object's position.
-        /// </summary>
-        public static InteractableNexus SelectedInteractable => selectedInteractable;
-
-        // Category filtering
-        private static InteractableCategory currentCategory = InteractableCategory.All;
-        private static readonly InteractableCategory[] categoryOrder =
+        /// <summary>Something the scanner can stand on: an object or a person, or only a named place.</summary>
+        private sealed class ScanItem
         {
-            InteractableCategory.All,
-            InteractableCategory.Party,
-            InteractableCategory.Characters,
-            InteractableCategory.Containers,
-            InteractableCategory.Objects,
-            InteractableCategory.Exits,
-            InteractableCategory.Places,
-            InteractableCategory.Examine,
-            InteractableCategory.Loot,
-            InteractableCategory.Cover,
-            InteractableCategory.Labels,
-            InteractableCategory.Misc
+            public InteractableNexus Nexus;
+            public Vector3 Place;
+            public string Label;
+
+            public bool IsPlace => Label != null;
+        }
+
+        private enum Group { All, People, Things, WaysAndPlaces, CoverAndLabels }
+
+        private static readonly string[] GroupNames = { "All", "People", "Things", "Exits and places", "Cover and labels" };
+        private static readonly string[] NothingInGroup =
+        {
+            "Nothing in sight", "Nobody in sight", "Nothing in sight", "No exits or places known yet",
+            "No cover in sight and no labels here"
         };
 
-        // --- Point categories (Cover, Labels) ---
-        // Some things worth cycling to aren't InteractableNexuses at all: cover comes from
-        // Cover components, and a player label belongs to a bare tile that may hold nothing.
-        // Both are just "a world position with a name", so they share one parallel path: a
-        // list of points, cycled and announced like interactables but without game
-        // selection/highlight (announce only — there is nothing to select or highlight).
-        private struct ScanPoint
-        {
-            public Vector3 Position;
-            public string Label;
-        }
-        private static readonly List<ScanPoint> points = new List<ScanPoint>();
-        private static int pointIndex = -1;
-        private static bool hasSelectedPoint = false;
-        private static ScanPoint selectedPoint;
+        private static readonly List<ScanItem> items = new List<ScanItem>();
+        private static Group group = Group.All;
+        private static int index = -1;
 
-        /// <summary>True while the scanner is on a category backed by points rather than
-        /// interactables (Cover, Labels), so callers use the SelectedPoint* API instead of
-        /// SelectedInteractable.</summary>
-        private static bool IsPointCategory =>
-            currentCategory == InteractableCategory.Cover ||
-            currentCategory == InteractableCategory.Places ||
-            currentCategory == InteractableCategory.Labels;
+        // What was found last. It stays, also when another group is chosen.
+        private static ScanItem found;
+
+        /// <summary>The object or person found last, or null.</summary>
+        public static InteractableNexus SelectedInteractable => found == null ? null : found.Nexus;
+
+        /// <summary>Where the place, label or cover found last is; null when something else was.</summary>
+        public static Vector3? SelectedPointPosition => found != null && found.IsPlace ? found.Place : (Vector3?)null;
+
+        public static string SelectedPointLabel => found == null ? null : found.Label;
 
         /// <summary>The scanner stands on something else now; the tile cursor goes along to its tile.</summary>
         public static event System.Action<Vector3> SelectionMoved;
@@ -90,197 +66,58 @@ namespace Wasteland2AccessibilityMod
             if (SelectionMoved != null) SelectionMoved(position);
         }
 
-        /// <summary>World position of the point selected via cycling, or null.
-        /// Used by MapCursorState to jump the cursor there (Home).</summary>
-        public static Vector3? SelectedPointPosition => hasSelectedPoint ? selectedPoint.Position : (Vector3?)null;
-
-        /// <summary>Spoken label of the selected point (e.g. "Tall cover", or the player's
-        /// own label text), or null.</summary>
-        public static string SelectedPointLabel => hasSelectedPoint ? selectedPoint.Label : null;
-
-        /// <summary>Another category. What was found last stays the selection until something else is.</summary>
-        public static void SwitchCategory(int step)
-        {
-            if (!FOWHelper.IsFOWReady())
-            {
-                ScreenReaderManager.SpeakInterrupt("Still loading, try again");
-                return;
-            }
-
-            int place = System.Array.IndexOf(categoryOrder, currentCategory) + step;
-            currentCategory = categoryOrder[(place + categoryOrder.Length) % categoryOrder.Length];
-            currentIndex = -1;
-            pointIndex = -1;
-            UpdateFilteredList();
-            ScreenReaderManager.SpeakInterrupt(GetCategoryDisplayName(currentCategory) + ", " + CurrentCount() + " found");
-        }
-
         /// <summary>Another area: nothing found there yet.</summary>
         public static void Forget()
         {
-            selectedInteractable = null;
-            hasSelectedPoint = false;
-            currentIndex = -1;
-            pointIndex = -1;
+            found = null;
+            index = -1;
         }
 
-        private static string GetCategoryDisplayName(InteractableCategory category)
+        public static void SwitchCategory(int step)
         {
-            switch (category)
-            {
-                case InteractableCategory.All: return "All";
-                case InteractableCategory.Party: return "Party";
-                case InteractableCategory.Characters: return "Characters";
-                case InteractableCategory.Containers: return "Containers";
-                case InteractableCategory.Objects: return "Objects";
-                case InteractableCategory.Exits: return "Exits";
-                case InteractableCategory.Examine: return "Examine";
-                case InteractableCategory.Loot: return "Loot";
-                case InteractableCategory.Cover: return "Cover";
-                case InteractableCategory.Places: return "Places";
-                case InteractableCategory.Labels: return "Labels";
-                case InteractableCategory.Misc: return "Miscellaneous";
-                default: return "Unknown";
-            }
+            if (!IsReady()) return;
+            group = (Group)(((int)group + step + GroupNames.Length) % GroupNames.Length);
+            index = -1;
+            Scan();
+            ScreenReaderManager.SpeakInterrupt(GroupNames[(int)group] + ", " + items.Count + " found");
         }
 
-        public static void CycleNext()
+        public static void Cycle(int step)
         {
-            if (!FOWHelper.IsFOWReady())
+            if (!IsReady()) return;
+            Scan();
+            if (items.Count == 0)
             {
-                ScreenReaderManager.SpeakInterrupt("Still loading, try again");
+                index = -1;
+                ScreenReaderManager.SpeakInterrupt(NothingInGroup[(int)group]);
                 return;
             }
 
-            UpdateFilteredList();
+            index += step;
+            if (index < 0) index = items.Count - 1;
+            else if (index >= items.Count) index = 0;
 
-            if (IsPointCategory) { CyclePoint(1); return; }
-
-            if (filteredInteractables.Count == 0)
+            ScanItem item = items[index];
+            if (!item.IsPlace)
             {
-                string categoryName = GetCategoryDisplayName(currentCategory);
-                ScreenReaderManager.SpeakInterrupt($"No {categoryName.ToLower()} nearby");
-                currentIndex = -1;
+                Select(item.Nexus);
+                ScreenReaderManager.SpeakInterrupt(Describe(item.Nexus));
                 return;
             }
 
-            // Increment index with wrap-around
-            currentIndex = (currentIndex + 1) % filteredInteractables.Count;
-
-            SelectAndAnnounce(currentIndex);
+            found = item;
+            MoveSelectionTo(item.Place);
+            Vector3 from = Rangers.Selected().transform.position;
+            ScreenReaderManager.SpeakInterrupt(item.Label + ", " +
+                TileCoordinateSystem.GetDistanceText(from, item.Place) + ", " +
+                DirectionHelper.GetDirectionDescription(from, item.Place));
         }
 
-        public static void CyclePrevious()
+        private static bool IsReady()
         {
-            if (!FOWHelper.IsFOWReady())
-            {
-                ScreenReaderManager.SpeakInterrupt("Still loading, try again");
-                return;
-            }
-
-            UpdateFilteredList();
-
-            if (IsPointCategory) { CyclePoint(-1); return; }
-
-            if (filteredInteractables.Count == 0)
-            {
-                string categoryName = GetCategoryDisplayName(currentCategory);
-                ScreenReaderManager.SpeakInterrupt($"No {categoryName.ToLower()} nearby");
-                currentIndex = -1;
-                return;
-            }
-
-            // Decrement index with wrap-around
-            currentIndex--;
-            if (currentIndex < 0) currentIndex = filteredInteractables.Count - 1;
-
-            SelectAndAnnounce(currentIndex);
-        }
-
-        /// <summary>Item count for the active category (point categories ride their own list).</summary>
-        private static int CurrentCount()
-        {
-            return IsPointCategory ? points.Count : filteredInteractables.Count;
-        }
-
-        /// <summary>"No cover nearby" / "No labels in this area" — the empty-list line for
-        /// the active point category.</summary>
-        private static string EmptyPointMessage()
-        {
-            switch (currentCategory)
-            {
-                case InteractableCategory.Labels: return "No labels in this area";
-                case InteractableCategory.Places: return "No places known yet";
-                default: return "No cover nearby";
-            }
-        }
-
-        // Cycles through the active point category's positions (dir = +1 next, -1 previous),
-        // announcing the selected one with distance and direction from the player.
-        // Announce-only: no game selection or highlight, since points aren't Targetables/nexuses.
-        private static void CyclePoint(int dir)
-        {
-            if (points.Count == 0)
-            {
-                ScreenReaderManager.SpeakInterrupt(EmptyPointMessage());
-                pointIndex = -1;
-                return;
-            }
-
-            pointIndex += (dir >= 0 ? 1 : -1);
-            if (pointIndex < 0) pointIndex = points.Count - 1;
-            else if (pointIndex >= points.Count) pointIndex = 0;
-
-            selectedPoint = points[pointIndex];
-            hasSelectedPoint = true;
-            selectedInteractable = null;
-            MoveSelectionTo(selectedPoint.Position);
-            AnnouncePoint(selectedPoint);
-        }
-
-        private static void AnnouncePoint(ScanPoint point)
-        {
-            var inputManager = MonoBehaviourSingleton<InputManager>.GetInstance();
-            PC player = inputManager != null ? inputManager.GetFirstSelectedPlayer() : null;
-            if (player == null)
-            {
-                ScreenReaderManager.SpeakInterrupt(point.Label);
-                return;
-            }
-
-            string distanceStr = TileCoordinateSystem.GetDistanceText(player.transform.position, point.Position);
-            string direction = DirectionHelper.GetDirectionDescription(player.transform.position, point.Position);
-            ScreenReaderManager.SpeakInterrupt($"{point.Label}, {distanceStr}, {direction}");
-        }
-
-        public static void RepeatLastAnnouncement()
-        {
-            // Use selectedInteractable (from cycling) NOT lastAnnouncedInteractable (from proximity)
-            if (selectedInteractable == null)
-            {
-                ScreenReaderManager.SpeakInterrupt("No interactable selected");
-                return;
-            }
-
-            // Refresh the list to get current state
-            UpdateFilteredList();
-
-            // Try to find the selected interactable in the new list
-            int newIndex = filteredInteractables.IndexOf(selectedInteractable);
-
-            if (newIndex >= 0)
-            {
-                // Found it - update our index and re-announce with fresh distance/direction
-                currentIndex = newIndex;
-                ScreenReaderManager.SpeakInterrupt(Describe(selectedInteractable));
-            }
-            else
-            {
-                // Interactable no longer available (out of range or not visible)
-                ScreenReaderManager.SpeakInterrupt("Previously selected interactable is no longer available");
-                selectedInteractable = null;
-                currentIndex = -1;
-            }
+            if (FOWHelper.IsFOWReady()) return true;
+            ScreenReaderManager.SpeakInterrupt("Still loading, try again");
+            return false;
         }
 
         /// <summary>"Gun crate, labelled mine, 3 tiles, north", seen from the selected ranger.</summary>
@@ -302,12 +139,6 @@ namespace Wasteland2AccessibilityMod
             return Vector3.Distance(Rangers.Selected().transform.position, nexus.InstigatePoint);
         }
 
-        private static void SelectAndAnnounce(int index)
-        {
-            Select(filteredInteractables[index]);
-            ScreenReaderManager.SpeakInterrupt(Describe(selectedInteractable));
-        }
-
         /// <summary>Puts the scanner on something, with the tile cursor and the game's own highlight.</summary>
         public static void Select(InteractableNexus nexus)
         {
@@ -318,85 +149,55 @@ namespace Wasteland2AccessibilityMod
             input.selectedInteractable = nexus;
             if (nexus.GetHighlight() != null) nexus.GetHighlight().CursorOver();
 
-            selectedInteractable = nexus;
-            hasSelectedPoint = false;
+            found = new ScanItem { Nexus = nexus };
             MoveSelectionTo(nexus.transform.position);
         }
 
-        private static void UpdateFilteredList()
+        /// <summary>The chosen group, nearest first, and the party itself after everyone else.</summary>
+        private static void Scan()
         {
-            filteredInteractables.Clear();
-            FOWHelper.UpdateActivationTracking();
+            items.Clear();
+            Vector3 from = Rangers.Selected().transform.position;
 
-            var inputManager = MonoBehaviourSingleton<InputManager>.GetInstance();
-            if (inputManager == null) return;
-
-            PC player = inputManager.GetFirstSelectedPlayer();
-            if (player == null) return;
-
-            Vector3 playerPos = player.transform.position;
-
-            // Party category: PCs aren't in InteractableNexus.interactables when conscious,
-            // so we build the list directly from Game.party and Game.partyFollowers
-            if (currentCategory == InteractableCategory.Party)
+            if (group == Group.CoverAndLabels)
             {
-                UpdatePartyList(playerPos);
-                return;
+                AddLabelPoints();
+                AddCoverPoints();
+            }
+            else
+            {
+                if (group == Group.WaysAndPlaces) AddPlacePoints();
+                foreach (InteractableNexus nexus in GetAllVisibleInteractables())
+                {
+                    if (group != Group.All && GroupOf(nexus) != group) continue;
+                    items.Add(new ScanItem { Nexus = nexus, Place = nexus.InstigatePoint });
+                }
             }
 
-            // Cover and Labels ride their own list (world positions, not nexuses).
-            if (IsPointCategory)
+            items.Sort((a, b) =>
             {
-                UpdatePointList(playerPos);
-                return;
-            }
-
-            // For "All" category, also include party members since they're not in the interactables list
-            if (currentCategory == InteractableCategory.All)
-            {
-                UpdatePartyList(playerPos);
-                // Continue below to also add regular interactables
-            }
-
-            foreach (var nexus in InteractableNexus.interactables)
-            {
-                if (nexus == null) continue;
-                if (nexus.transform == null) continue;
-                if (!FOWHelper.PassesScannerGate(nexus)) continue;
-                if (!HasInteractionSurface(nexus)) continue;
-                if (IsLootedEmptyContainer(nexus)) continue;
-                if (IsDefusedTrap(nexus)) continue;
-                if (!MatchesCategory(nexus, currentCategory)) continue;
-                filteredInteractables.Add(nexus);
-            }
-
-            // Sort by distance (nearest first)
-            filteredInteractables = filteredInteractables
-                .OrderBy(n => Vector3.Distance(n.InstigatePoint, playerPos))
-                .ToList();
-
-            ModLog.Debug($"Filtered interactables: {filteredInteractables.Count} found (category: {currentCategory})");
+                int party = IsRanger(a).CompareTo(IsRanger(b));
+                return party != 0 ? party : Vector3.Distance(a.Place, from).CompareTo(Vector3.Distance(b.Place, from));
+            });
         }
 
-        /// <summary>
-        /// Builds the active point category's list, sorted nearest-first. Rebuilt on each
-        /// cycle (on a key press, not per frame), so a scene scan here is fine.
-        /// </summary>
-        private static void UpdatePointList(Vector3 playerPos)
+        private static bool IsRanger(ScanItem item)
         {
-            points.Clear();
+            return !item.IsPlace && GetPrimaryCategory(item.Nexus) == InteractableCategory.Party;
+        }
 
-            if (currentCategory == InteractableCategory.Labels)
-                AddLabelPoints();
-            else if (currentCategory == InteractableCategory.Places)
-                AddPlacePoints();
-            else
-                AddCoverPoints();
-
-            points.Sort((a, b) =>
-                Vector3.Distance(a.Position, playerPos).CompareTo(Vector3.Distance(b.Position, playerPos)));
-
-            ModLog.Debug($"Point list: {points.Count} points found (category: {currentCategory})");
+        private static Group GroupOf(InteractableNexus nexus)
+        {
+            switch (GetPrimaryCategory(nexus))
+            {
+                case InteractableCategory.Party:
+                case InteractableCategory.Characters:
+                    return Group.People;
+                case InteractableCategory.Exits:
+                    return Group.WaysAndPlaces;
+                default:
+                    return Group.Things;
+            }
         }
 
         /// <summary>
@@ -407,13 +208,13 @@ namespace Wasteland2AccessibilityMod
         private static void AddLabelPoints()
         {
             foreach (var labelled in LocationLabels.GetForCurrentScene())
-                points.Add(new ScanPoint { Position = labelled.Position, Label = labelled.Text });
+                items.Add(new ScanItem { Place = labelled.Position, Label = labelled.Text });
         }
 
         private static void AddPlacePoints()
         {
             foreach (MinimapPointOfInterest place in Places.Known())
-                points.Add(new ScanPoint { Position = place.transform.position, Label = Places.NameOf(place) });
+                items.Add(new ScanItem { Place = place.transform.position, Label = Places.NameOf(place) });
         }
 
         /// <summary>
@@ -433,7 +234,7 @@ namespace Wasteland2AccessibilityMod
                 if (!FOWHelper.IsVisibleThroughFOW(pos)) continue;
 
                 string label = cover.type == Cover.CoverType.Tall ? "Tall cover" : "Short cover";
-                points.Add(new ScanPoint { Position = pos, Label = label });
+                items.Add(new ScanItem { Place = pos, Label = label });
             }
         }
 
@@ -568,18 +369,6 @@ namespace Wasteland2AccessibilityMod
             return p;
         }
 
-        private static void UpdatePartyList(Vector3 playerPos)
-        {
-            AddPartyNexuses(filteredInteractables);
-
-            // Sort by distance
-            filteredInteractables = filteredInteractables
-                .OrderBy(n => Vector3.Distance(n.transform.position, playerPos))
-                .ToList();
-
-            ModLog.Debug($"Filtered party members: {filteredInteractables.Count} found");
-        }
-
         /// <summary>
         /// Appends the active party PCs and party followers (as their InteractableNexus)
         /// to <paramref name="target"/>. They aren't in InteractableNexus.interactables
@@ -650,13 +439,7 @@ namespace Wasteland2AccessibilityMod
             switch (category)
             {
                 case InteractableCategory.Party:
-                    // Party members (PCs)
-                    if (drama != null)
-                    {
-                        Mob mob = drama.GetMob();
-                        if (mob != null && mob is PC) return true;
-                    }
-                    return false;
+                    return nexus.isPC;
 
                 case InteractableCategory.Characters:
                     // NPCs (not PCs) - characters you can talk to or fight
@@ -780,15 +563,6 @@ namespace Wasteland2AccessibilityMod
                     // Check if it's a ground item drama
                     if (drama != null && drama.GetType().Name.Contains("GroundItem"))
                         return true;
-                    return false;
-
-                case InteractableCategory.Cover:
-                case InteractableCategory.Places:
-                case InteractableCategory.Labels:
-                    // Point categories: backed by world positions, never by a nexus. Handled
-                    // entirely by UpdatePointList, so no interactable belongs to them — and
-                    // they are deliberately absent from the Misc exclusions below, since a
-                    // labelled tile shouldn't drop its object out of Misc.
                     return false;
 
                 case InteractableCategory.Misc:

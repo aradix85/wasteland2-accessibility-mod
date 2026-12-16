@@ -19,7 +19,7 @@ namespace Wasteland2AccessibilityMod.States
                    "Home jumps the cursor to the selected POI, Shift Home to the party, End gives distance and direction. " +
                    "The right bracket key orders the party to the cursor, Enter interacts with a POI, Backspace stops the party. " +
                    "Space gives a cursor summary, W reads water supply, Shift W estimates the water cost to the cursor, " +
-                   "F toggles camera follow, R answers the radio, I opens character and inventory, Escape opens the pause menu. " +
+                   "R answers the radio, I opens character and inventory, Escape opens the pause menu. " +
                    "F1 to F7 select party members.";
         }
 
@@ -37,7 +37,6 @@ namespace Wasteland2AccessibilityMod.States
         private const float STEP_CHANGE_REPEAT_DELAY = 0.1f;
 
         // Camera
-        private bool cameraFollowsCursor = true;
 
         // Reflection for private fields
 
@@ -101,7 +100,7 @@ namespace Wasteland2AccessibilityMod.States
             else
             {
                 // Returning from a menu: restore camera to cursor position
-                if (cameraFollowsCursor)
+                if (ModConfig.CameraFollowsCursor)
                     SnapCameraToCursor();
             }
 
@@ -316,17 +315,6 @@ namespace Wasteland2AccessibilityMod.States
                 return true;
             }
 
-            // --- F: Toggle camera follow ---
-            if (Input.GetKeyDown(KeyCode.F))
-            {
-                cameraFollowsCursor = !cameraFollowsCursor;
-                string status = cameraFollowsCursor ? "Camera follows cursor" : "Camera stationary";
-                ScreenReaderManager.SpeakInterrupt(status);
-                if (cameraFollowsCursor)
-                    SnapCameraToCursor();
-                return true;
-            }
-
             // R: radio call
             if (Input.GetKeyDown(KeyCode.R))
             {
@@ -384,7 +372,7 @@ namespace Wasteland2AccessibilityMod.States
                 // drifts northwest from the party.
                 cursorPosition = new Vector3(newPosition.x, hit.position.y, newPosition.z);
 
-                if (cameraFollowsCursor)
+                if (ModConfig.CameraFollowsCursor)
                     SnapCameraToCursor();
 
                 // Check proximity alerts
@@ -452,7 +440,7 @@ namespace Wasteland2AccessibilityMod.States
             cursorPosition = WorldMapParty.Instance.transform.position;
             WorldMapProximityAlert.Reset();
 
-            if (cameraFollowsCursor)
+            if (ModConfig.CameraFollowsCursor)
                 SnapCameraToCursor();
 
             lastAnnouncement = "Cursor at party position";
@@ -484,7 +472,7 @@ namespace Wasteland2AccessibilityMod.States
 
             WorldMapProximityAlert.Reset();
 
-            if (cameraFollowsCursor)
+            if (ModConfig.CameraFollowsCursor)
                 SnapCameraToCursor();
 
             // Announce what's at the cursor now

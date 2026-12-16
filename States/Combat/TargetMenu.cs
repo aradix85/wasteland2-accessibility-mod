@@ -27,7 +27,7 @@ namespace Wasteland2AccessibilityMod.States
 
         public bool IsOpen => actions.IsOpen;
 
-        public void Open(Mob enemy)
+        public void Open(Mob enemy, string startsWith = "")
         {
             target = enemy;
             showsInfo = false;
@@ -43,7 +43,7 @@ namespace Wasteland2AccessibilityMod.States
 
             string ammo = GetAmmoStats(CombatFacts.CurrentActor() as PC);
             if (!string.IsNullOrEmpty(ammo)) name += ", " + ammo;
-            actions.Open(name + ", Actions tab, " + actions.Actions.Count + " actions, left or right for Info");
+            actions.Open(name + ", Actions tab, " + actions.Actions.Count + " actions, left or right for Info", startsWith);
         }
 
         public void Reset()

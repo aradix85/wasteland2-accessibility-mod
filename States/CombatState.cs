@@ -28,8 +28,7 @@ namespace Wasteland2AccessibilityMod.States
                    "Enter on a hostile opens target actions, Enter on an ally opens their info. " +
                    "Page Up and Page Down cycle combatants and take the cursor along; Home returns to the last one, Shift Home to the current actor. " +
                    "The game's own keys: semicolon crouches, apostrophe stands, X swaps weapons, B changes the fire mode, R reloads, V ambushes. " +
-                   "Backslash gives a detailed tile readout, K toggles announcement order, Y toggles line of sight, " +
-                   "F toggles camera follow. I opens inventory on your turn. Space ends your turn.";
+                   "Backslash gives a detailed tile readout, F aims a precision shot at the enemy under the cursor. I opens inventory on your turn. Space ends your turn.";
         }
 
         // The tiles the fight is held on, and all tiles of the area around it.
@@ -250,15 +249,7 @@ namespace Wasteland2AccessibilityMod.States
 
         private bool HandleGameKeys()
         {
-            if (Input.GetKeyDown(KeyCode.K))
-            {
-                ModConfig.ToggleObjectNamesFirst();
-                return true;
-            }
-
-            // F is the game's precision shot, which the target menu offers as well.
-            if (Input.GetKeyDown(KeyCode.Y)) ModConfig.ToggleLineOfSight();
-            else if (Input.GetKeyDown(KeyCode.F)) ToggleCameraFollow();
+            if (Input.GetKeyDown(KeyCode.F)) AimPrecisely();
             else if (Input.GetKeyDown(KeyCode.I)) OpenInventory();
             else if (Input.GetKeyDown(KeyCode.Escape)) MonoBehaviourSingleton<GUIManager>.GetInstance().OpenPauseMenu();
             else return false;
@@ -266,6 +257,14 @@ namespace Wasteland2AccessibilityMod.States
             InputSuppressor.ShouldSuppressGameInput = true;
             InputSuppressor.ShouldSuppressButtonEvents = true;
             return true;
+        }
+
+        /// <summary>The game's key for a precision shot: the target menu, on the first part of the body to aim at.</summary>
+        private void AimPrecisely()
+        {
+            Mob enemy = FindMobs().Find(mob => mob.HatesParty() && mob.mobState != Mob.MobState.DEAD);
+            if (enemy == null) ScreenReaderManager.SpeakInterrupt("No enemy under the cursor to aim at");
+            else targetMenu.Open(enemy, TargetActions.Precision);
         }
 
         private static void OpenInventory()
@@ -351,7 +350,7 @@ namespace Wasteland2AccessibilityMod.States
         internal void MoveTo(Mob mob)
         {
             PlaceOn(mob);
-            if (cameraFollowsCursor) SnapCameraToCursor();
+            if (ModConfig.CameraFollowsCursor) SnapCameraToCursor();
         }
 
         internal void MoveTo(Cover cover)
@@ -359,7 +358,7 @@ namespace Wasteland2AccessibilityMod.States
             Vector3 place = cover.transform.position;
             Vector3 id = TileCoordinateSystem.GetGridId(place);
             PlaceOn(GetNodeAtGridId(new Vector3(id.x, 0, id.z)) ?? FindNearestNode(place));
-            if (cameraFollowsCursor) SnapCameraToCursor();
+            if (ModConfig.CameraFollowsCursor) SnapCameraToCursor();
         }
 
         internal void JumpTo(Cover cover)
@@ -449,7 +448,7 @@ namespace Wasteland2AccessibilityMod.States
 
             CursorGridId = result.GridId;
             CursorPosition = result.Position;
-            if (cameraFollowsCursor) SnapCameraToCursor();
+            if (ModConfig.CameraFollowsCursor) SnapCameraToCursor();
 
             // Multi-tile moves prefix the announcement with the tile count and any blocking
             // reason so the user knows the move stopped early; single steps have no prefix.
@@ -535,8 +534,6 @@ namespace Wasteland2AccessibilityMod.States
             if (!string.IsNullOrEmpty(prefix))
                 parts.Add(prefix);
 
-            string coords = FormatGridCoords(CursorGridId);
-
             // Occupants on this tile
             var mobs = FindMobs();
             var mobParts = new List<string>();
@@ -551,23 +548,10 @@ namespace Wasteland2AccessibilityMod.States
             if (node == null)
                 obstruction = DescribeOffGridTile(CursorGridId, CursorPosition);
 
-            // Add coords, occupants, and terrain in configured order
-            if (ModConfig.ObjectNamesFirst && (mobParts.Count > 0 || !string.IsNullOrEmpty(obstruction)))
-            {
-                if (!string.IsNullOrEmpty(obstruction))
-                    parts.Add(obstruction);
-                parts.AddRange(mobParts);
-                parts.Add(coords);
-            }
-            else
-            {
-                parts.Add(coords);
-                parts.AddRange(mobParts);
-                if (!string.IsNullOrEmpty(obstruction))
-                    parts.Add(obstruction);
-            }
+            if (!string.IsNullOrEmpty(obstruction)) parts.Add(obstruction);
+            parts.AddRange(mobParts);
 
-            // Line of sight from the active character to this tile (opt-in, toggled with V).
+            // Line of sight from the active character to this tile (a setting).
             if (ModConfig.AnnounceLineOfSight)
             {
                 string los = GetLineOfSightDescription(CombatFacts.CurrentActor());
@@ -665,8 +649,7 @@ namespace Wasteland2AccessibilityMod.States
                 }
             }
 
-            string announcement = string.Join(", ", parts.ToArray());
-            ScreenReaderManager.SpeakInterrupt(announcement);
+            SayTile(parts, detailed);
         }
 
         // "in sight" / "out of sight" for the active character, or null when there's

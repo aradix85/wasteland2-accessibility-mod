@@ -24,8 +24,8 @@ namespace Wasteland2AccessibilityMod.States
         {
             return "Inventory. Up and Down move within a zone, Left and Right switch Equipment and Backpack, " +
                    "or switch container when looting. Enter opens the item menu, E quick-equips or unequips. " +
-                   "Tab reads the full item info, I opens the info browser, R reads the flavor description, " +
-                   "F cycles the filter, C gives a context summary, Shift plus D dismisses a companion. " +
+                   "Tab says where you are, I opens the item info, R reads the flavor description, " +
+                   "F cycles the filter, Shift plus D dismisses a companion. " +
                    "When looting: T takes all, G distributes across the party, F1 to F7 choose the destination ranger. " +
                    "At a Ranger Locker, Left and Right also reach your own backpack at the end of the cycle, " +
                    "where Enter stores the item into the locker. " +
@@ -407,10 +407,9 @@ namespace Wasteland2AccessibilityMod.States
                 return true;
             }
 
-            // Tab - detailed item info
             if (Input.GetKeyDown(KeyCode.Tab))
             {
-                AnnounceDetailedInfo();
+                AnnounceInventoryContext();
                 return true;
             }
 
@@ -432,13 +431,6 @@ namespace Wasteland2AccessibilityMod.States
             if (Input.GetKeyDown(KeyCode.I))
             {
                 OpenInfoBrowser();
-                return true;
-            }
-
-            // C - read inventory context summary
-            if (Input.GetKeyDown(KeyCode.C))
-            {
-                AnnounceInventoryContext();
                 return true;
             }
 
@@ -526,10 +518,9 @@ namespace Wasteland2AccessibilityMod.States
                 return true;
             }
 
-            // Tab - detailed info
             if (Input.GetKeyDown(KeyCode.Tab))
             {
-                AnnounceDetailedInfo();
+                AnnounceLootContext();
                 return true;
             }
 
@@ -551,13 +542,6 @@ namespace Wasteland2AccessibilityMod.States
             if (Input.GetKeyDown(KeyCode.I))
             {
                 OpenInfoBrowser();
-                return true;
-            }
-
-            // C - read loot context summary
-            if (Input.GetKeyDown(KeyCode.C))
-            {
-                AnnounceLootContext();
                 return true;
             }
 
@@ -1496,7 +1480,7 @@ namespace Wasteland2AccessibilityMod.States
                 : "Unknown";
 
             string zoneName = currentZone == NavigationZone.Equipment ? "Equipment" : "Backpack";
-            string info = $"{pcName} inventory, {zoneName} zone, {currentList.Count} items";
+            string info = $"{pcName}, {zoneName}, {currentIndex + 1} of {currentList.Count}";
 
             // Add current filter
             var container = GetActiveInventoryContainer();
@@ -1522,12 +1506,12 @@ namespace Wasteland2AccessibilityMod.States
             if (currentZone == NavigationZone.PlayerItems)
             {
                 ScreenReaderManager.SpeakInterrupt(
-                    $"{GetPlayerBackpackLabel()}, {currentList.Count} items, " +
+                    $"{GetPlayerBackpackLabel()}, {currentIndex + 1} of {currentList.Count}, " +
                     $"Enter stores into {GetContainerName()}");
                 return;
             }
 
-            string info = $"Loot: {GetContainerName()}, {currentList.Count} items, destination: {pcName}";
+            string info = $"{GetContainerName()}, {currentIndex + 1} of {currentList.Count}, goes to {pcName}";
             if (GetDropoffMenu() != null)
                 info += ", Left or Right for " + GetPlayerBackpackLabel() + " to store items";
             ScreenReaderManager.SpeakInterrupt(info);
@@ -1558,45 +1542,6 @@ namespace Wasteland2AccessibilityMod.States
                 ScreenReaderManager.SpeakInterrupt(announcement);
             else
                 ScreenReaderManager.Speak(announcement);
-        }
-
-        private void AnnounceDetailedInfo()
-        {
-            if (currentZone == NavigationZone.Equipment)
-            {
-                if (currentIndex < 0 || currentIndex >= currentList.Count) return;
-                var slot = currentList[currentIndex] as INV_EquipmentSlot;
-                if (slot == null) return;
-
-                var equipped = slot.GetCurrentItem(false);
-                if (equipped != null)
-                {
-                    ItemInstance item = equipped.GetItem();
-                    if (item != null)
-                    {
-                        string details = InventoryFormatting.FormatDetailedItemInfo(item, GetCurrentPC());
-                        ScreenReaderManager.SpeakInterrupt(details);
-                        return;
-                    }
-                }
-                ScreenReaderManager.SpeakInterrupt($"{GetSlotName(slot.equipmentSlot)}, empty");
-            }
-            else
-            {
-                var dragDropItem = GetCurrentDragDropItem();
-                if (dragDropItem == null)
-                {
-                    ScreenReaderManager.SpeakInterrupt("No item selected");
-                    return;
-                }
-
-                ItemInstance item = dragDropItem.GetItem();
-                if (item != null)
-                {
-                    string details = InventoryFormatting.FormatDetailedItemInfo(item, GetCurrentPC());
-                    ScreenReaderManager.SpeakInterrupt(details);
-                }
-            }
         }
 
         private string FormatCurrentItemAnnouncement()
@@ -1769,7 +1714,7 @@ namespace Wasteland2AccessibilityMod.States
         {
             if (isPopupInventoryMenu)
             {
-                // In the locker's backpack zone the filter (and the C summary) must describe
+                // In the locker's backpack zone the filter (and what Tab says) must describe
                 // the ranger's grid, not the locker's — they are two separate containers.
                 if (currentZone == NavigationZone.PlayerItems)
                 {

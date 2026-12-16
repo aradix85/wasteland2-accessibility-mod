@@ -11,6 +11,9 @@ namespace Wasteland2AccessibilityMod.States
     /// <summary>The ways to attack one enemy: each firing mode, each body part, or a blast.</summary>
     public static class TargetActions
     {
+        /// <summary>What the actions that aim at one part of the body start with.</summary>
+        public const string Precision = "Precision strike";
+
         public static void Fill(List<MenuAction> actions, Mob target, CombatAim aim)
         {
             var cm = MonoBehaviourSingleton<CombatManager>.GetInstance();
@@ -220,7 +223,7 @@ namespace Wasteland2AccessibilityMod.States
                 PrecisionShotZone capturedZone = z.Zone;
                 actions.Add(new MenuAction
                 {
-                    Label = "Precision strike " + zoneName + ", " + hitInfo + dmgInfo
+                    Label = Precision + " " + zoneName + ", " + hitInfo + dmgInfo
                             + ", " + z.Effect,
                     Status = status,
                     IsEnabled = canDo,
