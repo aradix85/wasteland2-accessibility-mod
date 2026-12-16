@@ -27,6 +27,7 @@ namespace Wasteland2AccessibilityMod.States
                    "Shift L opens the combat log, L the logbook. " +
                    "Enter on a hostile opens target actions, Enter on an ally opens their info. " +
                    "Page Up and Page Down cycle combatants and take the cursor along; Home returns to the last one, Shift Home to the current actor. " +
+                   "1 to 9 use the skill or item under that number, Shift with a number chooses what goes there. " +
                    "The game's own keys: semicolon crouches, apostrophe stands, X swaps weapons, B changes the fire mode, R reloads, V ambushes. " +
                    "Backslash gives a detailed tile readout, F aims a precision shot at the enemy under the cursor. I opens inventory on your turn. Space ends your turn.";
         }
@@ -81,7 +82,8 @@ namespace Wasteland2AccessibilityMod.States
             if (aim.IsActive && HandleTargeting(aim.Cancel, aim.Shoot)) return true;
             if (!cursorInitialized) return false;
 
-            if (HandleScannerKeys() || HandleArrowKeys() || HandleJumpKeys() || HandleTileKeys())
+            if (HandleScannerKeys() || HandleArrowKeys() || HandleJumpKeys() || HandleTileKeys() ||
+                HotkeySetterState.HandleNumbers(ShiftHeld))
             {
                 SuppressAllInput();
                 return true;

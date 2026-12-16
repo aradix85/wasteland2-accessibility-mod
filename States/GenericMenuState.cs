@@ -45,6 +45,9 @@ namespace Wasteland2AccessibilityMod.States
         private List<GameObject> optionsControls = null;
         private int optionsControlIndex = -1;
 
+        // Where the choice stood when a question came on top of the menu.
+        private GameObject placeBefore;
+
         // Cached OptionsMenu reference
         private OptionsMenu cachedOptionsMenu = null;
 
@@ -145,6 +148,10 @@ namespace Wasteland2AccessibilityMod.States
                 // Not active for the companion join / dismiss roster - CNPCInfoState names
                 // each follower. Generic navigation reads every row as a bare "Dismiss".
                 if (topScreen is CNPCInfoMenu)
+                    return false;
+
+                // These have a state of their own, also while they are closing.
+                if (topScreen is EpilogueMenu || topScreen is CreditsScreen || topScreen is HUD_HotkeySetter)
                     return false;
 
                 // Active when any other menu is on top (including submenus over MainMenu)
@@ -410,6 +417,8 @@ namespace Wasteland2AccessibilityMod.States
 
         public override void OnDeactivated()
         {
+            placeBefore = optionsControls != null && optionsControlIndex >= 0 && optionsControlIndex < optionsControls.Count
+                ? optionsControls[optionsControlIndex] : null;
             lastSelectedObject = null;
             lastAnnouncedText = null;
             selectionEnsured = false;
@@ -641,10 +650,8 @@ namespace Wasteland2AccessibilityMod.States
             // If we have a control list (from OptionsMenu or BuildGridButtonList), select first item
             if (optionsControls != null && optionsControls.Count > 0)
             {
-                optionsControlIndex = 0;
-                UICamera.selectedObject = optionsControls[0];
-                lastSelectedObject = optionsControls[0];
-                ModLog.Debug($"[GenericMenuState] Selected first control: {optionsControls[0].name} (of {optionsControls.Count})");
+                optionsControlIndex = Mathf.Max(0, optionsControls.IndexOf(placeBefore));
+                UICamera.selectedObject = lastSelectedObject = optionsControls[optionsControlIndex];
                 return;
             }
 

@@ -154,6 +154,7 @@ Exploration, grid cursor:
 - Enter: open the tile's context menu. Or fire/use when a free-aim or item mode is active, or open a single ranger's info if one ranger is on the tile.
 - Backslash: detailed scan of the current tile. X: examine the first examinable object on the tile.
 - O: list every scanner-visible item (interactables, characters, party, loot) within the scan radius of the cursor, nearest first, each with its direction from the cursor. Ctrl+O / Shift+O: decrease / increase that radius, two to forty tiles (default ten).
+- 1 to 9: use the skill or item under that number, as in the game. Shift with the number chooses what goes under it.
 - Z: search the area. The party walks past everything it can reach and was not near yet, names what comes into view, and stops for an enemy, someone who calls out, something noticed, or someone hurt; Z goes on from there. Any key stops it, except Ctrl, Shift, Alt and the screen reader's own. At the end it sums up what was found and what is shut off. It stays clear of mines the party has noticed. Loading a game starts the search of that area afresh.
 - M: where you are: the area, the nearest place the map has a name for, and the exits with where they lead.
 - Every key the cursor does not use goes to the game: L opens the logbook, period answers the radio, F9 saves and F11 loads.
@@ -201,7 +202,12 @@ Combat, targeting and free aim:
 
 Combat, other:
 - The game's own keys, spoken: semicolon crouches, apostrophe stands up, X swaps weapons, B changes the fire mode, R reloads, V waits in ambush.
+- 1 to 9: use the skill or item under that number; Shift with the number chooses what goes under it.
 - I: inventory (your turn only). Escape: pause menu when no menu is open.
+
+The end of the story and the credits:
+- Each page is read when it comes and stays until Enter. Tab reads it again. Escape twice skips the rest.
+- Credits: Up / Down read line by line, Escape closes.
 
 Conversations:
 - Baseline keys move through options; Tab repeats the current one. While the NPC is still speaking, Enter skips the voiceover instead of selecting.

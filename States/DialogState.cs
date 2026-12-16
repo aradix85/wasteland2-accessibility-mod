@@ -77,6 +77,13 @@ namespace Wasteland2AccessibilityMod.States
 
             if (buttons.Count == 0) return false;
 
+            // Every key is an answer here, and the game listens for it.
+            if (Helpers.SceneQueryCache.Find<RebindPopupMenu>() != null)
+            {
+                InputSuppressor.ShouldSuppressUINavigation = true;
+                return true;
+            }
+
             if (Input.GetKeyDown(KeyCode.Tab)) AnnounceDialog();
 
             // Difficulty selection: Left/Right changes difficulty, Up/Down navigates Play/Back
@@ -601,7 +608,7 @@ namespace Wasteland2AccessibilityMod.States
                     {
                         int unitPrice = Mathf.CeilToInt(unitValue);
                         int totalPrice = Mathf.CeilToInt(current * unitValue);
-                        qtyAnnouncement += $", {unitPrice} scrap each, {totalPrice} scrap total";
+                        qtyAnnouncement += $", ${unitPrice} each, ${totalPrice} total";
                     }
 
                     qtyAnnouncement += ". Left and Right to adjust, Page Up and Page Down by 10, Home for minimum, End for maximum. Up and Down for OK or Cancel";
@@ -627,7 +634,11 @@ namespace Wasteland2AccessibilityMod.States
                 if (!string.IsNullOrEmpty(title)) announcement2 += title + ". ";
                 if (!string.IsNullOrEmpty(message)) announcement2 += message + ". ";
 
-                if (buttons.Count > 0)
+                if (modal is RebindPopupMenu)
+                {
+                    announcement2 += "Escape cancels";
+                }
+                else if (buttons.Count > 0)
                 {
                     announcement2 += $"Button: {buttons[0].Label}";
                     if (buttons.Count > 1)

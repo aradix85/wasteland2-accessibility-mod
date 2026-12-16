@@ -68,11 +68,14 @@ namespace Wasteland2AccessibilityMod
             InputRouter.Register(new KeywordEntryState()); // Priority 72 - conversation custom-keyword/password text box
             InputRouter.Register(new DialogState());       // Priority 70 - modal dialogs (highest menu priority)
             InputRouter.Register(new GameOverState());     // Priority 62 - game-over screen (party wiped) options
+            InputRouter.Register(new EpilogueState());     // Priority 61 - the end of the story, page by page
+            InputRouter.Register(new CreditsState());      // Priority 61 - the credits, line by line
             InputRouter.Register(new MainMenuState());     // Priority 60 - main menu navigation
             InputRouter.Register(new ComputerGameState()); // Priority 59 - Snake Easter-egg computer sonification
             InputRouter.Register(new KeypadState());       // Priority 58 - safe/passcode keypad popup
             InputRouter.Register(new CNPCInfoState());     // Priority 57 - companion join / dismiss roster screen
             InputRouter.Register(new ItemResultState());   // Priority 56 - field-strip result popup (overlays inventory)
+            InputRouter.Register(new HotkeySetterState()); // Priority 56 - what goes under a number key (Shift+1 to 9)
             InputRouter.Register(new GenericMenuState());  // Priority 55 - generic popup menus (Options, Load/Save, etc.)
             InputRouter.Register(new ItemDropoffState());   // Priority 54 - conversation give-item screen (ItemDropoffMenu)
             InputRouter.Register(new ConversationState()); // Priority 50 - dialogue navigation

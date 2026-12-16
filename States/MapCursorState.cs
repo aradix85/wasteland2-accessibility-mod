@@ -29,6 +29,7 @@ namespace Wasteland2AccessibilityMod.States
                    "N names this location so you can find it again, and repeating N on a labelled tile edits it, " +
                    "M tells where you are: the area, the nearest place and the exits, " +
                    "Home returns to what the scanner found last, Shift Home jumps to the party leader. " +
+                   "1 to 9 use the skill or item under that number, Shift with a number chooses what goes there. " +
                    "Z searches the area on foot until there is something to decide, and any key stops it. " +
                    "Scanner: Page Up and Page Down cycle what is nearby and take the cursor along, so Enter uses it and the right bracket walks there, Ctrl Page Up and Ctrl Page Down choose all, people, things, exits and places, or cover and labels. " +
                    "Shift S opens the settings, such as reach checks and line of sight. Always on: F1 to F7 select party members, F10 toggles camera lock, " +
@@ -135,7 +136,8 @@ namespace Wasteland2AccessibilityMod.States
             }
 
             InputSuppressor.ShouldSuppressGameInput = true;
-            if (HandleArrowKeys() || HandleJumpKeys() || HandleTileKeys())
+            if (HandleArrowKeys() || HandleJumpKeys() || HandleTileKeys() ||
+                HotkeySetterState.HandleNumbers(ShiftHeld))
             {
                 // A key used here must not also do what the game has it for: X swaps weapons there. Every
                 // other key goes through, so that F9 saves and F11 loads.
