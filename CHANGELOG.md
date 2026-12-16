@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.9.0] - unreleased
+## [0.9.0-beta] — 2026-12-17
 
 The first version of this fork, for the game with the Fan-Made Patch by Executor_. Everything below is compared with Berenion's 0.8.8.
 
