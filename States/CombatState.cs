@@ -82,7 +82,7 @@ namespace Wasteland2AccessibilityMod.States
 
             if (HandleScannerKeys() || HandleArrowKeys() || HandleJumpKeys() || HandleTileKeys())
             {
-                SuppressInput();
+                SuppressAllInput();
                 return true;
             }
             if (HandleGameKeys()) return true;

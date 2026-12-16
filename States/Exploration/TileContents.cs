@@ -62,7 +62,6 @@ namespace Wasteland2AccessibilityMod.States
                         if (!npc.gameObject.activeInHierarchy) continue;
                         if (npc.mobState == Mob.MobState.DEAD) continue;
                         if (npc.isHidden) continue;
-                        if (IsMobPerceptionGated(npc)) continue;
                         if (!FOWHelper.IsVisibleThroughFOW(npc.transform.position)) continue;
 
                         if (cursor.IsOnCurrentTile(npc.transform.position))
@@ -80,7 +79,6 @@ namespace Wasteland2AccessibilityMod.States
                         if (follower == null || follower.gameObject == null) continue;
                         if (!follower.gameObject.activeInHierarchy) continue;
                         if (follower.isHidden) continue;
-                        if (IsMobPerceptionGated(follower)) continue;
                         if (!FOWHelper.IsVisibleThroughFOW(follower.transform.position)) continue;
 
                         if (cursor.IsOnCurrentTile(follower.transform.position))
@@ -190,7 +188,7 @@ namespace Wasteland2AccessibilityMod.States
                 name = ObjectNames.OfObject(nexus);
 
             if (string.IsNullOrEmpty(name))
-                name = FreeAimHelper.PrettifyPropName(obj.gameObject.name);
+                name = PrefabNames.Describe(obj.gameObject.name);
 
             // A contact-detonating prop (propane tank) is shot like any other destructible,
             // but the blast also catches anyone standing next to it — worth flagging when
@@ -199,19 +197,6 @@ namespace Wasteland2AccessibilityMod.States
                 name += ", explosive";
 
             return name;
-        }
-
-        // True when the mob has an InteractableNexus that's still perception-gated
-        // (e.g. Dr. Larsen masquerading as a corpse — only revealed once the
-        // party's perception roll passes). FOWHelper.IsPerceptionGated returns
-        // false for nexuses without a perception challenge, so this is a no-op
-        // for ordinary enemies/NPCs.
-        private static bool IsMobPerceptionGated(Mob mob)
-        {
-            if (mob == null || mob.gameObject == null) return false;
-            var nexus = mob.GetComponent<InteractableNexus>();
-            if (nexus == null) return false;
-            return FOWHelper.IsPerceptionGated(nexus);
         }
 
         /// <summary>

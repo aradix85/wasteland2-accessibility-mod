@@ -3,26 +3,34 @@ using UnityEngine;
 namespace Wasteland2AccessibilityMod.Helpers
 {
     /// <summary>
-    /// Cardinal direction lookup tables shared across map cursor, combat,
-    /// and world map navigation. Index 0..3 is N/E/S/W, matching how the
-    /// game stores cover (forward/right/back/left) and how arrow keys are
-    /// dispatched (Up/Right/Down/Left).
+    /// North, east, south and west on the tile grid, numbered 0 to 3 as the arrow keys Up, Right, Down
+    /// and Left. Most areas have north along the z axis, but some are turned, and the game's compass,
+    /// its map and what people say go by that. The grid cannot turn with it, so there north is the side
+    /// of a tile nearest to it.
     /// </summary>
     public static class CardinalDirections
     {
-        /// <summary>Spoken names: north, east, south, west.</summary>
         public static readonly string[] Names = { "north", "east", "south", "west" };
 
-        /// <summary>
-        /// World-space unit vectors for each cardinal: +Z (forward) =
-        /// north, +X (right) = east, -Z (back) = south, -X (left) = west.
-        /// </summary>
-        public static readonly Vector3[] Vectors =
+        private static readonly Vector3[] Sides = { Vector3.forward, Vector3.right, Vector3.back, Vector3.left };
+
+        /// <summary>Where north lies in this area, in degrees clockwise from the z axis.</summary>
+        public static float TrueNorth => MonoBehaviourSingleton<Game>.HasInstance()
+            ? MonoBehaviourSingleton<Game>.GetInstance().YRotTrueNorth
+            : 0f;
+
+        private static int QuarterTurns => Mathf.RoundToInt(Mathf.Repeat(TrueNorth, 360f) / 90f) % 4;
+
+        /// <summary>One step in that direction.</summary>
+        public static Vector3 Step(int direction)
         {
-            Vector3.forward,
-            Vector3.right,
-            Vector3.back,
-            Vector3.left
-        };
+            return Sides[(direction + QuarterTurns) % 4];
+        }
+
+        /// <summary>What to call a side of a tile, numbered as the game stores cover: z, x, and back again.</summary>
+        public static string NameOfSide(int side)
+        {
+            return Names[(side - QuarterTurns + 4) % 4];
+        }
     }
 }

@@ -29,7 +29,7 @@ namespace Wasteland2AccessibilityMod
         /// Active reveal mode for the scanner / tile cursor. Set from ModConfig on
         /// load and when the accessibility settings menu cycles it. Only the
         /// mode-aware gate (<see cref="PassesScannerGate"/>) and name masking read
-        /// this — the strict primitives (IsVisibleToSighted, IsPerceptionGated,
+        /// this — the strict primitives (IsVisibleToSighted, GivesAwayUnknownPlace,
         /// IsDiscoveredNormally) stay true to real fog state regardless.
         /// </summary>
         public static ScannerRevealMode RevealMode { get; set; } = ScannerRevealMode.Normal;
@@ -233,7 +233,7 @@ namespace Wasteland2AccessibilityMod
 
         /// <summary>
         /// Directly marks a nexus as recently activated, bypassing the teleporter
-        /// destination filter in IsPerceptionGated. Use this when a Harmony patch
+        /// destination filter in GivesAwayUnknownPlace. Use this when a Harmony patch
         /// observes a door being activated by a perception check.
         /// </summary>
         public static void MarkAsRecentlyActivated(InteractableNexus nexus)
@@ -245,48 +245,15 @@ namespace Wasteland2AccessibilityMod
         }
 
         /// <summary>
-        /// Returns true if the interactable should be FILTERED OUT. Covers two
-        /// independent cases:
-        ///
-        /// 1. Perception-REWARD items: skob has a difficulty > None and hasn't
-        ///    been perceived yet. Design choice (not strict sighted-fidelity):
-        ///    a sighted player can visually see and click these before the
-        ///    perception challenge passes (game's mouse path gates on
-        ///    skob.hidden, not perceived). But for the accessibility UX we want
-        ///    these to remain "a surprise" until the party actually passes the
-        ///    perception roll, matching the discovery beat a sighted player
-        ///    experiences when the sparkle pops. Items with skob.hidden=true
-        ///    are already handled upstream by <see cref="IsNexusVisible"/>.
-        ///
-        /// 2. Teleporters whose destination is far away and in unexplored fog —
-        ///    avoids revealing paths the party hasn't discovered. Runtime-
-        ///    activated teleporters (perception-revealed ShortcutDoors) bypass,
-        ///    as do normal pokable "door" teleporters the party can already see
-        ///    and walk up to (cave entrances, building doors).
+        /// A passage that would give away a place the party does not know: it is blocked for now, and it
+        /// leads far off into unexplored ground. A door that can simply be used is never withheld, nor is
+        /// one a perception check has just opened up.
+        /// What the game itself hides until someone notices it is kept back by IsNexusVisible; everything
+        /// else that merely has something to notice about it, a sighted player sees standing there.
         /// </summary>
-        public static bool IsPerceptionGated(InteractableNexus nexus)
+        public static bool GivesAwayUnknownPlace(InteractableNexus nexus)
         {
-            if (nexus == null) return false;
-
-            // Mobs (NPCs, enemies) are never perception-gated. The character is standing
-            // in plain sight and must stay selectable so the player can talk to / recruit /
-            // fight them. Some NPCs (Angela Deth, door-guard grenadiers, etc.) carry a
-            // SkillObject_Examine with a difficulty — that is a bonus lore descriptor, NOT
-            // a hidden-until-perceived reward. The game's own click gate
-            // (InputManager.CheckInstigateDrama) blocks interaction only on skob.hidden,
-            // never on !perceived, and mob.isHidden is already handled upstream by
-            // nexus.isVisible. The perception-reward hiding below is meant for inanimate
-            // hidden stashes only; applied to mobs it wrongly makes recruitable/quest NPCs
-            // unselectable.
-            if (nexus.isMob)
-                return false;
-
-            SkillObject_Examine skob = nexus.skobExamine;
-            if (skob == null && nexus.gameObject != null)
-                skob = nexus.gameObject.GetComponent<SkillObject_Examine>();
-
-            if (skob != null && skob.difficulty != SkillLevelCategory.None && !skob.perceived)
-                return true;
+            if (nexus == null || nexus.isMob) return false;
 
             if (nexus.drama != null && FOWSystem.instance != null)
             {
@@ -296,14 +263,6 @@ namespace Wasteland2AccessibilityMod
                     if (recentlyActivated.Contains(nexus))
                         return false;
 
-                    // A teleporter the party can already see and walk up to — a
-                    // normal pokable "door" like the Snarly Cave entrances or any
-                    // building door — is something a sighted player sees and uses,
-                    // so reveal it regardless of where it leads. IsVisibleToSighted
-                    // (checked before this method at every call site) has already
-                    // confirmed the door's own position is in explored fog. The
-                    // destination filter below only guards blocked/passive shortcut
-                    // teleporters whose far end is still unexplored.
                     if (!teleporter.blockPoke && !teleporter.bInstigateBlocked)
                         return false;
 
@@ -357,7 +316,7 @@ namespace Wasteland2AccessibilityMod
             if (nexus == null || nexus.gameObject == null) return false;
             if (!IsNexusVisible(nexus)) return false;
             if (!IsVisibleToSighted(nexus.gameObject)) return false;
-            if (IsPerceptionGated(nexus)) return false;
+            if (GivesAwayUnknownPlace(nexus)) return false;
             return true;
         }
 

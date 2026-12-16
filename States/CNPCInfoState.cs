@@ -151,6 +151,7 @@ namespace Wasteland2AccessibilityMod.States
             // The screen's own UIButtonKeys graph would otherwise consume the same arrows
             // and Enter, moving the highlight underneath us and double-firing buttons.
             InputSuppressor.ShouldSuppressGameInput = true;
+            InputSuppressor.ShouldSuppressButtonEvents = true;
 
             if (isDirty)
             {

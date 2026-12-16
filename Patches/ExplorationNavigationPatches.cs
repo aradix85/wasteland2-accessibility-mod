@@ -85,7 +85,7 @@ namespace Wasteland2AccessibilityMod.Patches
                 LogDoorState("ShortcutDoor", __instance.ShortcutDoor);
                 LogDoorState("ShortcutDoor2", __instance.ShortcutDoor2);
 
-                // Register activated doors so IsPerceptionGated bypasses the
+                // Register activated doors so GivesAwayUnknownPlace bypasses the
                 // teleporter destination filter for these runtime-activated doors.
                 RegisterDoorIfActive(__instance.ShortcutDoor);
                 RegisterDoorIfActive(__instance.ShortcutDoor2);

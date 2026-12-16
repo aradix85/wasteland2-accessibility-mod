@@ -52,7 +52,7 @@ namespace Wasteland2AccessibilityMod.Helpers
             bool blockAtObstacles = false,
             Func<Vector3, Vector3, bool> allowBlockedStep = null)
         {
-            Vector3 direction = CardinalDirections.Vectors[directionIndex];
+            Vector3 direction = CardinalDirections.Step(directionIndex);
             var result = new StepResult();
 
             // Single-step moves onto the target tile even when it has no walkable node

@@ -121,7 +121,7 @@ namespace Wasteland2AccessibilityMod.Core
             }
         }
 
-        private static bool InExplorationContext()
+        internal static bool InExplorationContext()
         {
             if (!MonoBehaviourSingleton<Game>.HasInstance()) return false;
             var game = MonoBehaviourSingleton<Game>.GetInstance();

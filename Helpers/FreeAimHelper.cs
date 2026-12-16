@@ -165,36 +165,5 @@ namespace Wasteland2AccessibilityMod.Helpers
             return obj.GetComponentInChildren<PropaneTankCollision>() != null;
         }
 
-        /// <summary>
-        /// Turns a prefab object name into something speakable: drops "(Clone)" and the
-        /// level designers' "- HIDDENFORBUG"-style suffixes, splits CamelCase and
-        /// underscores. "PropaneTank- HIDDENFORBUG" -&gt; "Propane Tank".
-        /// </summary>
-        public static string PrettifyPropName(string rawName)
-        {
-            if (string.IsNullOrEmpty(rawName)) return "object";
-
-            string name = rawName.Replace("(Clone)", "").Replace("_", " ");
-
-            // Designer annotations are appended after a dash (e.g. "- HIDDENFORBUG").
-            int dash = name.IndexOf('-');
-            if (dash > 0) name = name.Substring(0, dash);
-
-            name = name.Trim();
-            if (name.Length == 0) return "object";
-
-            // Split CamelCase runs so "PropaneTank" reads as two words.
-            var sb = new System.Text.StringBuilder(name.Length + 8);
-            for (int i = 0; i < name.Length; i++)
-            {
-                char c = name[i];
-                if (i > 0 && char.IsUpper(c) && !char.IsUpper(name[i - 1]) && name[i - 1] != ' ')
-                    sb.Append(' ');
-                sb.Append(c);
-            }
-
-            string result = sb.ToString().Trim();
-            return result.Length > 0 ? result : "object";
-        }
     }
 }

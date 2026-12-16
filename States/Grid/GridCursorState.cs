@@ -205,9 +205,9 @@ namespace Wasteland2AccessibilityMod.States
             if (node == null || node.cover == null) return null;
 
             var directions = new List<string>();
-            for (int i = 0; i < node.cover.Length && i < CardinalDirections.Names.Length; i++)
+            for (int i = 0; i < node.cover.Length; i++)
             {
-                if (node.cover[i]) directions.Add(CardinalDirections.Names[i]);
+                if (node.cover[i]) directions.Add(CardinalDirections.NameOfSide(i));
             }
             return directions.Count == 0 ? null : "Cover: " + string.Join(", ", directions.ToArray());
         }

@@ -8,6 +8,7 @@ namespace Wasteland2AccessibilityMod.Helpers
         private static readonly Dictionary<string, string> ByAsi = new Dictionary<string, string>
         {
             { "Poked", "Interact" },
+            { "perception", "Perception" },
             { "bruteForce", "Brute Force" },
             { "pickLock", "Pick Lock" },
             { "alarmDisarm", "Alarm Disarm" },

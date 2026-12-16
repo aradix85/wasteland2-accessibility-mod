@@ -28,6 +28,7 @@ namespace Wasteland2AccessibilityMod.States
                    "the right bracket key orders the ranger to walk to the cursor, backslash scans the tile, X examines, " +
                    "L lists everything within the scan radius of the cursor, comma and period shrink and grow that radius, " +
                    "N names this location so you can find it again, and repeating N on a labelled tile edits it, " +
+                   "M tells where you are: the area, the nearest place and the exits, " +
                    "P toggles reach checks that say whether you can get to the tile and name the closed door in the way and its coordinates, " +
                    "Home jumps to the selected interactable, Shift Home jumps to the party leader, F toggles camera follow. " +
                    "Scanner: Page Up and Page Down cycle nearby interactables, Ctrl Page Up and Ctrl Page Down cycle category, " +
@@ -120,17 +121,19 @@ namespace Wasteland2AccessibilityMod.States
 
             if (choices.IsOpen)
             {
-                SuppressInput();
+                SuppressAllInput();
                 choices.HandleInput();
                 return true;
             }
 
-            // The cursor's keys must not also do what the game has them for: X swaps weapons there,
-            // Tab selects the next creature.
             InputSuppressor.ShouldSuppressGameInput = true;
-            InputSuppressor.ShouldSuppressButtonEvents = true;
-
-            if (HandleArrowKeys() || HandleJumpKeys() || HandleTileKeys() || HandleToggleKeys()) return true;
+            if (HandleArrowKeys() || HandleJumpKeys() || HandleTileKeys() || HandleToggleKeys())
+            {
+                // A key used here must not also do what the game has it for: X swaps weapons there. Every
+                // other key goes through, so that F9 saves and F11 loads.
+                InputSuppressor.ShouldSuppressButtonEvents = true;
+                return true;
+            }
 
             SuppressHeldArrows();
             return false;
@@ -158,6 +161,7 @@ namespace Wasteland2AccessibilityMod.States
             else if (Input.GetKeyDown(KeyCode.RightBracket)) MovePartyToCursor();
             else if (Input.GetKeyDown(KeyCode.L)) AnnounceNearbyScan();
             else if (Input.GetKeyDown(KeyCode.N)) LabelCurrentTile();
+            else if (Input.GetKeyDown(KeyCode.M)) SayWhere();
             else return false;
             return true;
         }
@@ -190,11 +194,19 @@ namespace Wasteland2AccessibilityMod.States
                 aim.Cancel();
                 return true;
             }
-            if (UseASIManager.GetActiveASIName() != "useItem") return false;
+
+            string active = UseASIManager.GetActiveASIName();
+            if (string.IsNullOrEmpty(active)) return false;
 
             UseASIManager.SetActiveASIName(null);
-            ScreenReaderManager.SpeakInterrupt("Item use cancelled");
+            ScreenReaderManager.SpeakInterrupt(active == "useItem" ? "Item use cancelled" : SkillNames.Of(active) + " cancelled");
             return true;
+        }
+
+        private static void SayWhere()
+        {
+            PC leader = Rangers.Selected();
+            if (leader != null) ScreenReaderManager.SpeakInterrupt(PlaceMonitor.Describe(leader.transform.position));
         }
 
         private void ActOnTile()
@@ -386,11 +398,11 @@ namespace Wasteland2AccessibilityMod.States
 
             CombatAStarNode start = GetNodeAtGridId(CursorGridId);
 
-            // Index order N, E, S, W to match CardinalDirections.Vectors and the
+            // Index order N, E, S, W to match CardinalDirections.Step and the
             // pan/register tables in WallSonification.
             float[] openTiles = new float[4];
             for (int i = 0; i < 4; i++)
-                openTiles[i] = ProbeOpenTiles(start, CardinalDirections.Vectors[i], WallSonification.MaxTiles);
+                openTiles[i] = ProbeOpenTiles(start, CardinalDirections.Step(i), WallSonification.MaxTiles);
 
             WallSonification.UpdateFromTileDistances(openTiles);
         }
@@ -706,7 +718,7 @@ namespace Wasteland2AccessibilityMod.States
             int tileDistZ = Mathf.Abs((int)CursorGridId.z - Mathf.RoundToInt(pc.transform.position.z / TileCoordinateSystem.SquareSize));
             int tileDist = Mathf.Max(tileDistX, tileDistZ);
 
-            string subject = inputManager.isPartyGrouped ? "party" : Rangers.RawName(pc);
+            string subject = inputManager.isPartyGrouped ? "party" : ObjectNames.OfMob(pc);
             ScreenReaderManager.SpeakInterrupt("Moving " + subject + ", " + tileDist + (tileDist == 1 ? " tile" : " tiles"));
             ModLog.Debug($"[MapCursorState] Moving {subject} to cursor position {CursorPosition}");
         }
@@ -872,7 +884,7 @@ namespace Wasteland2AccessibilityMod.States
             int tileDist = Mathf.Max(tileDistX, tileDistZ);
             string direction = DirectionHelper.GetDirectionDescription(CursorPosition, targetWorldPos);
 
-            string name = UITextExtractor.CleanText(Rangers.RawName(pc)) ?? "Party";
+            string name = UITextExtractor.CleanText(ObjectNames.OfMob(pc)) ?? "Party";
             string announcement = name + ", " + tileDist + (tileDist == 1 ? " tile " : " tiles ") + direction;
             ScreenReaderManager.SpeakInterrupt(announcement);
         }
@@ -1043,7 +1055,7 @@ namespace Wasteland2AccessibilityMod.States
             if (actions.Actions.Count == 0)
                 ScreenReaderManager.SpeakInterrupt("No actions available");
             else
-                actions.Open("Actions for " + Rangers.RawName(pc) + ", " + actions.Actions.Count + " items");
+                actions.Open("Actions for " + ObjectNames.OfMob(pc) + ", " + actions.Actions.Count + " items");
         }
 
     }

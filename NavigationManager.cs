@@ -17,6 +17,7 @@ namespace Wasteland2AccessibilityMod
         Containers, // Lootable containers, lockers, etc.
         Objects,    // Doors, switches, computers, etc.
         Exits,      // Map exits and area transitions (SceneLoad)
+        Places,     // Names on the game's map (MinimapPointOfInterest). Not interactables.
         Examine,    // Examinable/perception objects (descriptions, clues)
         Loot,       // Ground items and loot piles
         Cover,      // Cover positions (Cover components: short / tall). Not interactables.
@@ -49,6 +50,7 @@ namespace Wasteland2AccessibilityMod
             InteractableCategory.Containers,
             InteractableCategory.Objects,
             InteractableCategory.Exits,
+            InteractableCategory.Places,
             InteractableCategory.Examine,
             InteractableCategory.Loot,
             InteractableCategory.Cover,
@@ -77,6 +79,7 @@ namespace Wasteland2AccessibilityMod
         /// SelectedInteractable.</summary>
         public static bool IsPointCategory =>
             currentCategory == InteractableCategory.Cover ||
+            currentCategory == InteractableCategory.Places ||
             currentCategory == InteractableCategory.Labels;
 
         /// <summary>World position of the point selected via cycling, or null.
@@ -161,6 +164,7 @@ namespace Wasteland2AccessibilityMod
                 case InteractableCategory.Examine: return "Examine";
                 case InteractableCategory.Loot: return "Loot";
                 case InteractableCategory.Cover: return "Cover";
+                case InteractableCategory.Places: return "Places";
                 case InteractableCategory.Labels: return "Labels";
                 case InteractableCategory.Misc: return "Miscellaneous";
                 default: return "Unknown";
@@ -230,9 +234,12 @@ namespace Wasteland2AccessibilityMod
         /// the active point category.</summary>
         private static string EmptyPointMessage()
         {
-            return currentCategory == InteractableCategory.Labels
-                ? "No labels in this area"
-                : "No cover nearby";
+            switch (currentCategory)
+            {
+                case InteractableCategory.Labels: return "No labels in this area";
+                case InteractableCategory.Places: return "No places known yet";
+                default: return "No cover nearby";
+            }
         }
 
         // Cycles through the active point category's positions (dir = +1 next, -1 previous),
@@ -317,7 +324,7 @@ namespace Wasteland2AccessibilityMod
             PC player = inputManager.GetFirstSelectedPlayer();
             if (player == null) return;
 
-            string name = GetInteractableName(nexus);
+            string name = ObjectNames.Of(nexus);
             string distanceStr = TileCoordinateSystem.GetDistanceText(player.transform.position, nexus.InstigatePoint);
             string direction = DirectionHelper.GetDirectionDescription(player.transform.position, nexus.InstigatePoint);
 
@@ -444,6 +451,8 @@ namespace Wasteland2AccessibilityMod
 
             if (currentCategory == InteractableCategory.Labels)
                 AddLabelPoints();
+            else if (currentCategory == InteractableCategory.Places)
+                AddPlacePoints();
             else
                 AddCoverPoints();
 
@@ -462,6 +471,12 @@ namespace Wasteland2AccessibilityMod
         {
             foreach (var labelled in LocationLabels.GetForCurrentScene())
                 points.Add(new ScanPoint { Position = labelled.Position, Label = labelled.Text });
+        }
+
+        private static void AddPlacePoints()
+        {
+            foreach (MinimapPointOfInterest place in Places.Known())
+                points.Add(new ScanPoint { Position = place.transform.position, Label = Places.NameOf(place) });
         }
 
         /// <summary>
@@ -588,7 +603,7 @@ namespace Wasteland2AccessibilityMod
         /// <summary>Public accessor for an interactable's spoken display name.</summary>
         public static string GetDisplayName(InteractableNexus nexus)
         {
-            return nexus == null ? null : GetInteractableName(nexus);
+            return nexus == null ? null : ObjectNames.Of(nexus);
         }
 
         /// <summary>
@@ -837,6 +852,7 @@ namespace Wasteland2AccessibilityMod
                     return false;
 
                 case InteractableCategory.Cover:
+                case InteractableCategory.Places:
                 case InteractableCategory.Labels:
                     // Point categories: backed by world positions, never by a nexus. Handled
                     // entirely by UpdatePointList, so no interactable belongs to them — and
@@ -861,49 +877,6 @@ namespace Wasteland2AccessibilityMod
                 default:
                     return true;
             }
-        }
-
-        private static string GetInteractableName(InteractableNexus nexus)
-        {
-            // "Unrevealed names" mode: the item is shown so the player can navigate
-            // toward it, but its identity stays hidden until genuinely discovered.
-            if (FOWHelper.RevealMode == ScannerRevealMode.RevealUnnamed &&
-                !FOWHelper.IsDiscoveredNormally(nexus))
-                return "Unrevealed";
-
-            // Try Drama system first
-            if (nexus.drama != null)
-            {
-                // Check for mob name via template
-                Mob mob = nexus.drama.GetMob();
-                if (mob != null && mob.template != null && !string.IsNullOrEmpty(mob.template.displayName))
-                {
-                    string mobName = mob.template.displayName;
-                    if (mob.IsDead) mobName += ", dead";
-                    return mobName;
-                }
-
-                // Orphaned PickupItem (post-reload corpse with no mob link). Game
-                // strips the NPC reference unless the corpse was marked persistent,
-                // so we name it by its loot instead. items.displayName resets to
-                // the default "<@>Contents" on reload, so don't bother with it.
-                var pickup = nexus.drama as PickupItem;
-                if (pickup != null)
-                {
-                    string lootName = BuildPickupLootName(pickup);
-                    if (!string.IsNullOrEmpty(lootName)) return lootName;
-                }
-            }
-
-            // Try UILabel on object
-            UILabel label = nexus.GetComponent<UILabel>();
-            if (label != null && !string.IsNullOrEmpty(label.text))
-            {
-                return UITextExtractor.CleanText(label.text);
-            }
-
-            // Fall back to cleaned GameObject name
-            return CleanGameObjectName(nexus.name);
         }
 
         internal static string BuildPickupLootName(PickupItem pickup)
@@ -942,19 +915,5 @@ namespace Wasteland2AccessibilityMod
             return "Loot: " + body;
         }
 
-        private static string CleanGameObjectName(string name)
-        {
-            if (string.IsNullOrEmpty(name)) return "Unknown object";
-
-            // Remove common suffixes/prefixes
-            name = name.Replace("(Clone)", "");
-            // Strip internal zone-marker prefix (AZ_, AZ1_, CA_, LA_, ...) before
-            // converting underscores to spaces.
-            name = System.Text.RegularExpressions.Regex.Replace(name, @"^(AZ|CA|LA)\d?_", "");
-            name = System.Text.RegularExpressions.Regex.Replace(name, @"_\d+$", "");
-            name = name.Replace("_", " ");
-
-            return name.Trim();
-        }
     }
 }

@@ -62,6 +62,13 @@ namespace Wasteland2AccessibilityMod.Core
 
         public override bool HandleInput()
         {
+            bool handled = HandleKeys();
+            if (handled) InputSuppressor.ShouldSuppressButtonEvents = true;
+            return handled;
+        }
+
+        private bool HandleKeys()
+        {
             // Camera lock toggle (F10) - works in exploration mode
             if (Input.GetKeyDown(KeyCode.F10))
             {
@@ -137,7 +144,6 @@ namespace Wasteland2AccessibilityMod.Core
             // F1-F7: switch party members
             if (HandlePartySwitch())
             {
-                InputSuppressor.ShouldSuppressButtonEvents = true;
                 return true;
             }
 
@@ -152,7 +158,6 @@ namespace Wasteland2AccessibilityMod.Core
             if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
             {
                 InteractWithSelected();
-                InputSuppressor.ShouldSuppressButtonEvents = true;
                 return true;
             }
 
@@ -160,7 +165,6 @@ namespace Wasteland2AccessibilityMod.Core
             if (Input.GetKeyDown(KeyCode.Space))
             {
                 TacticalPauseManager.TogglePause();
-                InputSuppressor.ShouldSuppressButtonEvents = true;
                 return true;
             }
 
@@ -168,7 +172,6 @@ namespace Wasteland2AccessibilityMod.Core
             if (Input.GetKeyDown(KeyCode.Backspace))
             {
                 StopPartyMovement();
-                InputSuppressor.ShouldSuppressButtonEvents = true;
                 return true;
             }
 
@@ -176,7 +179,6 @@ namespace Wasteland2AccessibilityMod.Core
             if (Input.GetKeyDown(KeyCode.R))
             {
                 MonoBehaviourSingleton<EventManager>.GetInstance().Publish(ObjectPool.Get<EventInfo_RadioAnswer>());
-                InputSuppressor.ShouldSuppressButtonEvents = true;
                 return true;
             }
 
@@ -184,7 +186,6 @@ namespace Wasteland2AccessibilityMod.Core
             if (Input.GetKeyDown(KeyCode.I))
             {
                 MonoBehaviourSingleton<GUIManager>.GetInstance().ToggleCharacterInfoMenu(true);
-                InputSuppressor.ShouldSuppressButtonEvents = true;
                 return true;
             }
 
@@ -192,7 +193,6 @@ namespace Wasteland2AccessibilityMod.Core
             if (Input.GetKeyDown(KeyCode.Escape))
             {
                 MonoBehaviourSingleton<GUIManager>.GetInstance().OpenPauseMenu();
-                InputSuppressor.ShouldSuppressButtonEvents = true;
                 return true;
             }
 

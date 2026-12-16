@@ -44,15 +44,6 @@ namespace Wasteland2AccessibilityMod.States
         // Last announcement for repeat
         private string lastAnnouncement = "";
 
-        // Cardinal directions: North, East, South, West
-        private static readonly Vector3[] DIRECTIONS =
-        {
-            new Vector3(0, 0, 1),   // North (+Z)
-            new Vector3(1, 0, 0),   // East (+X)
-            new Vector3(0, 0, -1),  // South (-Z)
-            new Vector3(-1, 0, 0)   // West (-X)
-        };
-
         public override bool IsActive
         {
             get
@@ -377,7 +368,7 @@ namespace Wasteland2AccessibilityMod.States
 
         private void MoveCursor(int directionIndex)
         {
-            Vector3 direction = DIRECTIONS[directionIndex];
+            Vector3 direction = CardinalDirections.Step(directionIndex);
             Vector3 newPosition = cursorPosition + direction * stepSize;
 
             // Tight sample radius: with the old 15f, an off-navmesh destination

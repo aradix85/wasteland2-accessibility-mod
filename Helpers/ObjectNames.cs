@@ -26,75 +26,52 @@ namespace Wasteland2AccessibilityMod.Helpers
             return "Unknown creature";
         }
 
-        public static string OfObject(InteractableNexus interactable)
+        /// <summary>Any creature or object, with its state, as the scanner says it.</summary>
+        public static string Of(InteractableNexus nexus)
         {
-            if (interactable == null) return "Unknown";
-
-            // "Unrevealed names" mode: surface the object for navigation but keep
-            // its identity (and any open/locked state suffix) hidden until the
-            // party genuinely discovers it. Mirrors NavigationManager.OfObject.
-            if (FOWHelper.RevealMode == ScannerRevealMode.RevealUnnamed &&
-                !FOWHelper.IsDiscoveredNormally(interactable))
+            // In this setting things in the fog are shown, but not what they are.
+            if (FOWHelper.RevealMode == ScannerRevealMode.RevealUnnamed && !FOWHelper.IsDiscoveredNormally(nexus))
                 return "Unrevealed";
 
-            // Try to get name from Drama
-            if (interactable.drama != null)
-            {
-                var mob = interactable.drama.GetMob();
-                if (mob != null)
-                {
-                    // Dead bodies are lootable via the nexus path. Live mobs come
-                    // through FindMobsOnTile, so skip them here to avoid duplication.
-                    if (mob is PC || mob is NPC)
-                    {
-                        if (mob.IsDead)
-                        {
-                            string deadName = OfMob(mob) ?? "corpse";
-                            return deadName + ", dead";
-                        }
-                        return null;
-                    }
-                }
+            Mob mob = MobOf(nexus);
+            if (mob != null) return mob.IsDead ? OfMob(mob) + ", dead" : OfMob(mob);
 
-                // Orphaned PickupItem (post-reload corpse with no mob link) —
-                // drama.name is the raw prefab name "PickUpItem(Clone)", so name
-                // it by its loot. See NavigationManager.OfObject.
-                var pickup = interactable.drama as PickupItem;
-                if (pickup != null)
-                {
-                    string lootName = NavigationManager.BuildPickupLootName(pickup);
-                    if (!string.IsNullOrEmpty(lootName)) return AppendState(lootName, interactable);
-                }
+            // What lies about, or a body the game no longer links to who it was.
+            var pickup = nexus.drama as PickupItem;
+            string loot = pickup == null ? null : NavigationManager.BuildPickupLootName(pickup);
+            if (!string.IsNullOrEmpty(loot)) return loot;
 
-                string dramaName = interactable.drama.name;
-                if (!string.IsNullOrEmpty(dramaName))
-                {
-                    return AppendState(UITextExtractor.CleanText(dramaName), interactable);
-                }
-            }
+            return ExitOf(nexus) ?? AppendState(PrefabNames.Describe(nexus.name), nexus);
+        }
 
-            // Try SceneLoad (exits/doors)
-            var sceneLoad = interactable.GetComponent<SceneLoad>();
-            if (sceneLoad != null)
-            {
-                return "Exit";
-            }
+        /// <summary>The same, but null for a creature alive: a tile names those by themselves.</summary>
+        public static string OfObject(InteractableNexus nexus)
+        {
+            Mob mob = MobOf(nexus);
+            return mob != null && !mob.IsDead ? null : Of(nexus);
+        }
 
-            // Try SkillObject_Examine
-            if (interactable.skobExamine != null)
-            {
-                return AppendState("Examinable object", interactable);
-            }
+        public static string ToExit(string destination)
+        {
+            return "Exit to " + UITextExtractor.CleanText(Language.Localize(destination, false, false, string.Empty));
+        }
 
-            // Fallback to GameObject name
-            string goName = interactable.gameObject.name;
-            if (!string.IsNullOrEmpty(goName))
-            {
-                goName = goName.Replace("_", " ").Replace("(Clone)", "").Trim();
-                return AppendState(goName, interactable);
-            }
+        private static string ExitOf(InteractableNexus nexus)
+        {
+            var load = nexus.drama as SceneLoad ?? nexus.GetComponent<SceneLoad>();
+            if (load != null) return ToExit(load.GetDisplayName());
 
-            return AppendState("Object", interactable);
+            string name;
+            var door = nexus.drama as InteractableLevelTeleporter;
+            return door != null && SceneLoad.dictSceneNamePublic.TryGetValue(door.LevelName, out name)
+                ? ToExit(name)
+                : null;
+        }
+
+        private static Mob MobOf(InteractableNexus nexus)
+        {
+            Mob mob = nexus.drama == null ? null : nexus.drama.GetMob();
+            return mob != null ? mob : nexus.GetComponent<Mob>();
         }
 
         // Returns a comma-separated state suffix (without leading comma) such as
