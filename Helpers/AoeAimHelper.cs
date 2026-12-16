@@ -80,6 +80,30 @@ namespace Wasteland2AccessibilityMod.Helpers
             public List<TargetableObject> Objects;
             public bool CatchesSelf;       // the thrower is inside their own blast
             public float Radius;
+
+            /// <summary>Who of your own side it would hit, the thrower first.</summary>
+            public string DescribeFriendlyFire(string thrower)
+            {
+                var names = new List<string>();
+                if (CatchesSelf) names.Add(thrower);
+                foreach (Mob friendly in Friendlies) names.Add(ObjectNames.OfMob(friendly));
+                return names.Count == 0 ? "your own side" : string.Join(", ", names.ToArray());
+            }
+
+            /// <summary>Everything it would hit, after its radius.</summary>
+            public string Describe(string thrower)
+            {
+                var parts = new List<string> { "blast radius " + TileCoordinateSystem.GetRangeText(Radius) };
+                if (Hostiles.Count > 0)
+                {
+                    parts.Add(Hostiles.Count + (Hostiles.Count == 1 ? " enemy: " : " enemies: ") +
+                        string.Join(", ", Hostiles.ConvertAll(ObjectNames.OfMob).ToArray()));
+                }
+                if (CatchesSelf || Friendlies.Count > 0) parts.Add("friendly fire on " + DescribeFriendlyFire(thrower));
+                if (Objects.Count > 0) parts.Add(Objects.Count + (Objects.Count == 1 ? " object" : " objects"));
+                if (parts.Count == 1) parts.Add("nothing in range");
+                return string.Join(", ", parts.ToArray());
+            }
         }
 
         /// <summary>
