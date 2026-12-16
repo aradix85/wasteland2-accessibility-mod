@@ -63,6 +63,7 @@ namespace Wasteland2AccessibilityMod
             InputRouter.Register(new ExplorationState());  // Priority 10 - exploration cycling
 
             // Phase 2: Menu/dialog states
+            InputRouter.Register(new HistoryState());      // Priority 95 - the last lines read back (Shift+backslash)
             InputRouter.Register(new SettingsMenuState()); // Priority 90 - modal mod-settings menu (Shift+S)
             InputRouter.Register(new KeywordEntryState()); // Priority 72 - conversation custom-keyword/password text box
             InputRouter.Register(new DialogState());       // Priority 70 - modal dialogs (highest menu priority)

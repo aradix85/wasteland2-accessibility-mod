@@ -21,8 +21,15 @@ namespace Wasteland2AccessibilityMod.States
         }
 
         /// <summary>Enter without anything in hand: a ranger's details, an object's options, or a choice between them.</summary>
-        public void Open()
+        /// <param name="chosen">What the scanner stands on, which then needs no choice; null without it.</param>
+        public void Open(InteractableNexus chosen)
         {
+            if (chosen != null && !chosen.isPC)
+            {
+                OpenOptions(chosen);
+                return;
+            }
+
             List<PC> pcs = contents.FindPCs();
             List<InteractableNexus> objects = contents.FindInteractables();
 
@@ -65,7 +72,7 @@ namespace Wasteland2AccessibilityMod.States
         /// <summary>Lists what can be done with an object. One possibility is done at once.</summary>
         private void OpenOptions(InteractableNexus target)
         {
-            string name = ObjectNames.OfObject(target) ?? "Object";
+            string name = ObjectNames.Of(target);
             choices.Clear();
             AddInteractions(target);
             AddMatchingItem(target);
@@ -160,7 +167,7 @@ namespace Wasteland2AccessibilityMod.States
                 ExplorationState.TryUseItemOnObject(target, MonoBehaviourSingleton<InputManager>.GetInstance(), pc))
                 return;
 
-            string name = ObjectNames.OfObject(target) ?? "Object";
+            string name = ObjectNames.Of(target);
             if (asi != null) UseASIManager.SetActiveASIName(asi);
             ScreenReaderManager.SpeakInterrupt(
                 asi == null ? "Interacting with " + name : "Using " + SkillNames.Of(asi) + " on " + name);
@@ -227,7 +234,7 @@ namespace Wasteland2AccessibilityMod.States
             PC pc = Prepare(target);
             if (pc == null) return;
 
-            ScreenReaderManager.SpeakInterrupt("Examining " + (ObjectNames.OfObject(target) ?? "Object"));
+            ScreenReaderManager.SpeakInterrupt("Examining " + ObjectNames.Of(target));
             if (target.drama != null)
                 Drama.ExamineDrama(target.drama, pc, dontExecute: false);
             else

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Wasteland2AccessibilityMod.Helpers
@@ -63,9 +64,25 @@ namespace Wasteland2AccessibilityMod.Helpers
                 MonoBehaviourSingleton<HUD_Controller>.GetInstance().PartyMemberCenterCamera(pc, true);
             }
 
-            string name = UITextExtractor.CleanText(
-                Language.Localize(pc.pcTemplate.displayName, false, false, string.Empty));
-            ScreenReaderManager.SpeakInterrupt($"{name}, {index + 1} of {party.Count}");
+            ScreenReaderManager.SpeakInterrupt(Condition(pc));
+        }
+
+        /// <summary>How someone is doing: "Pills, 41 of 56 health, bleeding, level up available".</summary>
+        public static string Condition(PC pc)
+        {
+            var parts = new List<string>
+            {
+                ObjectNames.OfMob(pc),
+                Mathf.RoundToInt(pc.curHP) + " of " + Mathf.RoundToInt(pc.stats.GetMaxHP()) + " health"
+            };
+            if (pc.healthState != PC.HealthState.Healthy) parts.Add(PrefabNames.Describe(pc.healthState.ToString()).ToLower());
+            foreach (var effect in pc.pcTemplate.statusEffects)
+            {
+                if (effect != null && !string.IsNullOrEmpty(effect.displayName))
+                    parts.Add(UITextExtractor.CleanText(Language.Localize(effect.displayName, false, false, string.Empty)));
+            }
+            if (pc.CanLevelUp(ignoreHealthState: true)) parts.Add("level up available");
+            return string.Join(", ", parts.ToArray());
         }
     }
 }

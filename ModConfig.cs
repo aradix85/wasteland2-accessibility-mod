@@ -27,7 +27,7 @@ namespace Wasteland2AccessibilityMod
         public static bool AnnounceLineOfSight { get; private set; } = false;
         public static bool AnnounceReachability { get; private set; } = false;
         public static bool AnnouncePartyStopped { get; private set; } = true;
-        public static bool ScannerCategorySounds { get; private set; } = true;
+        public static bool ScannerCategorySounds { get; private set; } = false;
         public static bool CursorBlockedByTerrain { get; private set; } = false;
         public static OutputMode OutputMode { get; private set; } = OutputMode.Speech;
         public static bool DebugLogging { get; private set; } = false;
@@ -138,7 +138,7 @@ namespace Wasteland2AccessibilityMod
 
             scannerCategorySoundsEntry = configCategory.CreateEntry(
                 "ScannerCategorySounds",
-                true,
+                false,
                 "Scanner Category Sounds",
                 "If true, plays a short sound cue when a new item appears in the exploration scanner, with a distinct sound per category (characters, containers, objects, exits, examine, loot, and a generic cue for miscellaneous). Party members have no cue."
             );

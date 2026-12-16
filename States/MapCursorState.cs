@@ -22,16 +22,15 @@ namespace Wasteland2AccessibilityMod.States
 
         public override string GetHelpText()
         {
-            return "Exploration. Two cursors run at once. " +
-                   "Grid cursor: arrows move one step, Shift Left and Shift Right change the step size, " +
+            return "Exploration. One cursor: arrows move one step, Shift Left and Shift Right change the step size, " +
                    "Ctrl plus an arrow moves until blocked, Tab opens the actions menu, Enter opens the tile context menu, " +
                    "the right bracket key orders the ranger to walk to the cursor, backslash scans the tile, X examines, " +
                    "O lists everything around the cursor, Shift O and Control O widen and narrow that circle, " +
                    "N names this location so you can find it again, and repeating N on a labelled tile edits it, " +
                    "M tells where you are: the area, the nearest place and the exits, " +
                    "P toggles reach checks that say whether you can get to the tile and name the closed door in the way and its coordinates, " +
-                   "Home jumps to the selected interactable, Shift Home jumps to the party leader, F toggles camera follow. " +
-                   "Scanner: Page Up and Page Down cycle nearby interactables, Ctrl Page Up and Ctrl Page Down cycle category, " +
+                   "Home returns to what the scanner found last, Shift Home jumps to the party leader, F toggles camera follow. " +
+                   "Scanner: Page Up and Page Down cycle what is nearby and take the cursor along, so Enter uses it and the right bracket walks there, Ctrl Page Up and Ctrl Page Down cycle category, " +
                    "the Labels category cycles the places you have named, " +
                    "Enter interacts. Always on: F1 to F7 select party members, F10 toggles camera lock, " +
                    "Space toggles tactical pause, I opens character and inventory, R answers the radio, " +
@@ -46,6 +45,9 @@ namespace Wasteland2AccessibilityMod.States
 
         private Dictionary<Vector3, CombatAStarNode> fullMap;
         private bool loggedNoParty;
+
+        // The cursor still stands where the scanner put it; moving it by hand ends that.
+        private bool onSelection;
 
         // Radius in tiles of the scan around the cursor (O), changed with Shift and Control.
         private int scanRadius = 10;
@@ -62,6 +64,7 @@ namespace Wasteland2AccessibilityMod.States
             contents = new TileContents(this);
             interaction = new TileInteraction(contents, choices, partyInfo);
             aim = new ExplorationAim(this, contents, choices);
+            NavigationManager.SelectionMoved += FollowSelection;
         }
 
         public override bool IsActive
@@ -221,7 +224,7 @@ namespace Wasteland2AccessibilityMod.States
             if (ExplorationAim.IsAiming) aim.Attack();
             else if (active == "useItem" && UseASIManager.GetActiveASIItem() is ItemInstance_Usable) interaction.UseItem();
             else if (!string.IsNullOrEmpty(active) && UseASIManager.IsSkillASI(active)) interaction.UseSkill(active);
-            else interaction.Open();
+            else interaction.Open(onSelection ? NavigationManager.SelectedInteractable : null);
         }
 
         public override void OnActivated()
@@ -289,6 +292,7 @@ namespace Wasteland2AccessibilityMod.States
                 CursorPosition = new Vector3(gridX * TileCoordinateSystem.SquareSize, worldPos.y, gridZ * TileCoordinateSystem.SquareSize);
             }
             cursorInitialized = true;
+            onSelection = false;
             ModLog.Debug($"[MapCursorState] Party at world ({worldPos.x:F1}, {worldPos.y:F1}, {worldPos.z:F1}) -> grid {CursorGridId}");
         }
 
@@ -373,6 +377,7 @@ namespace Wasteland2AccessibilityMod.States
 
             CursorGridId = result.GridId;
             CursorPosition = result.Position;
+            onSelection = false;
             if (cameraFollowsCursor) SnapCameraToCursor();
 
             string prefix = result.SingleStep
@@ -765,13 +770,12 @@ namespace Wasteland2AccessibilityMod.States
         }
 
         /// <summary>
-        /// Snaps the cursor to the tile that owns <paramref name="worldPos"/> and announces
-        /// it. Uses the object's natural tile (raw-rounded from world position) — where it
+        /// Puts the cursor on the tile that owns <paramref name="worldPos"/>, without a word. Uses the object's natural tile (raw-rounded from world position) — where it
         /// visually belongs, independent of whether a walkable A* node exists there. Falling
         /// back to a "nearest node" can place the cursor one tile off when the object's tile
         /// is unwalkable (walls, props) and the nearest node is on a neighbor.
         /// </summary>
-        private void SnapCursorToWorldTile(Vector3 worldPos)
+        private void PlaceOnTileOf(Vector3 worldPos)
         {
             int naturalX = Mathf.RoundToInt(worldPos.x / TileCoordinateSystem.SquareSize);
             int naturalZ = Mathf.RoundToInt(worldPos.z / TileCoordinateSystem.SquareSize);
@@ -803,10 +807,22 @@ namespace Wasteland2AccessibilityMod.States
                 CursorPosition = new Vector3(naturalX * TileCoordinateSystem.SquareSize, worldPos.y, naturalZ * TileCoordinateSystem.SquareSize);
             }
 
-            ModLog.Debug($"[JumpToSelected] worldPos={worldPos} naturalTile=({naturalX},{naturalZ}) nodeFound={(naturalTileNode != null)} CursorGridId={CursorGridId} cursorPos={CursorPosition}");
-
             SnapCameraToCursor();
+        }
+
+        private void SnapCursorToWorldTile(Vector3 worldPos)
+        {
+            PlaceOnTileOf(worldPos);
+            onSelection = true;
             AnnounceCurrentTile(detailed: false);
+        }
+
+        /// <summary>The scanner moves the cursor along, so that Enter, X and walking are about what it found.</summary>
+        private void FollowSelection(Vector3 worldPos)
+        {
+            if (!cursorInitialized) return;
+            PlaceOnTileOf(worldPos);
+            onSelection = true;
         }
 
         private void AnnounceDistanceToSelected()

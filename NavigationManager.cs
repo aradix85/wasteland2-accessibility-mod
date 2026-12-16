@@ -82,6 +82,14 @@ namespace Wasteland2AccessibilityMod
             currentCategory == InteractableCategory.Places ||
             currentCategory == InteractableCategory.Labels;
 
+        /// <summary>The scanner stands on something else now; the tile cursor goes along to its tile.</summary>
+        public static event System.Action<Vector3> SelectionMoved;
+
+        private static void MoveSelectionTo(Vector3 position)
+        {
+            if (SelectionMoved != null) SelectionMoved(position);
+        }
+
         /// <summary>World position of the point selected via cycling, or null.
         /// Used by MapCursorState to jump the cursor there (Home).</summary>
         public static Vector3? SelectedPointPosition => hasSelectedPoint ? selectedPoint.Position : (Vector3?)null;
@@ -261,6 +269,7 @@ namespace Wasteland2AccessibilityMod
 
             selectedPoint = points[pointIndex];
             hasSelectedPoint = true;
+            MoveSelectionTo(selectedPoint.Position);
             AnnouncePoint(selectedPoint);
         }
 
@@ -381,6 +390,8 @@ namespace Wasteland2AccessibilityMod
             {
                 nexus.GetHighlight().CursorOver();
             }
+
+            MoveSelectionTo(nexus.transform.position);
 
             // Announce with isFromCycling=true since this came from keyboard cycling
             AnnounceInteractable(nexus, isFromCycling: true);

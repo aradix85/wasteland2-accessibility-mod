@@ -80,7 +80,7 @@ The settings menu (Shift+S, available anywhere) lists every setting below as a n
 - AnnounceLineOfSight (default off): say whether a tile is in sight of the active character (perception in exploration, clear line of fire in combat). Toggle with Y.
 - AnnounceReachability (default off): say whether the selected ranger could get to the tile the exploration cursor is on, and name the shut door in the way, and its coordinates, when they could not. Reaching means being able to walk up to it, so a container or corpse you can stand beside counts even though its own tile is not walkable. Toggle with P.
 - AnnouncePartyStopped (default on): announce when the party finishes an ordered move and comes to rest, in exploration and on the world map. When members move separately (ungrouped), the one that stopped is named.
-- ScannerCategorySounds (default on): play a short sound cue when a new item enters the exploration scanner, with a distinct sound per category (characters, containers, objects, exits, examine, loot, and a generic cue for miscellaneous). Party members get no cue.
+- ScannerCategorySounds (default off): play a short sound cue when a new item enters the exploration scanner, with a distinct sound per category (characters, containers, objects, exits, examine, loot, and a generic cue for miscellaneous). Party members get no cue.
 - CursorBlockedByTerrain (default off): confine the exploration grid cursor to walkable ground. When on, a single step onto a wall or terrain tile is refused and the obstruction is announced instead of the cursor passing through. Multi-tile moves always stop at walls regardless.
 
 
@@ -103,7 +103,8 @@ Baseline keys are the same in nearly every list and menu. The sections below lis
 - Backslash: repeat the last announcement.
 - Shift+/ (the ? key): read back the controls for whatever screen or cursor you are in. The numpad slash works too (Shift+numpad-/), for layouts where slash is only on the numpad.
 - Shift+S: open the accessibility settings menu (a navigable on/off list of every mod setting). Works anywhere; Shift+S or Escape closes it.
-- F1 to F7: select party member 1 to 7.
+- F1 to F7: select party member 1 to 7 and hear how they are: health, what ails them, and whether a level is waiting.
+- Shift+Backslash: read back the last fifty lines, anywhere. Up is older, Down newer, Escape closes.
 The grid and combat cursors reassign Home, End, Tab, and Backslash; this is noted where it applies.
 
 Always on, in exploration and map contexts:
@@ -130,7 +131,7 @@ Generic menus (pause, options, save and load):
 - On sliders (volume, brightness): Left / Right move one notch, Shift + Left / Right jump 10 percent, Ctrl + Left / Right jump 25 percent. The end of the range is announced as minimum or maximum.
 - Save-name field: Enter saves, Escape cancels and restores the prior name; typing and Backspace work, and the last character typed is spoken.
 
-Exploration runs two cursors at once: the scanner cycles nearby interactables, and the grid cursor moves tile by tile.
+Exploration has one cursor. Arrows move it tile by tile; the scanner (PgUp / PgDn) puts it on what it finds, so that Enter uses that, X examines it and ] walks to it.
 
 Exploration, scanner:
 - PgUp / PgDn: previous / next interactable in the current category.
@@ -156,7 +157,7 @@ Exploration, grid cursor:
 - Every key the cursor does not use goes to the game: L opens the logbook, period answers the radio, F9 saves and F11 loads.
 - N: name (label) the cursor's tile, so you can recognise it later; the label reads first in the tile scan and the place cycles in the scanner's Labels category. Press N again on a labelled tile to edit it, or clear the box to remove it. To label something the scanner found, press Home first to put the cursor on it.
 - ]: order the selected ranger to walk to the cursor.
-- Home: jump the cursor to the selected interactable (the one from the scanner). End: distance and direction to it.
+- Home: take the cursor back to what the scanner found last. End: distance and direction to it.
 - Shift+Home: jump the cursor to the party leader. Shift+End: distance and direction to the leader.
 - F: toggle camera-follows-cursor. K: toggle announcement order. H: toggle elevation announcements. Y: toggle line-of-sight announcements. P: toggle reach checks.
 - Escape: cancel an active free-aim or item mode; with none active, open the pause menu.

@@ -122,6 +122,7 @@ namespace Wasteland2AccessibilityMod
             {
                 text = UITextExtractor.CleanText(text);
                 if (string.IsNullOrEmpty(text)) return;
+                States.HistoryState.Remember(text);
                 Output(text, interrupt);
             }
         }

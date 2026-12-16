@@ -78,6 +78,12 @@ namespace Wasteland2AccessibilityMod.Core
                 InputConsumedThisFrame = true;
             }
 
+            if (!cutsceneActive && HistoryKeyPressed() && !IsTextEntryActive())
+            {
+                HistoryState.Toggle();
+                InputConsumedThisFrame = true;
+            }
+
             for (int i = 0; i < states.Count; i++)
             {
                 try
@@ -165,6 +171,12 @@ namespace Wasteland2AccessibilityMod.Core
         /// <summary>
         /// True on the frame the global settings key (Shift+S) is pressed.
         /// </summary>
+        private static bool HistoryKeyPressed()
+        {
+            return Input.GetKeyDown(KeyCode.Backslash) &&
+                (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift));
+        }
+
         private static bool SettingsKeyPressed()
         {
             if (!Input.GetKeyDown(KeyCode.S)) return false;
