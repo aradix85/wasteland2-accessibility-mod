@@ -12,20 +12,20 @@ namespace Wasteland2AccessibilityMod.Helpers
     {
         // ========== Derived Stats ==========
 
-        public static string FormatDerivedStatValue(int rawValue, DerivedStat.StatDisplayType displayType)
+        public static string FormatDerivedStatValue(int rawValue, StatDisplayType displayType)
         {
             switch (displayType)
             {
-                case DerivedStat.StatDisplayType.Percent:
+                case StatDisplayType.Percent:
                     return Mathf.Clamp(rawValue, 0, 100) + "%";
-                case DerivedStat.StatDisplayType.ActionPoint:
+                case StatDisplayType.ActionPoint:
                     return rawValue + " AP";
-                case DerivedStat.StatDisplayType.CombatMovement:
+                case StatDisplayType.CombatMovement:
                     float val = (float)rawValue / 100f;
                     return val.ToString("F1");
-                case DerivedStat.StatDisplayType.Meters:
+                case StatDisplayType.Meters:
                     return rawValue + " meters";
-                case DerivedStat.StatDisplayType.Pounds:
+                case StatDisplayType.Pounds:
                     return rawValue + " lbs";
                 default:
                     return rawValue.ToString();
