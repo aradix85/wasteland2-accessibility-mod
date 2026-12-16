@@ -8,7 +8,7 @@ using Wasteland2AccessibilityMod.Helpers;
 
 namespace Wasteland2AccessibilityMod.States
 {
-    /// <summary>What was said during the fight, under L, from the newest line back.</summary>
+    /// <summary>What was said during the fight, under Shift with L, from the newest line back.</summary>
     public class CombatLogViewer
     {
         private readonly ListBrowser browser;

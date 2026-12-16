@@ -14,6 +14,7 @@ namespace Wasteland2AccessibilityMod
         private static MelonPreferences_Entry<bool> announceLineOfSightEntry;
         private static MelonPreferences_Entry<bool> announceReachabilityEntry;
         private static MelonPreferences_Entry<bool> announcePartyStoppedEntry;
+        private static MelonPreferences_Entry<bool> wallTonesEntry;
         private static MelonPreferences_Entry<bool> scannerCategorySoundsEntry;
         private static MelonPreferences_Entry<bool> cursorBlockedByTerrainEntry;
         private static MelonPreferences_Entry<int> scannerRevealModeEntry;
@@ -27,6 +28,7 @@ namespace Wasteland2AccessibilityMod
         public static bool AnnounceLineOfSight { get; private set; } = false;
         public static bool AnnounceReachability { get; private set; } = false;
         public static bool AnnouncePartyStopped { get; private set; } = true;
+        public static bool WallTones { get; private set; }
         public static bool ScannerCategorySounds { get; private set; } = false;
         public static bool CursorBlockedByTerrain { get; private set; } = false;
         public static OutputMode OutputMode { get; private set; } = OutputMode.Speech;
@@ -143,6 +145,13 @@ namespace Wasteland2AccessibilityMod
                 "If true, plays a short sound cue when a new item appears in the exploration scanner, with a distinct sound per category (characters, containers, objects, exits, examine, loot, and a generic cue for miscellaneous). Party members have no cue."
             );
 
+            wallTonesEntry = configCategory.CreateEntry(
+                "WallTones",
+                false,
+                "Wall Tones",
+                "If true, four continuous tones around the exploration cursor get louder and higher the nearer a wall is in that direction."
+            );
+
             cursorBlockedByTerrainEntry = configCategory.CreateEntry(
                 "CursorBlockedByTerrain",
                 false,
@@ -185,6 +194,7 @@ namespace Wasteland2AccessibilityMod
                 new Setting("Reachability announcements", () => AnnounceReachability, FlipReachability, "on", "off"),
                 new Setting("Party stopped notification", () => AnnouncePartyStopped, FlipPartyStopped, "on", "off"),
                 new Setting("Scanner category sounds", () => ScannerCategorySounds, FlipScannerCategorySounds, "on", "off"),
+                new Setting("Wall tones", () => WallTones, FlipWallTones, "on", "off"),
                 new Setting("Cursor stops at walls", () => CursorBlockedByTerrain, FlipCursorBlockedByTerrain, "on", "off"),
                 new Setting("Scanner reveal mode", () => FOWHelper.RevealModeText(FOWHelper.RevealMode), CycleRevealMode),
                 new Setting("Output mode", () => OutputModeText(OutputMode), CycleOutputMode),
@@ -204,6 +214,7 @@ namespace Wasteland2AccessibilityMod
             AnnounceReachability = announceReachabilityEntry.Value;
             AnnouncePartyStopped = announcePartyStoppedEntry.Value;
             ScannerCategorySounds = scannerCategorySoundsEntry.Value;
+            WallTones = wallTonesEntry.Value;
             CursorBlockedByTerrain = cursorBlockedByTerrainEntry.Value;
             DebugLogging = debugLoggingEntry.Value;
             FOWHelper.RevealMode = ClampRevealMode(scannerRevealModeEntry.Value);
@@ -318,6 +329,13 @@ namespace Wasteland2AccessibilityMod
         {
             ScannerCategorySounds = !ScannerCategorySounds;
             scannerCategorySoundsEntry.Value = ScannerCategorySounds;
+            configCategory.SaveToFile();
+        }
+
+        private static void FlipWallTones()
+        {
+            WallTones = !WallTones;
+            wallTonesEntry.Value = WallTones;
             configCategory.SaveToFile();
         }
 

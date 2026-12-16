@@ -23,9 +23,11 @@ namespace Wasteland2AccessibilityMod.States
             return "Combat, turn-based. The cursor jumps to the active actor each turn. " +
                    "Arrows move the cursor one step, Shift Left and Shift Right change the step size, " +
                    "Ctrl plus an arrow moves until blocked. The right bracket key moves the actor to the cursor, costing AP. " +
-                   "Tab opens the actions menu, T the initiative tracker, L the combat log. " +
+                   "Tab opens the actions menu, T the initiative tracker, O says who is left, how far and who is hurt, " +
+                   "Shift L opens the combat log, L the logbook. " +
                    "Enter on a hostile opens target actions, Enter on an ally opens their info. " +
-                   "Page Up and Page Down cycle combatants; Home jumps to the selected combatant, Shift Home to the current actor. " +
+                   "Page Up and Page Down cycle combatants and take the cursor along; Home returns to the last one, Shift Home to the current actor. " +
+                   "The game's own keys: semicolon crouches, apostrophe stands, X swaps weapons, B changes the fire mode, R reloads, V ambushes. " +
                    "Backslash gives a detailed tile readout, K toggles announcement order, Y toggles line of sight, " +
                    "F toggles camera follow. I opens inventory on your turn. Space ends your turn.";
         }
@@ -222,7 +224,8 @@ namespace Wasteland2AccessibilityMod.States
 
         private bool HandleTileKeys()
         {
-            if (Input.GetKeyDown(KeyCode.L)) log.Open();
+            if (Input.GetKeyDown(KeyCode.L) && ShiftHeld) log.Open();
+            else if (Input.GetKeyDown(KeyCode.O)) ScreenReaderManager.SpeakInterrupt(CombatOverview.Describe());
             else if (Input.GetKeyDown(KeyCode.Backslash)) AnnounceTile(detailed: true);
             else if (Input.GetKeyDown(KeyCode.RightBracket)) CombatMovement.MoveTo(GetNodeAtGridId(CursorGridId));
             else if (EnterPressed) return ActOnTile();
@@ -348,12 +351,17 @@ namespace Wasteland2AccessibilityMod.States
             if (cameraFollowsCursor) SnapCameraToCursor();
         }
 
-        internal void JumpTo(Cover cover)
+        internal void MoveTo(Cover cover)
         {
             Vector3 place = cover.transform.position;
             Vector3 id = TileCoordinateSystem.GetGridId(place);
             PlaceOn(GetNodeAtGridId(new Vector3(id.x, 0, id.z)) ?? FindNearestNode(place));
             if (cameraFollowsCursor) SnapCameraToCursor();
+        }
+
+        internal void JumpTo(Cover cover)
+        {
+            MoveTo(cover);
             AnnounceTile(detailed: false);
         }
 

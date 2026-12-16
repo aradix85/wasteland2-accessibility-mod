@@ -6,7 +6,7 @@ namespace Wasteland2AccessibilityMod.States
 {
     /// <summary>
     /// Page Up and Page Down in a fight: everyone in it, or only enemies or allies, or the cover
-    /// nearby, each nearest first from whoever has the turn.
+    /// nearby, each nearest first from whoever has the turn. The tile cursor goes along.
     /// </summary>
     public class CombatantScanner
     {
@@ -67,8 +67,12 @@ namespace Wasteland2AccessibilityMod.States
             index += step;
             if (index < 0) index = Count - 1;
             else if (index >= Count) index = 0;
-            ScreenReaderManager.SpeakInterrupt(
-                category == CoverSpots ? Describe(covers[index], Origin) : Describe(mobs[index]));
+            string found = category == CoverSpots ? Describe(covers[index], Origin) : Describe(mobs[index]);
+
+            // The cursor goes along, so that Enter and walking are about what was found.
+            if (category == CoverSpots) cursor.MoveTo(covers[index]);
+            else cursor.MoveTo(mobs[index]);
+            ScreenReaderManager.SpeakInterrupt(found);
         }
 
         public void JumpToSelected()
@@ -121,21 +125,13 @@ namespace Wasteland2AccessibilityMod.States
             }
 
             mobs.Clear();
-            foreach (Mob mob in CombatFacts.Combatants())
+            foreach (Mob mob in CombatFacts.InTheFight(origin))
             {
-                if (!mob.gameObject.activeInHierarchy || mob.mobState == Mob.MobState.DEAD || mob.isHidden) continue;
-
-                // Someone scripted to join later is not in the fight yet. Whether the party sees them is
-                // no reason to leave them out: that changes every frame, and the list would jump with it.
-                var npc = mob as NPC;
-                if (npc != null && npc.waitToJoinCombat) continue;
-
                 bool enemy = mob.HatesParty();
                 if (category == Enemies && !enemy) continue;
                 if (category == Allies && enemy && !(mob is PC)) continue;
                 mobs.Add(mob);
             }
-            mobs.Sort((a, b) => Nearer(origin, a, b));
         }
 
         private static int Nearer(Vector3 origin, Component a, Component b)
@@ -154,13 +150,10 @@ namespace Wasteland2AccessibilityMod.States
             Mob actor = CombatFacts.CurrentActor();
             if (actor != null && actor != mob)
             {
-                Vector3 from = actor.transform.position, to = mob.transform.position;
-                bool placed = actor.currentSquare != null && mob.currentSquare != null;
-                parts.Add(CombatFacts.TilesAndDirection(
-                    placed ? actor.currentSquare.id : Vector3.zero, from,
-                    placed ? mob.currentSquare.id : Vector3.zero, to));
+                parts.Add(CombatFacts.WhereFrom(actor, mob));
 
-                string range = CombatFacts.WeaponRange(actor, Vector3.Distance(from, to));
+                string range = CombatFacts.WeaponRange(actor,
+                    Vector3.Distance(actor.transform.position, mob.transform.position));
                 if (!string.IsNullOrEmpty(range)) parts.Add(range);
             }
 

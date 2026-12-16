@@ -86,6 +86,32 @@ namespace Wasteland2AccessibilityMod.States
             return all;
         }
 
+        /// <summary>The combatants that count now, nearest to <paramref name="origin"/> first.</summary>
+        public static List<Mob> InTheFight(Vector3 origin)
+        {
+            List<Mob> mobs = Combatants().FindAll(mob =>
+            {
+                if (!mob.gameObject.activeInHierarchy || mob.mobState == Mob.MobState.DEAD || mob.isHidden) return false;
+
+                // Someone scripted to join later is not in the fight yet. Whether the party sees them is
+                // no reason to leave them out: that changes every frame, and the list would jump with it.
+                var npc = mob as NPC;
+                return npc == null || !npc.waitToJoinCombat;
+            });
+            mobs.Sort((a, b) => Vector3.Distance(origin, a.transform.position)
+                .CompareTo(Vector3.Distance(origin, b.transform.position)));
+            return mobs;
+        }
+
+        /// <summary>Where someone is, seen from someone else: "4 tiles north".</summary>
+        public static string WhereFrom(Mob from, Mob to)
+        {
+            bool placed = from.currentSquare != null && to.currentSquare != null;
+            return TilesAndDirection(
+                placed ? from.currentSquare.id : TileCoordinateSystem.GetGridId(from.transform.position), from.transform.position,
+                placed ? to.currentSquare.id : TileCoordinateSystem.GetGridId(to.transform.position), to.transform.position);
+        }
+
         /// <summary>The distance in whole tiles and the direction, "4 tiles north".</summary>
         public static string TilesAndDirection(Vector3 fromId, Vector3 from, Vector3 toId, Vector3 to)
         {

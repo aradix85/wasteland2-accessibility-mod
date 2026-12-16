@@ -81,6 +81,7 @@ The settings menu (Shift+S, available anywhere) lists every setting below as a n
 - AnnounceReachability (default off): say whether the selected ranger could get to the tile the exploration cursor is on, and name the shut door in the way, and its coordinates, when they could not. Reaching means being able to walk up to it, so a container or corpse you can stand beside counts even though its own tile is not walkable. Toggle with P.
 - AnnouncePartyStopped (default on): announce when the party finishes an ordered move and comes to rest, in exploration and on the world map. When members move separately (ungrouped), the one that stopped is named.
 - ScannerCategorySounds (default off): play a short sound cue when a new item enters the exploration scanner, with a distinct sound per category (characters, containers, objects, exits, examine, loot, and a generic cue for miscellaneous). Party members get no cue.
+- WallTones (default off): four continuous tones around the exploration cursor, louder and higher the nearer a wall is.
 - CursorBlockedByTerrain (default off): confine the exploration grid cursor to walkable ground. When on, a single step onto a wall or terrain tile is refused and the obstruction is announced instead of the cursor passing through. Multi-tile moves always stop at walls regardless.
 
 
@@ -138,7 +139,8 @@ Exploration, scanner:
 - Ctrl+PgUp / Ctrl+PgDn: previous / next category (containers, NPCs, doors, and so on). The Places category cycles the names on the game's map, the Labels category the places you have named; Home jumps the cursor to the selected one.
 - =: toggle direction format (compass or clock).
 - K: toggle announcement order (coordinate first or object name first).
-- ' (apostrophe): announce party scrap.
+- Shift+' (apostrophe): announce party scrap.
+- The game's own keys, spoken: semicolon crouches, apostrophe stands up, Shift+X swaps weapons, B changes the fire mode.
 - Enter: interact with the item the scanner is on. If the object needs an item your party carries (a shovel for a dirt pile, say), it is used automatically.
 - Backspace: stop party movement.
 - R: answer the radio. I: open character/inventory. G: toggle group mode.
@@ -183,14 +185,15 @@ Combat, cursor:
 - Backslash: detailed tile announcement. K: toggle announcement order. Y: toggle line-of-sight (clear line of fire).
 - F: toggle camera-follows-cursor. This takes over the game's precision-shot key; precision shots are in the target menu.
 - Shift+Home: jump to the current actor. Shift+End: distance to the current actor.
-- Home: jump to the selected combatant (from PgUp/PgDn). End: distance to it.
+- Home: take the cursor back to the combatant PgUp / PgDn found last. End: distance to it.
 
 Combat, menus and review:
 - Tab: open/close the actions menu (move, attack, skills, items).
 - T: open/close the initiative tracker (turn order with HP, AP, status).
 - Enter on a hostile: target actions menu. Enter on an ally: that ranger's info.
-- L: open the combat log; L or Escape closes it.
-- PgUp / PgDn: cycle combatants. Ctrl+PgUp / Ctrl+PgDn: cycle combatant category.
+- O: the fight at a glance: whose turn and AP, the enemies left with distance and health, and which rangers are hurt.
+- Shift+L: open the combat log; L or Escape closes it. L: the game's logbook.
+- PgUp / PgDn: cycle combatants and take the cursor along, so Enter is about that one. Ctrl+PgUp / Ctrl+PgDn: cycle combatant category.
 - In the actions and target menus, baseline keys cycle entries and Enter executes. In the target menu, Left / Right switch the Actions and Info tabs.
 
 Combat, targeting and free aim:
@@ -198,6 +201,7 @@ Combat, targeting and free aim:
 - Free aim (Tab, then Free Aim): move to the target tile and press Enter to fire; Escape cancels.
 
 Combat, other:
+- The game's own keys, spoken: semicolon crouches, apostrophe stands up, X swaps weapons, B changes the fire mode, R reloads, V waits in ambush.
 - I: inventory (your turn only). Escape: pause menu when no menu is open.
 
 Conversations:

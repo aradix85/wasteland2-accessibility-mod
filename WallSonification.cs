@@ -38,48 +38,19 @@ namespace Wasteland2AccessibilityMod
         private const float NearPitchFactor = 1.6f; // pitch factor when wall is adjacent
         private const float FarPitchFactor = 0.85f; // pitch factor at MaxTiles
 
-        private static bool enabled;
         private static bool audioReady;
         private static GameObject root;
         private static AudioSource[] sources;
         private static AudioClip toneClip;
 
-        public static bool Enabled => enabled;
-
-        /// <summary>Flip the feature on/off and announce the new state.</summary>
-        public static void Toggle()
-        {
-            if (enabled) Disable();
-            else Enable();
-        }
-
-        public static void Enable()
-        {
-            if (enabled) return;
-            EnsureAudio();
-            enabled = true;
-            ScreenReaderManager.SpeakInterrupt("Wall tones on");
-            ModLog.Debug("[WallSonification] Enabled");
-        }
-
-        public static void Disable()
-        {
-            enabled = false;
-            SilenceAll();
-            ScreenReaderManager.SpeakInterrupt("Wall tones off");
-            ModLog.Debug("[WallSonification] Disabled");
-        }
-
         /// <summary>
         /// Update each looping tone from per-direction wall distances, measured in
         /// open tiles before the wall. Index order N, E, S, W. A value of
         /// <see cref="MaxTiles"/> or more means "no wall within range" (silent).
-        /// No-op when disabled.
         /// </summary>
         public static void UpdateFromTileDistances(float[] openTiles)
         {
-            if (!enabled) return;
-            if (!audioReady) return;
+            EnsureAudio();
             if (openTiles == null || openTiles.Length < 4) return;
 
             for (int i = 0; i < 4; i++)
@@ -104,7 +75,7 @@ namespace Wasteland2AccessibilityMod
             }
         }
 
-        private static void SilenceAll()
+        public static void Silence()
         {
             if (sources == null) return;
             foreach (var src in sources)

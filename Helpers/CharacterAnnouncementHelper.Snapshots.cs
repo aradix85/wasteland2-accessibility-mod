@@ -279,21 +279,8 @@ namespace Wasteland2AccessibilityMod.Helpers
             }
 
             // --- Weapon ---
-            var weaponInstance = pc.pcStats.GetWeaponInstance();
-            if (weaponInstance != null && weaponInstance.template != null)
-            {
-                string weaponName = UITextExtractor.CleanText(
-                    Language.Localize(weaponInstance.template.displayName, false, false, string.Empty));
-                string weaponLine = "Weapon: " + weaponName;
-
-                var ranged = weaponInstance as ItemInstance_WeaponRanged;
-                if (ranged != null)
-                {
-                    weaponLine += ", " + ranged.GetAmmoCount() + " of " + pc.pcStats.GetClipSize() + " ammo";
-                    if (combat && pc.IsJammed()) weaponLine += ", jammed";
-                }
-                lines.Add(weaponLine);
-            }
+            string weapon = DescribeWeapon(pc);
+            if (weapon != null) lines.Add("Weapon: " + weapon + (combat && pc.IsJammed() ? ", jammed" : ""));
 
             // --- Status Effects ---
             if (pc.template != null && pc.template.statusEffects != null
@@ -308,6 +295,18 @@ namespace Wasteland2AccessibilityMod.Helpers
             }
 
             return lines;
+        }
+
+        /// <summary>What someone holds: "9mm pistol, 8 of 12 ammo". Null with nothing in hand.</summary>
+        public static string DescribeWeapon(PC pc)
+        {
+            var weapon = pc.pcStats.GetWeaponInstance();
+            if (weapon == null || weapon.template == null) return null;
+
+            string name = UITextExtractor.CleanText(
+                Language.Localize(weapon.template.displayName, false, false, string.Empty));
+            var ranged = weapon as ItemInstance_WeaponRanged;
+            return ranged == null ? name : name + ", " + ranged.GetAmmoCount() + " of " + pc.pcStats.GetClipSize() + " ammo";
         }
 
         // ========== XP ==========

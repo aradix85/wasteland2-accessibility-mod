@@ -158,7 +158,7 @@ namespace Wasteland2AccessibilityMod.States
         {
             if (Input.GetKeyDown(KeyCode.Tab)) OpenActionsMenu();
             else if (Input.GetKeyDown(KeyCode.Backslash)) AnnounceCurrentTile(detailed: true);
-            else if (Input.GetKeyDown(KeyCode.X)) interaction.ExamineFirst();
+            else if (Input.GetKeyDown(KeyCode.X) && !ShiftHeld) interaction.ExamineFirst();
             else if (Input.GetKeyDown(KeyCode.Escape)) return CancelAim();
             else if (EnterPressed) ActOnTile();
             else if (Input.GetKeyDown(KeyCode.RightBracket)) MovePartyToCursor();
@@ -176,7 +176,6 @@ namespace Wasteland2AccessibilityMod.States
             else if (Input.GetKeyDown(KeyCode.Y)) ModConfig.ToggleLineOfSight();
             else if (Input.GetKeyDown(KeyCode.P)) ModConfig.ToggleReachability();
             else if (Input.GetKeyDown(KeyCode.F)) ToggleCameraFollow();
-            else if (Input.GetKeyDown(KeyCode.B)) ToggleWallTones();
             else return false;
             return true;
         }
@@ -187,12 +186,6 @@ namespace Wasteland2AccessibilityMod.States
             if (ShiftHeld) AdjustScanRadius(1);
             else if (CtrlHeld) AdjustScanRadius(-1);
             else AnnounceNearbyScan();
-        }
-
-        private void ToggleWallTones()
-        {
-            WallSonification.Toggle();
-            UpdateWallTones();
         }
 
         /// <summary>False when nothing was being aimed or used, so that Escape goes on to the pause menu.</summary>
@@ -238,7 +231,7 @@ namespace Wasteland2AccessibilityMod.States
             actions.Reset();
             partyInfo.Close();
             aim.ForgetConfirmations();
-            if (WallSonification.Enabled) WallSonification.Disable();
+            WallSonification.Silence();
             base.OnDeactivated();
         }
 
@@ -405,7 +398,7 @@ namespace Wasteland2AccessibilityMod.States
         /// </summary>
         private void UpdateWallTones()
         {
-            if (!WallSonification.Enabled) return;
+            if (!ModConfig.WallTones) return;
 
             CombatAStarNode start = GetNodeAtGridId(CursorGridId);
 

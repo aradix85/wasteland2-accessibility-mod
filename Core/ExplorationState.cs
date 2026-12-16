@@ -7,7 +7,7 @@ namespace Wasteland2AccessibilityMod.Core
     /// <summary>
     /// Handles keyboard input during exploration mode.
     /// Provides interactable cycling (PageUp/Down), category filtering (Ctrl+PageUp/Down),
-    /// announcement repeat (\), direction toggle (=), and scrap query (').
+    /// announcement repeat (\), direction toggle (=), and scrap query (Shift+apostrophe).
     /// Lowest priority (10) - only handles input when no menus or cursor are active.
     /// </summary>
     public class ExplorationState : AccessibilityStateBase
@@ -19,7 +19,7 @@ namespace Wasteland2AccessibilityMod.Core
         {
             return "Exploration scanner. Page Up and Page Down cycle nearby interactables, " +
                    "Ctrl Page Up and Ctrl Page Down cycle category, Enter interacts with the current item, " +
-                   "equals toggles direction format, K toggles announcement order, apostrophe announces party scrap, " +
+                   "equals toggles direction format, K toggles announcement order, Shift apostrophe announces party scrap, " +
                    "Backspace stops party movement. Always on: F1 to F7 select party members, F10 toggles camera lock, " +
                    "Space toggles tactical pause, I opens character and inventory, R answers the radio, " +
                    "G toggles group mode, Escape opens the pause menu.";
@@ -134,8 +134,8 @@ namespace Wasteland2AccessibilityMod.Core
                 return true;
             }
 
-            // Announce party scrap (')
-            if (Input.GetKeyDown(KeyCode.Quote))
+            // Announce party scrap (Shift+'); without Shift it is the game's key to stand up
+            if (Input.GetKeyDown(KeyCode.Quote) && (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)))
             {
                 AnnouncePartyScrap();
                 return true;
