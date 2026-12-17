@@ -1,6 +1,4 @@
-using System;
 using System.Collections.Generic;
-using MelonLoader;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
 
@@ -22,25 +20,27 @@ namespace Wasteland2AccessibilityMod.States
             return "Main menu. Up and Down move between entries, Enter activates the focused entry.";
         }
 
-        // Speak the "mod loaded + version" line once per session, the first
-        // time the player reaches the main menu (not buried mid-load).
-        private static bool announcedVersion = false;
+        // The version is said once, where the player first arrives, so that anyone who reports
+        // something can tell which build they have.
+        private static bool announcedVersion;
 
-        // Track the last selected object to detect external changes
-        private GameObject lastSelectedObject = null;
-
-        // Current button index for navigation
-        private int currentIndex = -1;
-
-        // Cached list of menu buttons in order
-        private List<ButtonEntry> menuButtons = new List<ButtonEntry>();
-
-        private class ButtonEntry
+        private class Entry
         {
-            public GameObject gameObject;
-            public UILabel label;
-            public UIButton button;
-            public string name;
+            public GameObject Button;
+            public string Name;
+        }
+
+        // What can be chosen now, from top to bottom.
+        private readonly List<Entry> entries = new List<Entry>();
+        private readonly ListBrowser browser;
+        private GameObject selected;
+
+        // The game looks for saved games first; until then Continue and Load cannot be chosen.
+        private bool firstEntrySaid;
+
+        public MainMenuState()
+        {
+            browser = new ListBrowser(() => entries.Count, () => Select(interrupt: true), sideways: false);
         }
 
         public override bool IsActive
@@ -58,98 +58,12 @@ namespace Wasteland2AccessibilityMod.States
             }
         }
 
-        public override bool HandleInput()
-        {
-            MainMenu menu = GetMainMenu();
-            if (menu == null) return false;
-
-            // Only rebuild if list is empty (first time or after deactivation)
-            if (menuButtons.Count == 0)
-            {
-                RebuildButtonList(menu);
-            }
-
-            // Handle Up arrow - move to previous button
-            if (Input.GetKeyDown(KeyCode.UpArrow))
-            {
-                NavigateUp();
-                return true;
-            }
-
-            // Handle Down arrow - move to next button
-            if (Input.GetKeyDown(KeyCode.DownArrow))
-            {
-                NavigateDown();
-                return true;
-            }
-
-            // Home / End - jump to first / last enabled button
-            if (Input.GetKeyDown(KeyCode.Home))
-            {
-                NavigateToEnd(fromTop: true);
-                return true;
-            }
-
-            if (Input.GetKeyDown(KeyCode.End))
-            {
-                NavigateToEnd(fromTop: false);
-                return true;
-            }
-
-            // Handle Enter key for activation
-            if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
-            {
-                ActivateSelectedButton();
-                return true;
-            }
-
-            // Check for external selection changes (mouse, etc.)
-            CheckForExternalSelectionChange();
-
-            return false;
-        }
-
         public override void OnActivated()
         {
             base.OnActivated();
-            lastSelectedObject = null;
-            currentIndex = -1;
-            menuButtons.Clear();
+            selected = null;
+            firstEntrySaid = false;
 
-            // Build button list
-            MainMenu menu = GetMainMenu();
-            if (menu != null)
-            {
-                RebuildButtonList(menu);
-
-                // Select first available button if nothing selected
-                if (menuButtons.Count > 0)
-                {
-                    // Check if something is already selected
-                    int existingIndex = FindCurrentSelectionIndex();
-                    if (existingIndex >= 0)
-                    {
-                        currentIndex = existingIndex;
-                    }
-                    else
-                    {
-                        // Select first enabled button
-                        for (int i = 0; i < menuButtons.Count; i++)
-                        {
-                            if (menuButtons[i].button == null || menuButtons[i].button.isEnabled)
-                            {
-                                currentIndex = i;
-                                SetSelection(currentIndex);
-                                break;
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Announce the menu when it becomes active. On the very first main-menu
-            // reach this session, prepend the mod-loaded + version line so a reporter
-            // can always be asked which build they're on.
             string intro = "Main Menu. Use Up and Down arrows to navigate, Enter to select.";
             if (!announcedVersion)
             {
@@ -157,317 +71,83 @@ namespace Wasteland2AccessibilityMod.States
                 intro = $"Accessibility mod for the Fan-Made Patch, version {BuildInfo.Version}. " + intro;
             }
             ScreenReaderManager.SpeakInterrupt(intro);
-
-            // Announce the current selection. Queue it (interrupt: false) so it follows
-            // the intro instead of clobbering it - otherwise the version/hint line is cut
-            // off and the user only hears the focused button name.
-            if (currentIndex >= 0 && currentIndex < menuButtons.Count)
-            {
-                AnnounceButton(currentIndex, interrupt: false);
-            }
         }
 
-        public override void OnDeactivated()
+        public override bool HandleInput()
         {
-            lastSelectedObject = null;
-            currentIndex = -1;
-            menuButtons.Clear();
-            base.OnDeactivated();
+            MainMenu menu = MonoBehaviourSingleton<GUIManager>.GetInstance().GetMainMenu();
+            FindEntries(menu);
+
+            if (browser.HandleKeys())
+            {
+                firstEntrySaid = true;
+                return true;
+            }
+
+            if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
+            {
+                if (browser.Index >= 0)
+                    entries[browser.Index].Button.SendMessage("OnClick", SendMessageOptions.DontRequireReceiver);
+                return true;
+            }
+
+            if (!firstEntrySaid && !menu.continueSpinner.activeSelf && entries.Count > 0)
+            {
+                firstEntrySaid = true;
+                Select(interrupt: false);
+            }
+            else if (firstEntrySaid && FollowGameSelection())
+            {
+                Select(interrupt: true);
+            }
+            return false;
         }
 
-        private MainMenu GetMainMenu()
+        private void FindEntries(MainMenu menu)
         {
-            if (!MonoBehaviourSingleton<GUIManager>.HasInstance()) return null;
-            return MonoBehaviourSingleton<GUIManager>.GetInstance().GetMainMenu();
+            entries.Clear();
+            Add(menu.continueButton, menu.continueLabel);
+            Add(menu.loadButton, menu.loadLabel);
+            Add(menu.newGameButton, menu.newGameLabel);
+            Add(menu.optionsButton, menu.optionsLabel);
+            Add(menu.creditsButton, menu.creditsLabel);
+            Add(menu.dlcButton.transform, menu.dlcLabel);
+            Add(menu.exitButton.transform, menu.exitGameLabel);
+
+            if (!firstEntrySaid) FollowGameSelection();
+            else browser.Index = entries.FindIndex(entry => entry.Button == selected);
+            browser.KeepInside();
         }
 
-        private void RebuildButtonList(MainMenu menu)
+        private void Add(Component part, UILabel label)
         {
-            menuButtons.Clear();
+            if (!part.gameObject.activeInHierarchy) return;
+            var button = part.GetComponent<UIButton>();
+            if (button != null && !button.isEnabled) return;
 
-            // Add buttons in visual order (top to bottom)
-            // Continue
-            if (menu.continueButton != null && menu.continueButton.gameObject.activeInHierarchy)
-            {
-                menuButtons.Add(new ButtonEntry
-                {
-                    gameObject = menu.continueButton.gameObject,
-                    label = menu.continueLabel,
-                    button = menu.continueButton,
-                    name = GetLabelText(menu.continueLabel) ?? "Continue"
-                });
-            }
-
-            // Load
-            if (menu.loadButton != null && menu.loadButton.gameObject.activeInHierarchy)
-            {
-                menuButtons.Add(new ButtonEntry
-                {
-                    gameObject = menu.loadButton.gameObject,
-                    label = menu.loadLabel,
-                    button = menu.loadButton,
-                    name = GetLabelText(menu.loadLabel) ?? "Load"
-                });
-            }
-
-            // New Game
-            if (menu.newGameButton != null && menu.newGameButton.gameObject.activeInHierarchy)
-            {
-                menuButtons.Add(new ButtonEntry
-                {
-                    gameObject = menu.newGameButton.gameObject,
-                    label = menu.newGameLabel,
-                    button = menu.newGameButton,
-                    name = GetLabelText(menu.newGameLabel) ?? "New Game"
-                });
-            }
-
-            // Options
-            if (menu.optionsButton != null && menu.optionsButton.gameObject.activeInHierarchy)
-            {
-                menuButtons.Add(new ButtonEntry
-                {
-                    gameObject = menu.optionsButton.gameObject,
-                    label = menu.optionsLabel,
-                    button = menu.optionsButton,
-                    name = GetLabelText(menu.optionsLabel) ?? "Options"
-                });
-            }
-
-            // Credits
-            if (menu.creditsButton != null && menu.creditsButton.gameObject.activeInHierarchy)
-            {
-                menuButtons.Add(new ButtonEntry
-                {
-                    gameObject = menu.creditsButton.gameObject,
-                    label = null, // creditsButton is UIButtonKeys, label is separate
-                    button = menu.creditsButton.GetComponent<UIButton>(),
-                    name = GetLabelText(menu.creditsLabel) ?? "Credits"
-                });
-            }
-
-            // Exit
-            if (menu.exitButton != null && menu.exitButton.activeInHierarchy)
-            {
-                menuButtons.Add(new ButtonEntry
-                {
-                    gameObject = menu.exitButton,
-                    label = menu.exitGameLabel,
-                    button = menu.exitButton.GetComponent<UIButton>(),
-                    name = GetLabelText(menu.exitGameLabel) ?? "Exit Game"
-                });
-            }
-
+            entries.Add(new Entry { Button = part.gameObject, Name = UITextExtractor.CleanText(label.text) });
         }
 
-        private void NavigateUp()
+        /// <summary>The game chooses for itself at the start, and with the mouse. True when that is another entry.</summary>
+        private bool FollowGameSelection()
         {
-            if (menuButtons.Count == 0) return;
+            int place = entries.FindIndex(entry => entry.Button == UICamera.selectedObject);
+            if (place < 0 || entries[place].Button == selected) return false;
 
-            // Find previous enabled button
-            int startIndex = currentIndex;
-            int newIndex = currentIndex;
-            bool wrapped = false;
-
-            do
-            {
-                newIndex--;
-                if (newIndex < 0) { newIndex = menuButtons.Count - 1; wrapped = true; }
-
-                // Check if this button is enabled
-                var entry = menuButtons[newIndex];
-                if (entry.button == null || entry.button.isEnabled)
-                {
-                    break;
-                }
-            }
-            while (newIndex != startIndex);
-
-            if (newIndex != currentIndex)
-            {
-                if (wrapped) MenuCue.PlayWrap();
-                currentIndex = newIndex;
-                SetSelection(currentIndex);
-                AnnounceButton(currentIndex);
-            }
+            browser.Index = place;
+            return true;
         }
 
-        private void NavigateDown()
+        private void Select(bool interrupt)
         {
-            if (menuButtons.Count == 0) return;
+            Entry entry = entries[browser.Index];
+            selected = entry.Button;
+            UICamera.selectedObject = selected;
+            selected.SendMessage("OnHover", true, SendMessageOptions.DontRequireReceiver);
 
-            // Find next enabled button
-            int startIndex = currentIndex;
-            int newIndex = currentIndex;
-            bool wrapped = false;
-
-            do
-            {
-                newIndex++;
-                if (newIndex >= menuButtons.Count) { newIndex = 0; wrapped = true; }
-
-                // Check if this button is enabled
-                var entry = menuButtons[newIndex];
-                if (entry.button == null || entry.button.isEnabled)
-                {
-                    break;
-                }
-            }
-            while (newIndex != startIndex);
-
-            if (newIndex != currentIndex)
-            {
-                if (wrapped) MenuCue.PlayWrap();
-                currentIndex = newIndex;
-                SetSelection(currentIndex);
-                AnnounceButton(currentIndex);
-            }
-        }
-
-        private void NavigateToEnd(bool fromTop)
-        {
-            if (menuButtons.Count == 0) return;
-
-            // Scan inward from the requested end for the first enabled button.
-            int newIndex = -1;
-            if (fromTop)
-            {
-                for (int i = 0; i < menuButtons.Count; i++)
-                {
-                    var entry = menuButtons[i];
-                    if (entry.button == null || entry.button.isEnabled) { newIndex = i; break; }
-                }
-            }
-            else
-            {
-                for (int i = menuButtons.Count - 1; i >= 0; i--)
-                {
-                    var entry = menuButtons[i];
-                    if (entry.button == null || entry.button.isEnabled) { newIndex = i; break; }
-                }
-            }
-
-            if (newIndex >= 0 && newIndex != currentIndex)
-            {
-                currentIndex = newIndex;
-                SetSelection(currentIndex);
-                AnnounceButton(currentIndex);
-            }
-        }
-
-        private void SetSelection(int index)
-        {
-            if (index < 0 || index >= menuButtons.Count) return;
-
-            var entry = menuButtons[index];
-            UICamera.selectedObject = entry.gameObject;
-            lastSelectedObject = entry.gameObject;
-
-            // Also trigger hover for visual feedback
-            entry.gameObject.SendMessage("OnHover", true, SendMessageOptions.DontRequireReceiver);
-
-            ModLog.Debug($"[MainMenuState] Selected button {index}: {entry.name}");
-        }
-
-        private void AnnounceButton(int index, bool interrupt = true)
-        {
-            if (index < 0 || index >= menuButtons.Count) return;
-
-            var entry = menuButtons[index];
-            string announcement = entry.name;
-
-            // Check if button is disabled
-            if (entry.button != null && !entry.button.isEnabled)
-            {
-                announcement += ", unavailable";
-            }
-
-            // Add position info
-            int enabledCount = 0;
-            int positionInEnabled = 0;
-            for (int i = 0; i < menuButtons.Count; i++)
-            {
-                var btn = menuButtons[i];
-                if (btn.button == null || btn.button.isEnabled)
-                {
-                    enabledCount++;
-                    if (i == index)
-                    {
-                        positionInEnabled = enabledCount;
-                    }
-                }
-            }
-
-            if (enabledCount > 1)
-            {
-                announcement += $", {positionInEnabled} of {enabledCount}";
-            }
-
-            if (interrupt)
-            {
-                ScreenReaderManager.SpeakInterrupt(announcement);
-            }
-            else
-            {
-                ScreenReaderManager.Speak(announcement);
-            }
-        }
-
-        private int FindCurrentSelectionIndex()
-        {
-            GameObject current = UICamera.selectedObject;
-            if (current == null) return -1;
-
-            for (int i = 0; i < menuButtons.Count; i++)
-            {
-                if (menuButtons[i].gameObject == current)
-                {
-                    return i;
-                }
-            }
-
-            return -1;
-        }
-
-        private void CheckForExternalSelectionChange()
-        {
-            GameObject current = UICamera.selectedObject;
-            if (current != lastSelectedObject)
-            {
-                lastSelectedObject = current;
-
-                // Find the new index
-                int newIndex = FindCurrentSelectionIndex();
-                if (newIndex >= 0 && newIndex != currentIndex)
-                {
-                    currentIndex = newIndex;
-                    AnnounceButton(currentIndex);
-                }
-            }
-        }
-
-        private string GetLabelText(UILabel label)
-        {
-            if (label == null) return null;
-            return UITextExtractor.CleanText(label.text);
-        }
-
-        private void ActivateSelectedButton()
-        {
-            if (currentIndex < 0 || currentIndex >= menuButtons.Count) return;
-
-            var entry = menuButtons[currentIndex];
-
-            // Check if button is disabled
-            if (entry.button != null && !entry.button.isEnabled)
-            {
-                ScreenReaderManager.SpeakInterrupt("Button unavailable");
-                return;
-            }
-
-            // Trigger click via SendMessage
-            entry.gameObject.SendMessage("OnClick", SendMessageOptions.DontRequireReceiver);
-            ModLog.Debug($"[MainMenuState] Activated button: {entry.name}");
+            string text = entry.Name + ", " + (browser.Index + 1) + " of " + entries.Count;
+            if (interrupt) ScreenReaderManager.SpeakInterrupt(text);
+            else ScreenReaderManager.Speak(text);
         }
     }
 }
