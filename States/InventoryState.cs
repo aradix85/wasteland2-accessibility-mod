@@ -4,6 +4,7 @@ using System.Reflection;
 using MelonLoader;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
+using Wasteland2AccessibilityMod.Helpers;
 using Wasteland2AccessibilityMod.Patches;
 
 namespace Wasteland2AccessibilityMod.States
@@ -83,29 +84,25 @@ namespace Wasteland2AccessibilityMod.States
         // state and announce the new container's first item.
         private int trackedPopupInstanceId = 0;
 
-        // Reflection caches
-        private static bool reflectionCached = false;
-        private static MethodInfo openContextMenuMethod;
-        private static FieldInfo charInfoCurrentPCField;
-        private static FieldInfo popupInvPcSelectedField;
-        private static MethodInfo inventoryContainerSetFilterMethod;
+        private static readonly PrivateMethod<INV_DragDropItem> OpenContextMenu =
+            new PrivateMethod<INV_DragDropItem>("OpenContextMenu");
+        private static readonly PrivateField<CharacterInfoMenu, PC> SheetPC =
+            new PrivateField<CharacterInfoMenu, PC>("currentPC");
+        private static readonly PrivateField<PopupInventoryMenu, PC> LootingPC =
+            new PrivateField<PopupInventoryMenu, PC>("pcSelected");
+        private static readonly PrivateMethod<InventoryContainer> SetFilter =
+            new PrivateMethod<InventoryContainer>("SetFilter", typeof(InventoryFilter));
 
-        // Equipment slot order (fixed, learnable)
-        private static readonly string[] equipmentSlotFieldNames = new string[]
+        /// <summary>The places for equipment, in a fixed order that can be learned.</summary>
+        private static INV_EquipmentSlot[] EquipmentSlots(INV_MainPanel panel)
         {
-            "headSlot",
-            "torsoSlot",
-            "armorSlot",
-            "legSlot",
-            "trinketSlot1",
-            "weaponSlot1",
-            "weaponSlot2",
-            "ammoSlot1",
-            "ammoSlot2",
-            "canteenSlot",
-            "radSuitSlot",
-            "packSlot"
-        };
+            return new[]
+            {
+                panel.headSlot, panel.torsoSlot, panel.armorSlot, panel.legSlot, panel.trinketSlot1,
+                panel.weaponSlot1, panel.weaponSlot2, panel.ammoSlot1, panel.ammoSlot2,
+                panel.canteenSlot, panel.radSuitSlot, panel.packSlot
+            };
+        }
 
         public override bool IsActive
         {
@@ -225,7 +222,6 @@ namespace Wasteland2AccessibilityMod.States
         public override void OnActivated()
         {
             IsManagedNavigation = true;
-            if (!reflectionCached) CacheReflection();
 
             lastAnnouncedText = null;
             isDirty = false;
@@ -588,17 +584,9 @@ namespace Wasteland2AccessibilityMod.States
                 return;
             }
 
-            foreach (string fieldName in equipmentSlotFieldNames)
+            foreach (INV_EquipmentSlot slot in EquipmentSlots(mainPanel))
             {
-                var field = typeof(INV_MainPanel).GetField(fieldName, BindingFlags.Public | BindingFlags.Instance);
-                if (field != null)
-                {
-                    var slot = field.GetValue(mainPanel) as INV_EquipmentSlot;
-                    if (slot != null && slot.gameObject.activeInHierarchy)
-                    {
-                        currentList.Add(slot);
-                    }
-                }
+                if (slot != null && slot.gameObject.activeInHierarchy) currentList.Add(slot);
             }
 
             if (currentIndex >= currentList.Count)
@@ -1017,23 +1005,7 @@ namespace Wasteland2AccessibilityMod.States
                 return;
             }
 
-            if (openContextMenuMethod != null)
-            {
-                try
-                {
-                    openContextMenuMethod.Invoke(dragDropItem, null);
-                    ModLog.Debug("[InventoryState] Opened context menu");
-                }
-                catch (Exception e)
-                {
-                    MelonLogger.Error($"[InventoryState] Failed to open context menu: {e.Message}");
-                    ScreenReaderManager.SpeakInterrupt("Could not open context menu");
-                }
-            }
-            else
-            {
-                ScreenReaderManager.SpeakInterrupt("Context menu not available");
-            }
+            OpenContextMenu.Invoke(dragDropItem);
         }
 
         private void QuickEquipUnequip()
@@ -1321,23 +1293,9 @@ namespace Wasteland2AccessibilityMod.States
             int nextIdx = (currentIdx + 1) % filterOrder.Length;
             InventoryFilter newFilter = filterOrder[nextIdx];
 
-            // Use reflection to call SetFilter (protected)
-            if (inventoryContainerSetFilterMethod != null)
-            {
-                try
-                {
-                    inventoryContainerSetFilterMethod.Invoke(container, new object[] { newFilter });
-                    isDirty = true;
-
-                    string filterName = GetFilterName(newFilter);
-                    ScreenReaderManager.SpeakInterrupt($"Filter: {filterName}");
-                    ModLog.Debug($"[InventoryState] Set filter to {newFilter}");
-                }
-                catch (Exception e)
-                {
-                    MelonLogger.Error($"[InventoryState] Failed to set filter: {e.Message}");
-                }
-            }
+            SetFilter.Invoke(container, newFilter);
+            isDirty = true;
+            ScreenReaderManager.SpeakInterrupt($"Filter: {GetFilterName(newFilter)}");
         }
 
         #endregion
@@ -1420,11 +1378,8 @@ namespace Wasteland2AccessibilityMod.States
                 var mainPanel = GetINV_MainPanel();
                 if (mainPanel != null)
                 {
-                    foreach (string fieldName in equipmentSlotFieldNames)
+                    foreach (INV_EquipmentSlot slot in EquipmentSlots(mainPanel))
                     {
-                        var field = typeof(INV_MainPanel).GetField(fieldName, BindingFlags.Public | BindingFlags.Instance);
-                        if (field == null) continue;
-                        var slot = field.GetValue(mainPanel) as INV_EquipmentSlot;
                         if (slot == null || slot.equipmentSlot != targetSlot) continue;
                         var dragDrop = slot.GetCurrentItem(false);
                         var item = dragDrop != null ? dragDrop.GetItem() : null;
@@ -1688,17 +1643,17 @@ namespace Wasteland2AccessibilityMod.States
             if (isCharacterInfoMenu)
             {
                 var charInfoMenu = UnityEngine.Object.FindObjectOfType<CharacterInfoMenu>();
-                if (charInfoMenu != null && charInfoCurrentPCField != null)
+                if (charInfoMenu != null)
                 {
-                    return charInfoCurrentPCField.GetValue(charInfoMenu) as PC;
+                    return SheetPC.Get(charInfoMenu);
                 }
             }
             else if (isPopupInventoryMenu)
             {
                 var popupInv = UnityEngine.Object.FindObjectOfType<PopupInventoryMenu>();
-                if (popupInv != null && popupInvPcSelectedField != null)
+                if (popupInv != null)
                 {
-                    return popupInvPcSelectedField.GetValue(popupInv) as PC;
+                    return LootingPC.Get(popupInv);
                 }
             }
 
@@ -1831,41 +1786,6 @@ namespace Wasteland2AccessibilityMod.States
                 case InventoryFilter.Consumables: return "Consumables";
                 default: return filter.ToString();
             }
-        }
-
-        #endregion
-
-        #region Reflection
-
-        private static void CacheReflection()
-        {
-            reflectionCached = true;
-
-            // INV_DragDropItem.OpenContextMenu (protected)
-            openContextMenuMethod = typeof(INV_DragDropItem).GetMethod("OpenContextMenu",
-                BindingFlags.NonPublic | BindingFlags.Instance);
-            if (openContextMenuMethod == null)
-                MelonLogger.Warning("[InventoryState] Could not find INV_DragDropItem.OpenContextMenu");
-
-            // CharacterInfoMenu.currentPC (private)
-            charInfoCurrentPCField = typeof(CharacterInfoMenu).GetField("currentPC",
-                BindingFlags.NonPublic | BindingFlags.Instance);
-            if (charInfoCurrentPCField == null)
-                MelonLogger.Warning("[InventoryState] Could not find CharacterInfoMenu.currentPC");
-
-            // PopupInventoryMenu.pcSelected (protected)
-            popupInvPcSelectedField = typeof(PopupInventoryMenu).GetField("pcSelected",
-                BindingFlags.NonPublic | BindingFlags.Instance);
-            if (popupInvPcSelectedField == null)
-                MelonLogger.Warning("[InventoryState] Could not find PopupInventoryMenu.pcSelected");
-
-            // InventoryContainer.SetFilter (protected)
-            inventoryContainerSetFilterMethod = typeof(InventoryContainer).GetMethod("SetFilter",
-                BindingFlags.NonPublic | BindingFlags.Instance);
-            if (inventoryContainerSetFilterMethod == null)
-                MelonLogger.Warning("[InventoryState] Could not find InventoryContainer.SetFilter");
-
-            ModLog.Debug("[InventoryState] Reflection cached");
         }
 
         #endregion

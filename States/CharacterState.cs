@@ -60,16 +60,18 @@ namespace Wasteland2AccessibilityMod.States
         private bool initialAnnouncementDone = false;
         private const float ANNOUNCEMENT_DELAY = 0.3f;
 
-        // Reflection caches (CharacterScreen-specific fields)
-        private static FieldInfo panelTypeField;
-        private static FieldInfo currentPCField;
-        private static FieldInfo skillEditorsField;
-        private static FieldInfo traitEditorsField;
-        private static FieldInfo attrEditorsField;
-        private static FieldInfo addCharEntryListField;
-        private static MethodInfo onDoneClickedMethod;
-        private static MethodInfo onBackClickedMethod;
-        private static bool reflectionCached = false;
+        private static readonly PrivateField<CharacterScreen, CharacterScreen.EditorPanel> PanelType =
+            new PrivateField<CharacterScreen, CharacterScreen.EditorPanel>("panelType");
+        private static readonly PrivateField<CharacterScreen, PC> CurrentPC =
+            new PrivateField<CharacterScreen, PC>("currentPC");
+        private static readonly PrivateField<CHA_TraitsPanel, List<CHA_TraitEditor>> TraitEditors =
+            new PrivateField<CHA_TraitsPanel, List<CHA_TraitEditor>>("traitEditors");
+        private static readonly PrivateField<CHA_AddCharacterPanel, List<CHA_PremadeCharacterEntry>> PremadeEntries =
+            new PrivateField<CHA_AddCharacterPanel, List<CHA_PremadeCharacterEntry>>("entryList");
+        private static readonly PrivateMethod<CharacterScreen> OnDoneClicked =
+            new PrivateMethod<CharacterScreen>("OnDoneClicked", typeof(GameObject));
+        private static readonly PrivateMethod<CHA_PartyPanel> OnPartyEntryClicked =
+            new PrivateMethod<CHA_PartyPanel>("OnPartyEntryClicked", typeof(GameObject));
 
         public override bool IsActive
         {
@@ -126,11 +128,8 @@ namespace Wasteland2AccessibilityMod.States
                 return false;
             }
 
-            // Cache reflection if needed
-            if (!reflectionCached) CacheReflection();
-
             // Detect panel changes
-            var currentPanelType = GetCurrentPanelType(charScreen);
+            var currentPanelType = PanelType.Get(charScreen);
             if (currentPanelType != lastPanelType)
             {
                 OnPanelChanged(charScreen, currentPanelType);
@@ -192,12 +191,10 @@ namespace Wasteland2AccessibilityMod.States
             activationTime = Time.time;
             initialAnnouncementDone = false;
 
-            if (!reflectionCached) CacheReflection();
-
             var charScreen = CharacterScreen.instance;
             if (charScreen != null)
             {
-                var panelType = GetCurrentPanelType(charScreen);
+                var panelType = PanelType.Get(charScreen);
                 OnPanelChanged(charScreen, panelType);
             }
 
@@ -219,67 +216,6 @@ namespace Wasteland2AccessibilityMod.States
             controlIndex = -1;
             skillsFocused = false;
             base.OnDeactivated();
-        }
-
-        // ========== Reflection ==========
-
-        private void CacheReflection()
-        {
-            var flags = BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Public;
-
-            panelTypeField = typeof(CharacterScreen).GetField("panelType", flags);
-            currentPCField = typeof(CharacterScreen).GetField("currentPC", flags);
-            onDoneClickedMethod = typeof(CharacterScreen).GetMethod("OnDoneClicked", flags);
-            onBackClickedMethod = typeof(CharacterScreen).GetMethod("OnBackClicked", flags);
-
-            skillEditorsField = typeof(CHA_SkillPanel).GetField("skillEditors", flags);
-
-            traitEditorsField = typeof(CHA_TraitsPanel).GetField("traitEditors", flags);
-
-            attrEditorsField = typeof(CHA_AttributePanel).GetField("attributeEditors", flags);
-
-            addCharEntryListField = typeof(CHA_AddCharacterPanel).GetField("entryList", flags);
-
-            // Editor-level reflection is cached in CharacterAnnouncementHelper
-            CharacterAnnouncementHelper.EnsureReflectionCached();
-
-            reflectionCached = true;
-            ModLog.Debug("[CharacterState] Reflection cached");
-        }
-
-        private CharacterScreen.EditorPanel GetCurrentPanelType(CharacterScreen screen)
-        {
-            if (panelTypeField != null)
-            {
-                return (CharacterScreen.EditorPanel)panelTypeField.GetValue(screen);
-            }
-
-            // Fallback: detect from active panels
-            if (screen.attributePanel != null && screen.attributePanel.gameObject.activeInHierarchy)
-                return CharacterScreen.EditorPanel.Attributes;
-            if (screen.skillPanel != null && screen.skillPanel.gameObject.activeInHierarchy)
-                return CharacterScreen.EditorPanel.Skills;
-            if (screen.traitsPanel != null && screen.traitsPanel.gameObject.activeInHierarchy)
-                return CharacterScreen.EditorPanel.Traits;
-            if (screen.dossierPanel != null && screen.dossierPanel.gameObject.activeInHierarchy)
-                return CharacterScreen.EditorPanel.Dossier;
-            if (screen.flavorPanel != null && screen.flavorPanel.gameObject.activeInHierarchy)
-                return CharacterScreen.EditorPanel.Flavor;
-            if (screen.addCharacterPanel != null && screen.addCharacterPanel.gameObject.activeInHierarchy)
-                return CharacterScreen.EditorPanel.AddCharacter;
-            if (screen.partyPanel != null && screen.partyPanel.gameObject.activeInHierarchy)
-                return CharacterScreen.EditorPanel.Party;
-            if (screen.usePremadePartyPanel != null && screen.usePremadePartyPanel.gameObject.activeInHierarchy)
-                return CharacterScreen.EditorPanel.UseDefaultParty;
-
-            return CharacterScreen.EditorPanel.Party;
-        }
-
-        private PC GetCurrentPC(CharacterScreen screen)
-        {
-            if (currentPCField != null)
-                return currentPCField.GetValue(screen) as PC;
-            return null;
         }
 
         // ========== Panel Change Detection ==========
@@ -516,39 +452,9 @@ namespace Wasteland2AccessibilityMod.States
         {
             if (screen.addCharacterPanel == null) return;
 
-            // Get entries from reflection (private entryList)
-            if (addCharEntryListField != null)
+            foreach (CHA_PremadeCharacterEntry entry in PremadeEntries.Get(screen.addCharacterPanel))
             {
-                var entries = addCharEntryListField.GetValue(screen.addCharacterPanel) as System.Collections.IList;
-                if (entries != null)
-                {
-                    foreach (var entry in entries)
-                    {
-                        var component = entry as CHA_PremadeCharacterEntry;
-                        if (component != null && component.gameObject.activeInHierarchy)
-                        {
-                            controlList.Add(component.gameObject);
-                        }
-                    }
-                }
-            }
-
-            // Fallback: scan the entry container UIGrid
-            if (controlList.Count == 0 && screen.addCharacterPanel.entryContainer != null)
-            {
-                var grid = screen.addCharacterPanel.entryContainer;
-                for (int i = 0; i < grid.transform.childCount; i++)
-                {
-                    var child = grid.transform.GetChild(i);
-                    if (child != null && child.gameObject.activeInHierarchy)
-                    {
-                        var premadeEntry = child.GetComponent<CHA_PremadeCharacterEntry>();
-                        if (premadeEntry != null)
-                        {
-                            controlList.Add(child.gameObject);
-                        }
-                    }
-                }
+                if (entry != null && entry.gameObject.activeInHierarchy) controlList.Add(entry.gameObject);
             }
 
             ModLog.Debug($"[CharacterState] AddCharacter controls: {controlList.Count}");
@@ -643,35 +549,9 @@ namespace Wasteland2AccessibilityMod.States
         {
             if (screen.traitsPanel == null) return;
 
-            // Get trait editors from reflection
-            if (traitEditorsField != null)
+            foreach (CHA_TraitEditor editor in TraitEditors.Get(screen.traitsPanel))
             {
-                var editors = traitEditorsField.GetValue(screen.traitsPanel) as System.Collections.IList;
-                if (editors != null)
-                {
-                    foreach (var editor in editors)
-                    {
-                        var component = editor as CHA_TraitEditor;
-                        if (component != null && component.gameObject.activeInHierarchy)
-                        {
-                            controlList.Add(component.gameObject);
-                        }
-                    }
-                }
-            }
-
-            // Fallback: scan traitGrid
-            if (controlList.Count == 0 && screen.traitsPanel.traitGrid != null)
-            {
-                var grid = screen.traitsPanel.traitGrid;
-                for (int i = 0; i < grid.transform.childCount; i++)
-                {
-                    var child = grid.transform.GetChild(i);
-                    if (child != null && child.gameObject.activeInHierarchy)
-                    {
-                        controlList.Add(child.gameObject);
-                    }
-                }
+                if (editor != null && editor.gameObject.activeInHierarchy) controlList.Add(editor.gameObject);
             }
 
             ModLog.Debug($"[CharacterState] Trait controls: {controlList.Count}");
@@ -1116,11 +996,7 @@ namespace Wasteland2AccessibilityMod.States
             // N for next/done
             if (Input.GetKeyDown(KeyCode.N))
             {
-                if (onDoneClickedMethod != null)
-                {
-                    onDoneClickedMethod.Invoke(screen, new object[] { null });
-                    ModLog.Debug("[CharacterState] OnDoneClicked called via N key");
-                }
+                OnDoneClicked.Invoke(screen, new object[] { null });
                 return true;
             }
 
@@ -1135,20 +1011,12 @@ namespace Wasteland2AccessibilityMod.States
                     var focused = controlList[controlIndex];
                     if (IsPreviousNavObject(screen, focused))
                     {
-                        if (onBackClickedMethod != null)
-                        {
-                            onBackClickedMethod.Invoke(screen, null);
-                            ModLog.Debug("[CharacterState] OnBackClicked called via Previous button");
-                        }
+                        screen.OnBackClicked();
                         return true;
                     }
                     if (IsNextNavObject(screen, focused))
                     {
-                        if (onDoneClickedMethod != null)
-                        {
-                            onDoneClickedMethod.Invoke(screen, new object[] { null });
-                            ModLog.Debug("[CharacterState] OnDoneClicked called via Next button");
-                        }
+                        OnDoneClicked.Invoke(screen, new object[] { null });
                         return true;
                     }
                 }
@@ -1209,19 +1077,7 @@ namespace Wasteland2AccessibilityMod.States
                     var partyEntry = obj.GetComponent<CHA_PartyEntry>();
                     if (partyEntry != null)
                     {
-                        // OnPartyEntryClicked is private, use reflection
-                        var method = typeof(CHA_PartyPanel).GetMethod("OnPartyEntryClicked",
-                            BindingFlags.NonPublic | BindingFlags.Instance);
-                        if (method != null)
-                        {
-                            method.Invoke(screen.partyPanel, new object[] { obj });
-                        }
-                        else
-                        {
-                            // Fallback: send click
-                            obj.SendMessage("OnClick", SendMessageOptions.DontRequireReceiver);
-                        }
-                        ModLog.Debug("[CharacterState] Party entry clicked");
+                        OnPartyEntryClicked.Invoke(screen.partyPanel, obj);
                     }
                     else
                     {
@@ -1679,13 +1535,13 @@ namespace Wasteland2AccessibilityMod.States
 
         private void AnnounceDerivedStat(CharacterScreen screen, bool interrupt = true)
         {
-            PC pc = GetCurrentPC(screen);
+            PC pc = CurrentPC.Get(screen);
             CharacterAnnouncementHelper.AnnounceDerivedStat(pc, derivedStatsIndex, interrupt);
         }
 
         private void AnnounceDerivedStatDescription(CharacterScreen screen)
         {
-            PC pc = GetCurrentPC(screen);
+            PC pc = CurrentPC.Get(screen);
             CharacterAnnouncementHelper.AnnounceDerivedStatDescription(pc, derivedStatsIndex);
         }
 
@@ -1693,7 +1549,7 @@ namespace Wasteland2AccessibilityMod.States
 
         private void AnnounceCharacterSummary(CharacterScreen screen)
         {
-            PC pc = GetCurrentPC(screen);
+            PC pc = CurrentPC.Get(screen);
             if (pc == null && MonoBehaviourSingleton<Game>.HasInstance())
                 pc = MonoBehaviourSingleton<Game>.GetInstance().GetFirstSelectedPC();
             CharacterAnnouncementHelper.AnnounceCharacterSummary(pc);
@@ -1710,7 +1566,7 @@ namespace Wasteland2AccessibilityMod.States
                     break;
                 case InfoMode.TraitDescription:
                     infoLines = CharacterAnnouncementHelper.BuildTraitDescriptionLines(
-                        trait, GetCurrentPC(CharacterScreen.instance));
+                        trait, CurrentPC.Get(CharacterScreen.instance));
                     break;
                 default:
                     infoLines = new List<string>();

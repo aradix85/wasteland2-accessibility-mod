@@ -62,7 +62,6 @@ namespace Wasteland2AccessibilityMod.Helpers
         /// </summary>
         public static void ToggleTrait(CHA_TraitEditor editor)
         {
-            EnsureReflectionCached();
             if (editor == null) return;
 
             if (editor.checkboxButton != null && !editor.checkboxButton.isEnabled)

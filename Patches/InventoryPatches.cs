@@ -6,6 +6,7 @@ using System.Linq;
 using System.Reflection;
 using MelonLoader;
 using Wasteland2AccessibilityMod.Core;
+using Wasteland2AccessibilityMod.Helpers;
 using Wasteland2AccessibilityMod.States;
 
 namespace Wasteland2AccessibilityMod.Patches
@@ -444,7 +445,10 @@ namespace Wasteland2AccessibilityMod.Patches
     [HarmonyPatch(typeof(INV_DragDropItem), "OpenContextMenu")]
     public class OpenContextMenu_GiveTo_Patch
     {
-        private static MethodInfo onDropClickedMethod;
+        private static readonly PrivateMethod<INV_DragDropItem> OnDropClicked =
+            new PrivateMethod<INV_DragDropItem>("OnDropClicked");
+        private static readonly PrivateField<GUIManager, List<GUIScreen>> Screens =
+            new PrivateField<GUIManager, List<GUIScreen>>("screens");
 
         [HarmonyPostfix]
         public static void Postfix(INV_DragDropItem __instance)
@@ -458,9 +462,7 @@ namespace Wasteland2AccessibilityMod.Patches
             var guiManager = MonoBehaviourSingleton<GUIManager>.GetInstance();
             if (!guiManager.IsItemInfoScreenOpen()) return;
 
-            var screensField = typeof(GUIManager).GetField("screens", BindingFlags.NonPublic | BindingFlags.Instance);
-            if (screensField == null) return;
-            var screens = screensField.GetValue(guiManager) as List<GUIScreen>;
+            List<GUIScreen> screens = Screens.Get(guiManager);
             if (screens == null || screens.Count == 0) return;
 
             ItemInfoMenu itemInfoMenu = null;
@@ -502,18 +504,7 @@ namespace Wasteland2AccessibilityMod.Patches
         {
             try
             {
-                if (onDropClickedMethod == null)
-                    onDropClickedMethod = AccessTools.Method(typeof(INV_DragDropItem), "OnDropClicked");
-
-                if (onDropClickedMethod != null)
-                {
-                    onDropClickedMethod.Invoke(ddi, null);
-                }
-                else
-                {
-                    MelonLogger.Warning("[InventoryPatches] OnDropClicked not found; closing menu without dropping");
-                    MonoBehaviourSingleton<GUIManager>.GetInstance().CloseTopMenu();
-                }
+                OnDropClicked.Invoke(ddi);
             }
             catch (Exception ex)
             {

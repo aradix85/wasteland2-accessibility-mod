@@ -1,6 +1,7 @@
 using System.Reflection;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
+using Wasteland2AccessibilityMod.Helpers;
 
 namespace Wasteland2AccessibilityMod.States
 {
@@ -26,10 +27,10 @@ namespace Wasteland2AccessibilityMod.States
         public static bool Active = false;
 
         private KeypadMenu cachedMenu;
-        private static readonly FieldInfo currentValueField =
-            typeof(KeypadMenu).GetField("currentValue", BindingFlags.NonPublic | BindingFlags.Instance);
-        private static readonly MethodInfo addToValueMethod =
-            typeof(KeypadMenu).GetMethod("AddToValue", BindingFlags.NonPublic | BindingFlags.Instance);
+        private static readonly PrivateField<KeypadMenu, string> CurrentValue =
+            new PrivateField<KeypadMenu, string>("currentValue");
+        private static readonly PrivateMethod<KeypadMenu> AddToValue =
+            new PrivateMethod<KeypadMenu>("AddToValue", typeof(int));
 
         public override bool IsActive
         {
@@ -119,27 +120,22 @@ namespace Wasteland2AccessibilityMod.States
             if (cachedMenu == null) return;
 
             // Respect the keypad's own 8-digit limit
-            string current = currentValueField != null
-                ? (currentValueField.GetValue(cachedMenu) as string ?? string.Empty)
-                : string.Empty;
+            string current = CurrentValue.Get(cachedMenu);
             if (current.Length >= 8)
             {
                 ScreenReaderManager.SpeakInterrupt("Maximum length reached");
                 return;
             }
 
-            if (addToValueMethod != null)
-            {
-                addToValueMethod.Invoke(cachedMenu, new object[] { digit });
-            }
+            AddToValue.Invoke(cachedMenu, digit);
             ScreenReaderManager.SpeakInterrupt(digit.ToString());
         }
 
         private void Backspace()
         {
-            if (cachedMenu == null || currentValueField == null) return;
+            if (cachedMenu == null) return;
 
-            string current = currentValueField.GetValue(cachedMenu) as string ?? string.Empty;
+            string current = CurrentValue.Get(cachedMenu);
             if (current.Length == 0)
             {
                 ScreenReaderManager.SpeakInterrupt("Empty");
@@ -147,7 +143,7 @@ namespace Wasteland2AccessibilityMod.States
             }
 
             string trimmed = current.Substring(0, current.Length - 1);
-            currentValueField.SetValue(cachedMenu, trimmed);
+            CurrentValue.Set(cachedMenu, trimmed);
             if (cachedMenu.displayLabel != null)
             {
                 cachedMenu.displayLabel.text = trimmed.Length > 0 ? trimmed : "0";

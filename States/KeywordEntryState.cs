@@ -1,6 +1,7 @@
 using System.Reflection;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
+using Wasteland2AccessibilityMod.Helpers;
 
 namespace Wasteland2AccessibilityMod.States
 {
@@ -56,9 +57,6 @@ namespace Wasteland2AccessibilityMod.States
         public static bool LastSubmitWasCancel { get; private set; }
 
         private ModalInputMenu cachedMenu;
-
-        private static readonly FieldInfo uiInputMValueField =
-            typeof(UIInput).GetField("mValue", BindingFlags.NonPublic | BindingFlags.Instance);
 
         public override bool IsActive
         {
@@ -180,15 +178,7 @@ namespace Wasteland2AccessibilityMod.States
         {
             if (cachedMenu == null || cachedMenu.input == null) return;
 
-            if (uiInputMValueField != null)
-            {
-                uiInputMValueField.SetValue(cachedMenu.input, value);
-                cachedMenu.input.UpdateLabel();
-            }
-            else
-            {
-                cachedMenu.input.value = value;
-            }
+            cachedMenu.input.SetSilently(value);
         }
 
         /// <summary>Clicks the modal's OK button, which fires OnCustomKeywordEntered and closes.</summary>

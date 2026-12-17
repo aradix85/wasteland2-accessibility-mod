@@ -80,9 +80,10 @@ namespace Wasteland2AccessibilityMod.States
         private JournalManager.EntrySortType currentLogbookSort = JournalManager.EntrySortType.Ongoing;
 
         // Reflection caches
-        private static bool reflectionCached = false;
-        private static FieldInfo charInfoCurrentPanelField;
-        private static FieldInfo charInfoCurrentPCField;
+        private static readonly PrivateField<CharacterInfoMenu, CharacterInfoMenu.InfoPanel> CurrentPanel =
+            new PrivateField<CharacterInfoMenu, CharacterInfoMenu.InfoPanel>("currentPanel");
+        private static readonly PrivateField<CharacterInfoMenu, PC> CurrentPC =
+            new PrivateField<CharacterInfoMenu, PC>("currentPC");
 
         public override bool IsActive
         {
@@ -98,7 +99,7 @@ namespace Wasteland2AccessibilityMod.States
                 if (charInfoMenu == null || !charInfoMenu.gameObject.activeInHierarchy)
                     return false;
 
-                var currentPanel = GetCurrentPanel(charInfoMenu);
+                var currentPanel = CurrentPanel.Get(charInfoMenu);
 
                 // Only active for non-Inventory, non-None panels
                 if (currentPanel == CharacterInfoMenu.InfoPanel.None ||
@@ -119,10 +120,9 @@ namespace Wasteland2AccessibilityMod.States
             InputSuppressor.ShouldSuppressButtonEvents = true;
             blockUIInput = true;
 
-            if (!reflectionCached) CacheReflection();
 
             // Detect panel changes
-            var currentPanel = GetCurrentPanel(charInfoMenu);
+            var currentPanel = CurrentPanel.Get(charInfoMenu);
             if (currentPanel != lastPanel)
             {
                 OnPanelChanged(charInfoMenu, currentPanel);
@@ -180,8 +180,6 @@ namespace Wasteland2AccessibilityMod.States
             logbookDetailLines.Clear();
             currentLogbookEntryName = null;
 
-            if (!reflectionCached) CacheReflection();
-            CharacterAnnouncementHelper.EnsureReflectionCached();
 
             var charInfoMenu = UnityEngine.Object.FindObjectOfType<CharacterInfoMenu>();
             if (charInfoMenu != null)
@@ -190,7 +188,7 @@ namespace Wasteland2AccessibilityMod.States
                 if (hasSuspendedState)
                 {
                     hasSuspendedState = false;
-                    var currentPanel = GetCurrentPanel(charInfoMenu);
+                    var currentPanel = CurrentPanel.Get(charInfoMenu);
                     OnPanelChanged(charInfoMenu, currentPanel);
 
                     if (suspendedIndex >= 0 && suspendedIndex < controlList.Count)
@@ -203,7 +201,7 @@ namespace Wasteland2AccessibilityMod.States
                     return;
                 }
 
-                var panel = GetCurrentPanel(charInfoMenu);
+                var panel = CurrentPanel.Get(charInfoMenu);
                 OnPanelChanged(charInfoMenu, panel);
             }
 
@@ -228,54 +226,6 @@ namespace Wasteland2AccessibilityMod.States
         }
 
         #region Panel Detection & Change
-
-        private CharacterInfoMenu.InfoPanel GetCurrentPanel(CharacterInfoMenu menu)
-        {
-            if (charInfoCurrentPanelField != null)
-            {
-                return (CharacterInfoMenu.InfoPanel)charInfoCurrentPanelField.GetValue(menu);
-            }
-
-            // Fallback: detect from active panels
-            if (menu.skillPanel != null && menu.skillPanel.gameObject.activeInHierarchy)
-            {
-                // Skills and Attributes/Dossier panels can overlap, so check skillPanel first
-                // since skillPanel is only active for Skills tab
-                return CharacterInfoMenu.InfoPanel.Skills;
-            }
-            if (menu.traitPanel != null && menu.traitPanel.gameObject.activeInHierarchy)
-                return CharacterInfoMenu.InfoPanel.Traits;
-            if (menu.dossierPanel != null && menu.dossierPanel.gameObject.activeInHierarchy)
-            {
-                // Dossier and Attributes both show attributePanel + dossierPanel
-                // Distinguish by whether skillPanel is also active
-                if (menu.attributePanel != null && menu.attributePanel.gameObject.activeInHierarchy)
-                {
-                    // Both active — could be Attributes or Dossier
-                    // Check inventory panel to rule that out
-                    if (menu.inventoryPanel != null && menu.inventoryPanel.gameObject.activeInHierarchy)
-                        return CharacterInfoMenu.InfoPanel.Inventory;
-                    // Default to Attributes — if we're wrong, the reflection field will correct it
-                    return CharacterInfoMenu.InfoPanel.Attributes;
-                }
-                return CharacterInfoMenu.InfoPanel.Dossier;
-            }
-            if (menu.attributePanel != null && menu.attributePanel.gameObject.activeInHierarchy)
-                return CharacterInfoMenu.InfoPanel.Attributes;
-            if (menu.inventoryPanel != null && menu.inventoryPanel.gameObject.activeInHierarchy)
-                return CharacterInfoMenu.InfoPanel.Inventory;
-            if (menu.journalPanel != null && menu.journalPanel.gameObject.activeInHierarchy)
-                return CharacterInfoMenu.InfoPanel.Logbook;
-
-            return CharacterInfoMenu.InfoPanel.None;
-        }
-
-        private PC GetCurrentPC(CharacterInfoMenu menu)
-        {
-            if (charInfoCurrentPCField != null)
-                return charInfoCurrentPCField.GetValue(menu) as PC;
-            return null;
-        }
 
         private void OnPanelChanged(CharacterInfoMenu menu, CharacterInfoMenu.InfoPanel newPanel)
         {
@@ -318,7 +268,7 @@ namespace Wasteland2AccessibilityMod.States
             }
 
             // Points-available auto-mention (mirrors the blinker sprite the sighted user sees)
-            string pointsHint = CharacterAnnouncementHelper.BuildPointsAvailableHint(GetCurrentPC(menu), newPanel);
+            string pointsHint = CharacterAnnouncementHelper.BuildPointsAvailableHint(CurrentPC.Get(menu), newPanel);
             if (!string.IsNullOrEmpty(pointsHint))
                 hint = ". " + pointsHint + hint;
 
@@ -474,7 +424,7 @@ namespace Wasteland2AccessibilityMod.States
             AddDossierLabel("Name", dossier.nameLabel);
             AddDossierLabel("Age", dossier.ageLabel);
             AddDossierLabel("Level", dossier.levelLabel);
-            AddDossierXP(GetCurrentPC(menu));
+            AddDossierXP(CurrentPC.Get(menu));
             AddDossierLabel("Religion", dossier.religionLabel);
             AddDossierLabel("Ethnicity", dossier.ethnicityLabel);
             AddDossierLabel("Kills", dossier.killLabel);
@@ -685,7 +635,7 @@ namespace Wasteland2AccessibilityMod.States
             // D for character summary
             if (Input.GetKeyDown(KeyCode.D))
             {
-                PC pc = GetCurrentPC(menu);
+                PC pc = CurrentPC.Get(menu);
                 if (pc == null && MonoBehaviourSingleton<Game>.HasInstance())
                     pc = MonoBehaviourSingleton<Game>.GetInstance().GetFirstSelectedPC();
                 CharacterAnnouncementHelper.AnnounceCharacterSummary(pc);
@@ -711,7 +661,7 @@ namespace Wasteland2AccessibilityMod.States
             // E: announce current XP / next level XP
             if (Input.GetKeyDown(KeyCode.E))
             {
-                PC pc = GetCurrentPC(menu);
+                PC pc = CurrentPC.Get(menu);
                 if (pc == null && MonoBehaviourSingleton<Game>.HasInstance())
                     pc = MonoBehaviourSingleton<Game>.GetInstance().GetFirstSelectedPC();
                 CharacterAnnouncementHelper.AnnounceXP(pc);
@@ -808,7 +758,7 @@ namespace Wasteland2AccessibilityMod.States
             menu.PopulateData(pc, force: true);
 
             // Rebuild controls for the new character
-            var panel = GetCurrentPanel(menu);
+            var panel = CurrentPanel.Get(menu);
             controlList.Clear();
             controlIndex = -1;
             BuildControlList(menu, panel);
@@ -861,7 +811,7 @@ namespace Wasteland2AccessibilityMod.States
 
         private void AnnounceAttributePointsRemaining(CharacterInfoMenu menu)
         {
-            PC pc = GetCurrentPC(menu);
+            PC pc = CurrentPC.Get(menu);
             if (pc != null && pc.pcTemplate != null)
             {
                 int points = pc.pcTemplate.availableAttributePoints;
@@ -996,7 +946,7 @@ namespace Wasteland2AccessibilityMod.States
 
         private void AnnounceSkillPointsRemaining(CharacterInfoMenu menu)
         {
-            PC pc = GetCurrentPC(menu);
+            PC pc = CurrentPC.Get(menu);
             if (pc != null && pc.pcTemplate != null)
             {
                 int points = pc.pcTemplate.availableSkillPoints;
@@ -1023,7 +973,7 @@ namespace Wasteland2AccessibilityMod.States
 
         private void AnnouncePerkPointsRemaining(CharacterInfoMenu menu)
         {
-            PC pc = GetCurrentPC(menu);
+            PC pc = CurrentPC.Get(menu);
             if (pc != null && pc.pcTemplate != null)
             {
                 int points = pc.pcTemplate.availableTraitPoints;
@@ -1056,7 +1006,7 @@ namespace Wasteland2AccessibilityMod.States
                 if (controlIndex >= 0 && controlIndex < dossierLines.Count
                     && dossierLines[controlIndex].StartsWith("Quirk:"))
                 {
-                    PC pc = GetCurrentPC(menu);
+                    PC pc = CurrentPC.Get(menu);
                     if (pc == null && MonoBehaviourSingleton<Game>.HasInstance())
                         pc = MonoBehaviourSingleton<Game>.GetInstance().GetFirstSelectedPC();
                     Trait quirk = pc != null && pc.pcTemplate != null ? pc.pcTemplate.GetQuirk() : null;
@@ -1423,7 +1373,7 @@ namespace Wasteland2AccessibilityMod.States
 
         private void OpenStatsBrowser(CharacterInfoMenu menu, StatsSection section)
         {
-            PC pc = GetCurrentPC(menu);
+            PC pc = CurrentPC.Get(menu);
             if (pc == null && MonoBehaviourSingleton<Game>.HasInstance())
                 pc = MonoBehaviourSingleton<Game>.GetInstance().GetFirstSelectedPC();
 
@@ -1452,7 +1402,7 @@ namespace Wasteland2AccessibilityMod.States
             int next = (((int)currentStatsSection + direction) % count + count) % count;
             currentStatsSection = (StatsSection)next;
 
-            PC pc = GetCurrentPC(menu);
+            PC pc = CurrentPC.Get(menu);
             if (pc == null && MonoBehaviourSingleton<Game>.HasInstance())
                 pc = MonoBehaviourSingleton<Game>.GetInstance().GetFirstSelectedPC();
 
@@ -1496,7 +1446,7 @@ namespace Wasteland2AccessibilityMod.States
 
         private void OpenInfoBrowser(CharacterInfoMenu menu, InfoMode mode, GameObject statObj = null, Trait trait = null)
         {
-            PC pc = GetCurrentPC(menu);
+            PC pc = CurrentPC.Get(menu);
             if (pc == null && MonoBehaviourSingleton<Game>.HasInstance())
                 pc = MonoBehaviourSingleton<Game>.GetInstance().GetFirstSelectedPC();
 
@@ -1619,7 +1569,7 @@ namespace Wasteland2AccessibilityMod.States
                 {
                     if (currentStatsSection == StatsSection.Derived)
                     {
-                        PC pc = GetCurrentPC(menu);
+                        PC pc = CurrentPC.Get(menu);
                         if (pc == null && MonoBehaviourSingleton<Game>.HasInstance())
                             pc = MonoBehaviourSingleton<Game>.GetInstance().GetFirstSelectedPC();
                         CharacterAnnouncementHelper.AnnounceDerivedStatDescription(pc, infoIndex);
@@ -1642,7 +1592,7 @@ namespace Wasteland2AccessibilityMod.States
                     if (infoMode == InfoMode.Stats)
                     {
                         SwitchToPartyMember(menu, i);
-                        PC pc = GetCurrentPC(menu);
+                        PC pc = CurrentPC.Get(menu);
                         if (pc == null && MonoBehaviourSingleton<Game>.HasInstance())
                             pc = MonoBehaviourSingleton<Game>.GetInstance().GetFirstSelectedPC();
                         infoLines = BuildStatsLinesFor(currentStatsSection, pc);
@@ -1678,24 +1628,5 @@ namespace Wasteland2AccessibilityMod.States
 
         #endregion
 
-        #region Reflection
-
-        private void CacheReflection()
-        {
-            var flags = BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Public;
-
-            charInfoCurrentPanelField = typeof(CharacterInfoMenu).GetField("currentPanel", flags);
-            if (charInfoCurrentPanelField == null)
-                MelonLogger.Warning("[CharacterInfoState] Could not find CharacterInfoMenu.currentPanel");
-
-            charInfoCurrentPCField = typeof(CharacterInfoMenu).GetField("currentPC", flags);
-            if (charInfoCurrentPCField == null)
-                MelonLogger.Warning("[CharacterInfoState] Could not find CharacterInfoMenu.currentPC");
-
-            reflectionCached = true;
-            ModLog.Debug("[CharacterInfoState] Reflection cached");
-        }
-
-        #endregion
     }
 }

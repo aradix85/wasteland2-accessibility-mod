@@ -182,7 +182,7 @@ namespace Wasteland2AccessibilityMod.Helpers
             var panel = FindAnyDescriptionPanel();
             if (panel == null) return new List<string>();
             return UITextExtractor.CleanLines(
-                descPanelBuildTraitUnlockByNameMethod.Invoke(panel, new object[] { statName }) as string);
+                (string)BuildTraitUnlockString.Invoke(panel, statName));
         }
 
         // ========== Trait Descriptions ==========
@@ -193,7 +193,6 @@ namespace Wasteland2AccessibilityMod.Helpers
         /// </summary>
         public static Trait GetTraitFromEditor(CHA_TraitEditor editor)
         {
-            EnsureReflectionCached();
             if (editor == null) return null;
             return TraitEditorTrait.Get(editor);
         }

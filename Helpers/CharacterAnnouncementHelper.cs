@@ -12,7 +12,7 @@ namespace Wasteland2AccessibilityMod.Helpers
     /// </summary>
     /// <remarks>
     /// Split across multiple files via <c>partial</c>. This file contains:
-    /// reflection cache + DerivedStatNames + EnsureReflectionCached + per-control
+    /// the private fields + DerivedStatNames + per-control
     /// announcement builders (attribute / skill / trait editor; generic GameObject)
     /// + the buff/debuff/cap helpers those announcements use.
     ///
@@ -25,8 +25,6 @@ namespace Wasteland2AccessibilityMod.Helpers
     /// </remarks>
     public static partial class CharacterAnnouncementHelper
     {
-        // Reflection caches
-        private static bool reflectionCached = false;
         internal static readonly PrivateField<CHA_SkillEditor, PC> SkillEditorPc =
             new PrivateField<CHA_SkillEditor, PC>("pc");
         internal static readonly PrivateField<CHA_SkillEditor, ValueAvailability[]> SkillEditorAvailability =
@@ -43,7 +41,8 @@ namespace Wasteland2AccessibilityMod.Helpers
             new PrivateField<CHA_TraitsPanel, PC>("player");
 
         // CHA_DescriptionPanel.BuildTraitUnlockString(string): the perks a stat unlocks, per level
-        internal static MethodInfo descPanelBuildTraitUnlockByNameMethod;
+        private static readonly PrivateMethod<CHA_DescriptionPanel> BuildTraitUnlockString =
+            new PrivateMethod<CHA_DescriptionPanel>("BuildTraitUnlockString", typeof(string));
 
         /// <summary>
         /// The derived stats in the order CHA_AttributePanel shows them, plus armor. Read on every
@@ -70,33 +69,10 @@ namespace Wasteland2AccessibilityMod.Helpers
             }
         }
 
-        public static void EnsureReflectionCached()
-        {
-            if (reflectionCached) return;
-
-            var flags = BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Public;
-
-            // BuildTraitUnlockString has multiple overloads — we want the (string) one
-            foreach (var m in typeof(CHA_DescriptionPanel).GetMethods(flags))
-            {
-                if (m.Name != "BuildTraitUnlockString") continue;
-                var p = m.GetParameters();
-                if (p.Length == 1 && p[0].ParameterType == typeof(string))
-                {
-                    descPanelBuildTraitUnlockByNameMethod = m;
-                    break;
-                }
-            }
-
-            reflectionCached = true;
-            ModLog.Debug("[CharacterAnnouncementHelper] Reflection cached");
-        }
-
         // ========== Control Announcements ==========
 
         public static string GetAttributeEditorAnnouncement(CHA_AttributeEditor editor)
         {
-            EnsureReflectionCached();
             string name = UITextExtractor.CleanText(editor.nameLabel.text);
             int value = editor.GetDisplayValue();
 
@@ -126,7 +102,6 @@ namespace Wasteland2AccessibilityMod.Helpers
 
         public static string GetSkillEditorAnnouncement(CHA_SkillEditor editor)
         {
-            EnsureReflectionCached();
             string name = UITextExtractor.CleanText(editor.nameLabel.text);
             int value = editor.GetDisplayValue();
 
@@ -152,13 +127,11 @@ namespace Wasteland2AccessibilityMod.Helpers
 
         internal static PC GetEditorPC(CHA_SkillEditor editor)
         {
-            EnsureReflectionCached();
             return SkillEditorPc.Get(editor);
         }
 
         internal static PC GetEditorPC(CHA_AttributeEditor editor)
         {
-            EnsureReflectionCached();
             return AttrEditorPc.Get(editor);
         }
 
@@ -204,7 +177,6 @@ namespace Wasteland2AccessibilityMod.Helpers
 
         public static string GetTraitEditorAnnouncement(CHA_TraitEditor editor)
         {
-            EnsureReflectionCached();
             Trait trait = TraitEditorTrait.Get(editor);
 
             string name = ResolveTraitName(editor, trait);
@@ -280,7 +252,6 @@ namespace Wasteland2AccessibilityMod.Helpers
         /// </summary>
         public static PC GetTraitsPanelPC(CHA_TraitsPanel panel)
         {
-            EnsureReflectionCached();
 
             if (panel != null)
             {

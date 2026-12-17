@@ -67,21 +67,10 @@ namespace Wasteland2AccessibilityMod.States
 
         // CHA_CNPCEntry.currentPC and CNPCInfoMenu.currentNPC are private; both are the
         // authoritative link from a UI row back to the character it represents.
-        private static bool reflectionCached = false;
-        private static FieldInfo entryCurrentPCField;
-        private static FieldInfo menuCurrentNPCField;
-
-        private static void CacheReflection()
-        {
-            if (reflectionCached) return;
-            reflectionCached = true;
-            entryCurrentPCField = typeof(CHA_CNPCEntry).GetField("currentPC",
-                BindingFlags.NonPublic | BindingFlags.Instance);
-            menuCurrentNPCField = typeof(CNPCInfoMenu).GetField("currentNPC",
-                BindingFlags.NonPublic | BindingFlags.Instance);
-            if (entryCurrentPCField == null)
-                MelonLogger.Warning("[CNPCInfoState] CHA_CNPCEntry.currentPC not found — names fall back to the label");
-        }
+        private static readonly PrivateField<CHA_CNPCEntry, CNPC> EntryCompanion =
+            new PrivateField<CHA_CNPCEntry, CNPC>("currentPC");
+        private static readonly PrivateField<CNPCInfoMenu, NPC> Prospect =
+            new PrivateField<CNPCInfoMenu, NPC>("currentNPC");
 
         private static CNPCInfoMenu GetMenu()
         {
@@ -107,7 +96,6 @@ namespace Wasteland2AccessibilityMod.States
 
         public override void OnActivated()
         {
-            CacheReflection();
             isDirty = true;
             isInfoBrowsing = false;
             lastAnnounced = null;
@@ -197,7 +185,7 @@ namespace Wasteland2AccessibilityMod.States
             // which is what carries the previewed stats; the real NPC is menu.currentNPC.
             if (menu.prospectiveCNPCEntry != null)
             {
-                var prospectPC = GetEntryCompanion(menu.prospectiveCNPCEntry);
+                var prospectPC = EntryCompanion.Get(menu.prospectiveCNPCEntry);
                 string name = ResolveName(prospectPC);
                 if (string.IsNullOrEmpty(name) || name == "Unknown")
                     name = ResolveProspectNameFromMenu(menu) ?? name;
@@ -222,7 +210,7 @@ namespace Wasteland2AccessibilityMod.States
                     if (entry == null || !entry.gameObject.activeInHierarchy) continue;
                     if (entry == menu.prospectiveCNPCEntry) continue;
 
-                    var companion = GetEntryCompanion(entry);
+                    var companion = EntryCompanion.Get(entry);
                     rows.Add(new Row
                     {
                         IsProspect = false,
@@ -237,12 +225,6 @@ namespace Wasteland2AccessibilityMod.States
             if (index < 0 && rows.Count > 0) index = 0;
         }
 
-        private PC GetEntryCompanion(CHA_CNPCEntry entry)
-        {
-            if (entry == null || entryCurrentPCField == null) return null;
-            return entryCurrentPCField.GetValue(entry) as PC;
-        }
-
         private string ResolveName(PC pc)
         {
             if (pc == null || pc.pcTemplate == null) return "Unknown";
@@ -252,8 +234,7 @@ namespace Wasteland2AccessibilityMod.States
 
         private string ResolveProspectNameFromMenu(CNPCInfoMenu menu)
         {
-            if (menuCurrentNPCField == null) return null;
-            var npc = menuCurrentNPCField.GetValue(menu) as NPC;
+            NPC npc = Prospect.Get(menu);
             if (npc == null || npc.npcTemplate == null) return null;
             return UITextExtractor.CleanText(
                 Language.Localize(npc.npcTemplate.displayName, false, false, string.Empty));

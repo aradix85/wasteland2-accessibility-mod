@@ -4,6 +4,7 @@ using System.Reflection;
 using MelonLoader;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
+using Wasteland2AccessibilityMod.Helpers;
 
 namespace Wasteland2AccessibilityMod.States
 {
@@ -36,18 +37,16 @@ namespace Wasteland2AccessibilityMod.States
         private AskQuantityMenu currentQuantityMenu;
         private int lastAnnouncedQuantity = -1;
 
-        // Reflection caches — resolved once at class load; null fallbacks preserved at call sites
-        // so a future game rename degrades to default values instead of breaking the class.
-        private static readonly FieldInfo qtyMinValueField =
-            typeof(AskQuantityMenu).GetField("minValue", BindingFlags.NonPublic | BindingFlags.Instance);
-        private static readonly FieldInfo qtyMaxValueField =
-            typeof(AskQuantityMenu).GetField("maxValue", BindingFlags.NonPublic | BindingFlags.Instance);
-        private static readonly FieldInfo qtyQuantityField =
-            typeof(AskQuantityMenu).GetField("quantity", BindingFlags.NonPublic | BindingFlags.Instance);
-        private static readonly FieldInfo qtyUnitValueField =
-            typeof(AskQuantityMenu).GetField("unitTradeValue", BindingFlags.NonPublic | BindingFlags.Instance);
-        private static readonly FieldInfo diffGameDifficultyIndexField =
-            typeof(DifficultySelectionMenu).GetField("gameDifficulty", BindingFlags.NonPublic | BindingFlags.Instance);
+        private static readonly PrivateField<AskQuantityMenu, int> MinQuantity =
+            new PrivateField<AskQuantityMenu, int>("minValue");
+        private static readonly PrivateField<AskQuantityMenu, int> MaxQuantity =
+            new PrivateField<AskQuantityMenu, int>("maxValue");
+        private static readonly PrivateField<AskQuantityMenu, int> Quantity =
+            new PrivateField<AskQuantityMenu, int>("quantity");
+        private static readonly PrivateField<AskQuantityMenu, int> UnitPrice =
+            new PrivateField<AskQuantityMenu, int>("unitTradeValue");
+        private static readonly PrivateField<DifficultySelectionMenu, GameDifficulty> Difficulty =
+            new PrivateField<DifficultySelectionMenu, GameDifficulty>("gameDifficulty");
 
         private class DialogButton
         {
@@ -181,7 +180,7 @@ namespace Wasteland2AccessibilityMod.States
 
                 if (Input.GetKeyDown(KeyCode.End))
                 {
-                    int max = qtyMaxValueField != null ? (int)qtyMaxValueField.GetValue(currentQuantityMenu) : 999;
+                    int max = MaxQuantity.Get(currentQuantityMenu);
                     SetQuantity(max);
                     InputSuppressor.ShouldSuppressUINavigation = true;
                     InputSuppressor.ShouldSuppressGameInput = true;
@@ -333,11 +332,7 @@ namespace Wasteland2AccessibilityMod.States
                 if (diffMenu != null)
                 {
                     currentDifficultyMenu = diffMenu;
-                    // Sync difficulty index via reflection (gameDifficultyIndex is private)
-                    if (diffGameDifficultyIndexField != null)
-                    {
-                        difficultyIndex = (int)(GameDifficulty)diffGameDifficultyIndexField.GetValue(diffMenu);
-                    }
+                    difficultyIndex = (int)Difficulty.Get(diffMenu);
                 }
                 else
                 {
@@ -593,7 +588,7 @@ namespace Wasteland2AccessibilityMod.States
                     if (modal.messageLabel != null && !string.IsNullOrEmpty(modal.messageLabel.text))
                         qtyMessage = UITextExtractor.CleanText(modal.messageLabel.text);
 
-                    int max = qtyMaxValueField != null ? (int)qtyMaxValueField.GetValue(currentQuantityMenu) : 0;
+                    int max = MaxQuantity.Get(currentQuantityMenu);
                     int current = currentQuantityMenu.GetQuantity();
                     lastAnnouncedQuantity = current;
 
@@ -603,7 +598,7 @@ namespace Wasteland2AccessibilityMod.States
                     qtyAnnouncement += $"{current} of {max}";
 
                     // Include unit price and total if available (vendor quantity dialogs)
-                    int unitValue = qtyUnitValueField != null ? (int)qtyUnitValueField.GetValue(currentQuantityMenu) : 0;
+                    int unitValue = UnitPrice.Get(currentQuantityMenu);
                     if (unitValue > 0f)
                     {
                         int unitPrice = Mathf.CeilToInt(unitValue);
@@ -769,8 +764,8 @@ namespace Wasteland2AccessibilityMod.States
             if (currentQuantityMenu == null) return;
 
             int current = currentQuantityMenu.GetQuantity();
-            int min = qtyMinValueField != null ? (int)qtyMinValueField.GetValue(currentQuantityMenu) : 1;
-            int max = qtyMaxValueField != null ? (int)qtyMaxValueField.GetValue(currentQuantityMenu) : 999;
+            int min = MinQuantity.Get(currentQuantityMenu);
+            int max = MaxQuantity.Get(currentQuantityMenu);
 
             int newValue = Mathf.Clamp(current + delta, min, max);
             SetQuantity(newValue);
@@ -780,14 +775,12 @@ namespace Wasteland2AccessibilityMod.States
         {
             if (currentQuantityMenu == null) return;
 
-            int min = qtyMinValueField != null ? (int)qtyMinValueField.GetValue(currentQuantityMenu) : 1;
-            int max = qtyMaxValueField != null ? (int)qtyMaxValueField.GetValue(currentQuantityMenu) : 999;
+            int min = MinQuantity.Get(currentQuantityMenu);
+            int max = MaxQuantity.Get(currentQuantityMenu);
 
             value = Mathf.Clamp(value, min, max);
 
-            // Update the quantity field
-            if (qtyQuantityField != null)
-                qtyQuantityField.SetValue(currentQuantityMenu, value);
+            Quantity.Set(currentQuantityMenu, value);
 
             // Update the text input to reflect the new value
             if (currentQuantityMenu.quantityInput != null)
@@ -807,7 +800,7 @@ namespace Wasteland2AccessibilityMod.States
                 lastAnnouncedQuantity = value;
 
                 // Include total price if this is a vendor quantity dialog
-                int unitValue = qtyUnitValueField != null ? (int)qtyUnitValueField.GetValue(currentQuantityMenu) : 0;
+                int unitValue = UnitPrice.Get(currentQuantityMenu);
                 if (unitValue > 0f)
                 {
                     int totalPrice = Mathf.CeilToInt(value * unitValue);

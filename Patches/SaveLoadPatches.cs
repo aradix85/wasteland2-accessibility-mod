@@ -3,6 +3,7 @@ using System.Reflection;
 using HarmonyLib;
 using MelonLoader;
 using UnityEngine;
+using Wasteland2AccessibilityMod.Helpers;
 
 namespace Wasteland2AccessibilityMod.Patches
 {
@@ -19,39 +20,25 @@ namespace Wasteland2AccessibilityMod.Patches
     [HarmonyPatch(typeof(SaveLoadScreen), "InitializeSort")]
     public class SaveLoadScreen_InitializeSort_Patch
     {
-        private static FieldInfo sortModeField;
+        private static readonly PrivateField<SaveLoadScreen, SortBarMode> SortMode =
+            new PrivateField<SaveLoadScreen, SortBarMode>("sortMode");
 
         [HarmonyPrefix]
         public static void Prefix()
         {
-            if (sortModeField == null)
-            {
-                sortModeField = typeof(SaveLoadScreen).GetField("sortMode",
-                    BindingFlags.Static | BindingFlags.NonPublic);
-            }
-
-            if (sortModeField != null)
-            {
-                sortModeField.SetValue(null, SortBarMode.TypeDescending);
-            }
+            SortMode.Set(null, SortBarMode.TypeDescending);
         }
     }
 
     [HarmonyPatch(typeof(SaveLoadScreen), "PopulateData")]
     public class SaveLoadScreen_PopulateData_Patch
     {
-        // saveGrid is a public field on SaveLoadScreen; cache once at class load.
-        private static readonly FieldInfo saveGridField =
-            typeof(SaveLoadScreen).GetField("saveGrid", BindingFlags.Public | BindingFlags.Instance);
-
         [HarmonyPrefix]
         public static void Prefix(SaveLoadScreen __instance)
         {
             try
             {
-                if (saveGridField == null) return;
-
-                var grid = saveGridField.GetValue(__instance) as UIGrid;
+                var grid = __instance.saveGrid;
                 if (grid == null) return;
 
                 // Ensure the grid actually applies its sort function during Reposition()

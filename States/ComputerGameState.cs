@@ -1,5 +1,6 @@
 using System;
 using System.Reflection;
+using p6502;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
 using Wasteland2AccessibilityMod.Helpers;
@@ -45,8 +46,15 @@ namespace Wasteland2AccessibilityMod.States
 
         // Cached emulator access (resolved on activation; see RAM layout above).
         private int[] mem;
-        private object cpu;
-        private static FieldInfo regPcField;
+        private Computer_CPU cpu;
+        private static readonly PrivateField<ComputerMenu, Computer> OpenComputer =
+            new PrivateField<ComputerMenu, Computer>("computer");
+        private static readonly PrivateField<Computer, Computer_RAM> Ram =
+            new PrivateField<Computer, Computer_RAM>("ram");
+        private static readonly PrivateField<Computer, Computer_CPU> Cpu =
+            new PrivateField<Computer, Computer_CPU>("cpu");
+        private static readonly PrivateField<Computer_RAM, int[]> Memory =
+            new PrivateField<Computer_RAM, int[]>("memory");
 
         // Change/event tracking.
         private int lastDir;
@@ -72,7 +80,7 @@ namespace Wasteland2AccessibilityMod.States
             if (mem == null && !ResolveEmulator())
                 return true;
 
-            int pc = ReadRegPC();
+            int pc = cpu.regPC;
 
             // regPC == $FFFF means the emulated CPU halted: game over or win.
             if (pc == 0xFFFF)
@@ -281,53 +289,19 @@ namespace Wasteland2AccessibilityMod.States
             catch { return false; }
         }
 
-        // ---- Emulator reflection ----
-
         /// <summary>
-        /// Resolves the active Computer's RAM array and CPU from the open ComputerMenu.
-        /// The int[] backing RAM is stable per Computer instance, so we cache it.
+        /// Finds the memory and processor of the computer on screen. The memory stays the same
+        /// array as long as that computer lives.
         /// </summary>
         private bool ResolveEmulator()
         {
-            try
-            {
-                var menu = SceneQueryCache.Find<ComputerMenu>();
-                if (menu == null) return false;
+            var menu = SceneQueryCache.Find<ComputerMenu>();
+            Computer computer = menu == null ? null : OpenComputer.Get(menu);
+            if (computer == null || Ram.Get(computer) == null || Cpu.Get(computer) == null) return false;
 
-                object computer = typeof(ComputerMenu)
-                    .GetField("computer", BindingFlags.NonPublic | BindingFlags.Instance)
-                    ?.GetValue(menu);
-                if (computer == null) return false;
-
-                object ram = computer.GetType()
-                    .GetField("ram", BindingFlags.NonPublic | BindingFlags.Instance)
-                    ?.GetValue(computer);
-                if (ram == null) return false;
-
-                mem = ram.GetType()
-                    .GetField("memory", BindingFlags.NonPublic | BindingFlags.Instance)
-                    ?.GetValue(ram) as int[];
-
-                cpu = computer.GetType()
-                    .GetField("cpu", BindingFlags.NonPublic | BindingFlags.Instance)
-                    ?.GetValue(computer);
-                if (cpu != null && regPcField == null)
-                    regPcField = cpu.GetType().GetField("regPC", BindingFlags.Public | BindingFlags.Instance);
-
-                return mem != null && mem.Length >= 0x10000;
-            }
-            catch (Exception ex)
-            {
-                ModLog.Debug($"[ComputerGameState] ResolveEmulator failed: {ex.Message}");
-                return false;
-            }
-        }
-
-        private int ReadRegPC()
-        {
-            if (cpu == null || regPcField == null) return 0;
-            try { return (int)regPcField.GetValue(cpu); }
-            catch { return 0; }
+            mem = Memory.Get(Ram.Get(computer));
+            cpu = Cpu.Get(computer);
+            return true;
         }
     }
 }

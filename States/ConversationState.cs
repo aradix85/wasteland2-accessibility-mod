@@ -5,6 +5,7 @@ using System.Reflection;
 using MelonLoader;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
+using Wasteland2AccessibilityMod.Helpers;
 
 namespace Wasteland2AccessibilityMod.States
 {
@@ -42,9 +43,8 @@ namespace Wasteland2AccessibilityMod.States
         // Throttle for the "loading, please wait" cue during the pre-input dead zone.
         private float lastLoadingAnnounceTime = -10f;
 
-        // Reflection cache
-        private static FieldInfo buttonListField;
-        private static bool fieldsCached = false;
+        private static readonly PrivateField<ConversationHUD, List<ConversationHUD.ButtonInfo>> Buttons =
+            new PrivateField<ConversationHUD, List<ConversationHUD.ButtonInfo>>("buttonList");
 
         private class ConversationOption
         {
@@ -389,109 +389,70 @@ namespace Wasteland2AccessibilityMod.States
             base.OnDeactivated();
         }
 
-        private void EnsureFieldsCached()
+        private static int GetButtonCount()
         {
-            if (fieldsCached) return;
-
-            buttonListField = typeof(ConversationHUD).GetField("buttonList",
-                BindingFlags.NonPublic | BindingFlags.Instance);
-
-            fieldsCached = true;
-
-            if (buttonListField == null)
-            {
-                MelonLogger.Error("[ConversationState] Failed to cache buttonList field");
-            }
-        }
-
-        private int GetButtonCount()
-        {
-            EnsureFieldsCached();
-            if (buttonListField == null) return 0;
-
-            var hud = MonoBehaviourSingleton<ConversationHUD>.GetInstance();
-            if (hud == null) return 0;
-
-            var list = buttonListField.GetValue(hud) as IList;
-            return list != null ? list.Count : 0;
+            return Buttons.Get(MonoBehaviourSingleton<ConversationHUD>.GetInstance()).Count;
         }
 
         private void RefreshOptions()
         {
             currentOptions.Clear();
 
-            EnsureFieldsCached();
-            if (buttonListField == null) return;
-
             var hud = MonoBehaviourSingleton<ConversationHUD>.GetInstance();
             if (hud == null) return;
 
-            var buttonList = buttonListField.GetValue(hud) as IList;
-            if (buttonList == null) return;
-
-            foreach (var btnInfoObj in buttonList)
+            foreach (ConversationHUD.ButtonInfo btnInfo in Buttons.Get(hud))
             {
-                if (btnInfoObj == null) continue;
-
-                try
+                var option = new ConversationOption
                 {
-                    var btnInfo = (ConversationHUD.ButtonInfo)btnInfoObj;
+                    KeywordLabel = btnInfo.keywordLabel,
+                    ButtonObject = btnInfo.gobButton,
+                    IsGoodbye = (btnInfo.keywordLabel == "Goodbye"),
+                };
 
-                    var option = new ConversationOption
+                // Get display text from button label
+                if (btnInfo.gobButton != null)
+                {
+                    UILabel label = btnInfo.gobButton.GetComponentInChildren<UILabel>();
+                    if (label != null)
                     {
-                        KeywordLabel = btnInfo.keywordLabel,
-                        ButtonObject = btnInfo.gobButton,
-                        IsGoodbye = (btnInfo.keywordLabel == "Goodbye"),
-                    };
+                        option.DisplayText = UITextExtractor.CleanText(label.text);
+                    }
+                }
 
-                    // Get display text from button label
-                    if (btnInfo.gobButton != null)
+                if (string.IsNullOrEmpty(option.DisplayText))
+                {
+                    option.DisplayText = UITextExtractor.CleanText(btnInfo.keywordLabel);
+                }
+
+                // Get full response text (what the ranger will say)
+                if (!string.IsNullOrEmpty(btnInfo.sayRangerText))
+                {
+                    option.FullResponseText = UITextExtractor.CleanText(btnInfo.sayRangerText);
+                }
+
+                // Get skill info
+                if (btnInfo.keywordInfo != null && btnInfo.keywordInfo.isSkill)
+                {
+                    string skillName = UITextExtractor.CleanText(btnInfo.keywordInfo.skillDisplayName);
+                    int required = btnInfo.keywordInfo.skillRequired;
+                    int player = btnInfo.keywordInfo.skillPlayer;
+
+                    if (!string.IsNullOrEmpty(skillName))
                     {
-                        UILabel label = btnInfo.gobButton.GetComponentInChildren<UILabel>();
-                        if (label != null)
+                        if (player >= required)
                         {
-                            option.DisplayText = UITextExtractor.CleanText(label.text);
+                            option.SkillInfo = $"{skillName} level {required}";
+                        }
+                        else
+                        {
+                            option.SkillInfo = $"{skillName} level {required} required, unavailable";
+                            option.IsUnavailable = true;
                         }
                     }
-
-                    if (string.IsNullOrEmpty(option.DisplayText))
-                    {
-                        option.DisplayText = UITextExtractor.CleanText(btnInfo.keywordLabel);
-                    }
-
-                    // Get full response text (what the ranger will say)
-                    if (!string.IsNullOrEmpty(btnInfo.sayRangerText))
-                    {
-                        option.FullResponseText = UITextExtractor.CleanText(btnInfo.sayRangerText);
-                    }
-
-                    // Get skill info
-                    if (btnInfo.keywordInfo != null && btnInfo.keywordInfo.isSkill)
-                    {
-                        string skillName = UITextExtractor.CleanText(btnInfo.keywordInfo.skillDisplayName);
-                        int required = btnInfo.keywordInfo.skillRequired;
-                        int player = btnInfo.keywordInfo.skillPlayer;
-
-                        if (!string.IsNullOrEmpty(skillName))
-                        {
-                            if (player >= required)
-                            {
-                                option.SkillInfo = $"{skillName} level {required}";
-                            }
-                            else
-                            {
-                                option.SkillInfo = $"{skillName} level {required} required, unavailable";
-                                option.IsUnavailable = true;
-                            }
-                        }
-                    }
-
-                    currentOptions.Add(option);
                 }
-                catch (Exception ex)
-                {
-                    MelonLogger.Warning($"[ConversationState] Error reading button info: {ex.Message}");
-                }
+
+                currentOptions.Add(option);
             }
 
             // Append a synthetic "Enter a keyword or password" option whenever the conversation

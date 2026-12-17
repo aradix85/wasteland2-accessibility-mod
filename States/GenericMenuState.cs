@@ -60,11 +60,12 @@ namespace Wasteland2AccessibilityMod.States
         // Cached HUD_SkillUseMenu reference (item-use popup from skill targeting)
         private HUD_SkillUseMenu cachedSkillUseMenu = null;
 
-        // Reflection caches
-        private static readonly FieldInfo uiInputMValueField =
-            typeof(UIInput).GetField("mValue", BindingFlags.NonPublic | BindingFlags.Instance);
-        private static readonly FieldInfo saveGameListEntrySaveTimeField =
-            typeof(SaveGameListEntry).GetField("saveTime", BindingFlags.NonPublic | BindingFlags.Instance);
+        private static readonly PrivateField<SaveGameListEntry, DateTime> SaveTime =
+            new PrivateField<SaveGameListEntry, DateTime>("saveTime");
+        private static readonly PrivateMethod<HUD_SkillUseMenu> OnSkillUseChosen =
+            new PrivateMethod<HUD_SkillUseMenu>("OnHotkeyOptionButtonClicked", typeof(GameObject));
+        private static readonly PrivateField<INV_DragDropItem, INV_DragDropItem.ItemReparentedCallback> OnItemChosen =
+            new PrivateField<INV_DragDropItem, INV_DragDropItem.ItemReparentedCallback>("controllerACallback");
 
         // Text field editing mode (SaveLoadScreen name input).
         // Backed by a static so InputRouter can tell when a save-name field is being
@@ -182,15 +183,7 @@ namespace Wasteland2AccessibilityMod.States
                     if (cachedSaveLoadScreen != null && cachedSaveLoadScreen.nameInput != null
                         && !string.IsNullOrEmpty(editingOriginalValue))
                     {
-                        if (uiInputMValueField != null)
-                        {
-                            uiInputMValueField.SetValue(cachedSaveLoadScreen.nameInput, editingOriginalValue);
-                            cachedSaveLoadScreen.nameInput.UpdateLabel();
-                        }
-                        else
-                        {
-                            cachedSaveLoadScreen.nameInput.value = editingOriginalValue;
-                        }
+                        cachedSaveLoadScreen.nameInput.SetSilently(editingOriginalValue);
                     }
                     ModLog.Debug("[GenericMenuState] Exited editing (Escape)");
                     ScreenReaderManager.SpeakInterrupt("Cancelled");
@@ -202,8 +195,7 @@ namespace Wasteland2AccessibilityMod.States
                     // Nothing typed: the name that stood there.
                     if (string.IsNullOrEmpty(cachedSaveLoadScreen.nameInput.value))
                     {
-                        uiInputMValueField.SetValue(cachedSaveLoadScreen.nameInput, editingOriginalValue);
-                        cachedSaveLoadScreen.nameInput.UpdateLabel();
+                        cachedSaveLoadScreen.nameInput.SetSilently(editingOriginalValue);
                     }
                     string value = cachedSaveLoadScreen.nameInput.value;
                     ModLog.Debug($"[GenericMenuState] Exited editing (Enter), value='{value}'");
@@ -259,17 +251,7 @@ namespace Wasteland2AccessibilityMod.States
 
                     if (changed)
                     {
-                        // Use reflection to set mValue directly to avoid triggering
-                        // ExecuteOnChange() -> OnInputEntry() -> OnSaveClicked()
-                        if (uiInputMValueField != null)
-                        {
-                            uiInputMValueField.SetValue(nameInput, currentValue);
-                            nameInput.UpdateLabel();
-                        }
-                        else
-                        {
-                            nameInput.value = currentValue;
-                        }
+                        nameInput.SetSilently(currentValue);
                         // Announce the last typed/deleted character for screen reader feedback
                         if (currentValue.Length > 0)
                             ScreenReaderManager.SpeakInterrupt(currentValue[currentValue.Length - 1].ToString());
@@ -765,11 +747,9 @@ namespace Wasteland2AccessibilityMod.States
                 {
                     var entryA = a.GetComponent<SaveGameListEntry>();
                     var entryB = b.GetComponent<SaveGameListEntry>();
-                    if (entryA != null && entryB != null && saveGameListEntrySaveTimeField != null)
+                    if (entryA != null && entryB != null)
                     {
-                        var timeA = (DateTime)saveGameListEntrySaveTimeField.GetValue(entryA);
-                        var timeB = (DateTime)saveGameListEntrySaveTimeField.GetValue(entryB);
-                        return DateTime.Compare(timeB, timeA); // descending
+                        return DateTime.Compare(SaveTime.Get(entryB), SaveTime.Get(entryA)); // descending
                     }
                     return string.Compare(a.name, b.name, StringComparison.Ordinal);
                 });
@@ -1477,21 +1457,10 @@ namespace Wasteland2AccessibilityMod.States
             HUD_HotkeyOptionButton hotkeyOpt = current.GetComponent<HUD_HotkeyOptionButton>();
             if (hotkeyOpt != null && cachedSkillUseMenu != null)
             {
-                var method = typeof(HUD_SkillUseMenu).GetMethod("OnHotkeyOptionButtonClicked",
-                    BindingFlags.Instance | BindingFlags.NonPublic);
-                if (method != null)
-                {
-                    method.Invoke(cachedSkillUseMenu, new object[] { current });
-                    string name = hotkeyOpt.nameLabel != null
-                        ? UITextExtractor.CleanText(hotkeyOpt.nameLabel.text) : current.name;
-                    ModLog.Debug($"[GenericMenuState] SkillUseMenu selected: {name}");
-                    ScreenReaderManager.SpeakInterrupt($"Using {name}");
-                }
-                else
-                {
-                    current.SendMessage("OnClick", SendMessageOptions.DontRequireReceiver);
-                    MelonLogger.Warning("[GenericMenuState] OnHotkeyOptionButtonClicked method not found, fell back to SendMessage");
-                }
+                OnSkillUseChosen.Invoke(cachedSkillUseMenu, current);
+                string name = hotkeyOpt.nameLabel != null
+                    ? UITextExtractor.CleanText(hotkeyOpt.nameLabel.text) : current.name;
+                ScreenReaderManager.SpeakInterrupt($"Using {name}");
                 return;
             }
 
@@ -1529,17 +1498,8 @@ namespace Wasteland2AccessibilityMod.States
                     // rather than relying on UIInput, so blockUIInput stays true
                     isEditingTextField = true;
                     editingOriginalValue = cachedSaveLoadScreen.nameInput.value ?? "";
-                    // Clear the field so user starts fresh. Use reflection to set mValue directly
-                    // to avoid triggering ExecuteOnChange() -> OnInputEntry() -> OnSaveClicked()
-                    if (uiInputMValueField != null)
-                    {
-                        uiInputMValueField.SetValue(cachedSaveLoadScreen.nameInput, "");
-                        cachedSaveLoadScreen.nameInput.UpdateLabel();
-                    }
-                    else
-                    {
-                        cachedSaveLoadScreen.nameInput.value = "";
-                    }
+                    // Start with an empty field.
+                    cachedSaveLoadScreen.nameInput.SetSilently("");
                     ModLog.Debug($"[GenericMenuState] Entered editing mode for save name, original='{editingOriginalValue}'");
                     ScreenReaderManager.SpeakInterrupt("Type a name and press Enter to save" + (string.IsNullOrEmpty(editingOriginalValue)
                         ? string.Empty : ", or just Enter for " + editingOriginalValue) + ". Escape cancels.");
@@ -1644,22 +1604,12 @@ namespace Wasteland2AccessibilityMod.States
 
             // Check for INV_DragDropItem (e.g. weapons/mods in ModItemMenu)
             // INV_DragDropItem.OnButtonDown requires isGamepadOn=true, so we invoke the
-            // controllerACallback directly via reflection to bypass the gamepad check
+            // callback directly to bypass the gamepad check
             INV_DragDropItem dragDropItem = current.GetComponent<INV_DragDropItem>();
             if (dragDropItem != null)
             {
-                var callbackField = typeof(INV_DragDropItem).GetField("controllerACallback", BindingFlags.NonPublic | BindingFlags.Instance);
-                if (callbackField != null)
-                {
-                    var callback = callbackField.GetValue(dragDropItem) as System.Delegate;
-                    if (callback != null)
-                    {
-                        callback.DynamicInvoke(dragDropItem);
-                        ModLog.Debug($"[GenericMenuState] Invoked controllerACallback on INV_DragDropItem: {current.name}");
-                        return;
-                    }
-                }
-                ModLog.Debug($"[GenericMenuState] INV_DragDropItem has no callback: {current.name}");
+                INV_DragDropItem.ItemReparentedCallback chosen = OnItemChosen.Get(dragDropItem);
+                if (chosen != null) chosen(dragDropItem);
                 return;
             }
 

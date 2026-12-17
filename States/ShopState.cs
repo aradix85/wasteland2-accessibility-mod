@@ -4,6 +4,7 @@ using System.Reflection;
 using MelonLoader;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
+using Wasteland2AccessibilityMod.Helpers;
 using Wasteland2AccessibilityMod.Patches;
 
 namespace Wasteland2AccessibilityMod.States
@@ -98,12 +99,11 @@ namespace Wasteland2AccessibilityMod.States
         // Cached VendorScreen reference
         private VendorScreen cachedVendorScreen = null;
 
-        // Reflection caches
-        private static bool reflectionCached = false;
-        private static MethodInfo tryGetDestInventoryMethod;
-        private static MethodInfo setFilterMethod;
-        private static FieldInfo inventoryContainerFilterField;
-        private static MethodInfo onSellJunkClickedMethod;
+        private static readonly PrivateMethod<VendorScreen> TryGetDestInventory =
+            new PrivateMethod<VendorScreen>("TryGetDestInventory", typeof(Inventory),
+                typeof(Inventory).MakeByRefType(), typeof(VND_InventoryContainer).MakeByRefType());
+        private static readonly PrivateMethod<InventoryContainer> SetFilter =
+            new PrivateMethod<InventoryContainer>("SetFilter", typeof(InventoryFilter));
 
         public override bool IsActive
         {
@@ -235,7 +235,6 @@ namespace Wasteland2AccessibilityMod.States
         public override void OnActivated()
         {
             IsManagedNavigation = true;
-            if (!reflectionCached) CacheReflection();
 
             lastAnnouncedText = null;
             isDirty = false;
@@ -724,17 +723,10 @@ namespace Wasteland2AccessibilityMod.States
             string itemName = UITextExtractor.CleanText(
                 Language.Localize(item.template.displayName, false, false, string.Empty));
 
-            if (tryGetDestInventoryMethod == null)
-            {
-                ScreenReaderManager.SpeakInterrupt("Trade not available");
-                MelonLogger.Warning("[ShopState] TryGetDestInventory method not found");
-                return;
-            }
-
             try
             {
                 object[] args = new object[] { ownerInventory, null, null };
-                bool found = (bool)tryGetDestInventoryMethod.Invoke(vendorScreen, args);
+                bool found = (bool)TryGetDestInventory.Invoke(vendorScreen, args);
 
                 if (!found)
                 {
@@ -964,23 +956,10 @@ namespace Wasteland2AccessibilityMod.States
             var vendorScreen = GetVendorScreen();
             if (vendorScreen == null) return;
 
-            if (onSellJunkClickedMethod != null)
-            {
-                try
-                {
-                    onSellJunkClickedMethod.Invoke(vendorScreen, new object[] { null });
-                    isDirty = true;
-
-                    int scrap = MonoBehaviourSingleton<Game>.GetInstance().partyCurrency;
-                    ScreenReaderManager.SpeakInterrupt($"Sold junk, {scrap} scrap");
-                    ModLog.Debug("[ShopState] Sold all junk");
-                }
-                catch (Exception e)
-                {
-                    MelonLogger.Error($"[ShopState] Failed to sell junk: {e.Message}");
-                    ScreenReaderManager.SpeakInterrupt("Could not sell junk");
-                }
-            }
+            vendorScreen.OnSellJunkClicked(null);
+            isDirty = true;
+            ScreenReaderManager.SpeakInterrupt(
+                $"Sold junk, {MonoBehaviourSingleton<Game>.GetInstance().partyCurrency} scrap");
         }
 
         private void CloseShop()
@@ -1007,12 +986,7 @@ namespace Wasteland2AccessibilityMod.States
 
             if (activeContainer == null) return;
 
-            // Get current filter via reflection
-            InventoryFilter currentFilter = InventoryFilter.AllWithJunk;
-            if (inventoryContainerFilterField != null)
-            {
-                currentFilter = (InventoryFilter)inventoryContainerFilterField.GetValue(activeContainer);
-            }
+            InventoryFilter currentFilter = activeContainer.GetFilter();
 
             // Cycle through filters
             InventoryFilter[] filterOrder = new InventoryFilter[]
@@ -1030,22 +1004,9 @@ namespace Wasteland2AccessibilityMod.States
             int nextIdx = (currentIdx + 1) % filterOrder.Length;
             InventoryFilter newFilter = filterOrder[nextIdx];
 
-            if (setFilterMethod != null)
-            {
-                try
-                {
-                    setFilterMethod.Invoke(activeContainer, new object[] { newFilter });
-                    isDirty = true;
-
-                    string filterName = GetFilterName(newFilter);
-                    ScreenReaderManager.SpeakInterrupt($"Filter: {filterName}");
-                    ModLog.Debug($"[ShopState] Set filter to {newFilter}");
-                }
-                catch (Exception e)
-                {
-                    MelonLogger.Error($"[ShopState] Failed to set filter: {e.Message}");
-                }
-            }
+            SetFilter.Invoke(activeContainer, newFilter);
+            isDirty = true;
+            ScreenReaderManager.SpeakInterrupt($"Filter: {GetFilterName(newFilter)}");
         }
 
         #endregion
@@ -1420,43 +1381,6 @@ namespace Wasteland2AccessibilityMod.States
                 case InventoryFilter.Favorites: return "Favorites";
                 default: return filter.ToString();
             }
-        }
-
-        #endregion
-
-        #region Reflection
-
-        private static void CacheReflection()
-        {
-            reflectionCached = true;
-
-            // VendorScreen.TryGetDestInventory(Inventory, out Inventory, out VND_InventoryContainer) - protected
-            tryGetDestInventoryMethod = typeof(VendorScreen).GetMethod("TryGetDestInventory",
-                BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Public);
-            if (tryGetDestInventoryMethod == null)
-                MelonLogger.Warning("[ShopState] Could not find VendorScreen.TryGetDestInventory");
-
-            // VendorScreen.OnSellJunkClicked(GameObject) - public but we cache it anyway
-            onSellJunkClickedMethod = typeof(VendorScreen).GetMethod("OnSellJunkClicked",
-                BindingFlags.Public | BindingFlags.Instance,
-                null, new Type[] { typeof(GameObject) }, null);
-            if (onSellJunkClickedMethod == null)
-                MelonLogger.Warning("[ShopState] Could not find VendorScreen.OnSellJunkClicked");
-
-            // InventoryContainer.SetFilter(InventoryFilter) - protected
-            setFilterMethod = typeof(InventoryContainer).GetMethod("SetFilter",
-                BindingFlags.NonPublic | BindingFlags.Instance,
-                null, new Type[] { typeof(InventoryFilter) }, null);
-            if (setFilterMethod == null)
-                MelonLogger.Warning("[ShopState] Could not find InventoryContainer.SetFilter");
-
-            // InventoryContainer.filter - protected field
-            inventoryContainerFilterField = typeof(InventoryContainer).GetField("filter",
-                BindingFlags.NonPublic | BindingFlags.Instance);
-            if (inventoryContainerFilterField == null)
-                MelonLogger.Warning("[ShopState] Could not find InventoryContainer.filter");
-
-            ModLog.Debug("[ShopState] Reflection cache complete");
         }
 
         #endregion
