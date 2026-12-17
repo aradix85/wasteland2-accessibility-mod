@@ -28,7 +28,7 @@ namespace Wasteland2AccessibilityMod.States
                    "Tutorial popups: Enter continues. Tab reads the question or the text again.";
         }
 
-        private int selectedButtonIndex = 0;
+        private int selectedButtonIndex;
         private readonly List<DialogButton> buttons = new List<DialogButton>();
         private string currentDialogId = "";
         private DifficultySelectionMenu currentDifficultyMenu;
@@ -51,7 +51,6 @@ namespace Wasteland2AccessibilityMod.States
         private class DialogButton
         {
             public string Label;
-            public GameObject ButtonObject;
             public Action ClickAction;
         }
 
@@ -360,7 +359,6 @@ namespace Wasteland2AccessibilityMod.States
                     buttons.Add(new DialogButton
                     {
                         Label = yesText,
-                        ButtonObject = modal.yesButton.gameObject,
                         ClickAction = () => modal.yesButton.gameObject.SendMessage("OnClick", SendMessageOptions.DontRequireReceiver)
                     });
                 }
@@ -377,7 +375,6 @@ namespace Wasteland2AccessibilityMod.States
                     buttons.Add(new DialogButton
                     {
                         Label = noText,
-                        ButtonObject = modal.noButton.gameObject,
                         ClickAction = () => modal.noButton.gameObject.SendMessage("OnClick", SendMessageOptions.DontRequireReceiver)
                     });
                 }
@@ -407,7 +404,6 @@ namespace Wasteland2AccessibilityMod.States
                 buttons.Add(new DialogButton
                 {
                     Label = continueText,
-                    ButtonObject = tutorialPopupMenu.gameObject,
                     ClickAction = () => tutorialPopupMenu.Close()
                 });
 
@@ -438,7 +434,6 @@ namespace Wasteland2AccessibilityMod.States
                         buttons.Add(new DialogButton
                         {
                             Label = okText,
-                            ButtonObject = tutScreen.popup.okayButtonLabel.gameObject,
                             ClickAction = () => tutScreen.popup.OnOkayClicked()
                         });
                     }
@@ -464,11 +459,9 @@ namespace Wasteland2AccessibilityMod.States
                     if (poiPanel.attackButton != null && poiPanel.attackButton.gameObject.activeSelf)
                     {
                         string label = poiPanel.attackLabel != null ? UITextExtractor.CleanText(poiPanel.attackLabel.text) : "Attack";
-                        var btn = poiPanel.attackButton;
                         buttons.Add(new DialogButton
                         {
                             Label = label,
-                            ButtonObject = btn.gameObject,
                             ClickAction = () => poiPanel.OnConfirmClicked()
                         });
                     }
@@ -478,7 +471,6 @@ namespace Wasteland2AccessibilityMod.States
                         buttons.Add(new DialogButton
                         {
                             Label = label,
-                            ButtonObject = poiPanel.runButton.gameObject,
                             ClickAction = () => poiPanel.OnCancelClicked()
                         });
                     }
@@ -499,7 +491,6 @@ namespace Wasteland2AccessibilityMod.States
                                 buttons.Add(new DialogButton
                                 {
                                     Label = text,
-                                    ButtonObject = child.gameObject,
                                     ClickAction = () => poiPanel.OnEntryButtonClicked(
                                         capturedEntry.location, capturedEntry.isCancel, capturedEntry.isDefault)
                                 });
@@ -516,7 +507,6 @@ namespace Wasteland2AccessibilityMod.States
                         buttons.Add(new DialogButton
                         {
                             Label = label,
-                            ButtonObject = poiPanel.confirmButton.gameObject,
                             ClickAction = () => poiPanel.OnConfirmClicked()
                         });
                     }
@@ -526,7 +516,6 @@ namespace Wasteland2AccessibilityMod.States
                         buttons.Add(new DialogButton
                         {
                             Label = label,
-                            ButtonObject = poiPanel.cancelButton.gameObject,
                             ClickAction = () => poiPanel.OnCancelClicked()
                         });
                     }

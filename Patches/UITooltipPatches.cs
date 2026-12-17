@@ -10,7 +10,7 @@ namespace Wasteland2AccessibilityMod.Patches
     {
         // Tooltip deduplication - prevent double announcements
         internal static string lastTooltipText = "";
-        internal static float lastTooltipTime = 0f;
+        internal static float lastTooltipTime;
         internal const float TOOLTIP_DEBOUNCE_TIME = 0.5f; // Prevent same tooltip within 500ms
     }
 

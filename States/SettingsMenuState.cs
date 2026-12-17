@@ -22,18 +22,18 @@ namespace Wasteland2AccessibilityMod.States
         public override string Name => "SettingsMenu";
         public override int Priority => 90;
 
-        private static bool isOpen = false;
-        private int index = 0;
+        private static bool isOpen;
+        private int index;
 
         // Sound-glossary sub-mode: a preview browser reached from the trailing menu items.
-        private bool inGlossary = false;
-        private int glossaryIndex = 0;
+        private bool inGlossary;
+        private int glossaryIndex;
 
         // Clear-all-labels confirmation sub-mode. This state is fully modal at the highest priority,
         // so the game's own yes/no modal would never see a keystroke (DialogState, which
         // reads those, sits at 70 and never gets a turn while this is open). The confirm
         // therefore lives here, in the same shape as the glossary sub-mode.
-        private bool inClearLabelsConfirm = false;
+        private bool inClearLabelsConfirm;
 
         public override bool IsActive => isOpen;
 

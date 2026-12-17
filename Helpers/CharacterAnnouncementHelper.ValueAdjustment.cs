@@ -9,11 +9,6 @@ namespace Wasteland2AccessibilityMod.Helpers
     {
         // ========== Value Adjustment ==========
 
-        public static void AdjustAttribute(CHA_AttributeEditor editor, int direction, Action announceCallback)
-        {
-            AdjustAttribute(editor, direction, 1, announceCallback);
-        }
-
         /// <summary>
         /// Moves the value by up to <paramref name="repeats"/> steps; the editor itself stops at the
         /// cap or when the points run out. SetCurrentValue is what a click on the level bar calls.
@@ -26,11 +21,6 @@ namespace Wasteland2AccessibilityMod.Helpers
             int before = editor.GetAdjustedBaseValue();
             editor.SetCurrentValue(Mathf.Clamp(before + direction * repeats, Attribute.MinValue, Attribute.MaxValue));
             AnnounceAdjustment(editor.GetAdjustedBaseValue() != before, direction, announceCallback);
-        }
-
-        public static void AdjustSkill(CHA_SkillEditor editor, int direction, Action announceCallback)
-        {
-            AdjustSkill(editor, direction, 1, announceCallback);
         }
 
         /// <summary>The same for a skill.</summary>

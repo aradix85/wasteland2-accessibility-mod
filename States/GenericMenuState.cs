@@ -30,37 +30,37 @@ namespace Wasteland2AccessibilityMod.States
         }
 
         // Track the last selected object to detect changes
-        private GameObject lastSelectedObject = null;
-        private string lastAnnouncedText = null;
+        private GameObject lastSelectedObject;
+        private string lastAnnouncedText;
 
         // Delay announcements after activation to avoid spamming during menu init
-        private float activationTime = 0f;
+        private float activationTime;
         private const float ANNOUNCEMENT_DELAY = 0.3f;
 
         // Track if we've done the initial announcement after activation delay
-        private bool initialAnnouncementDone = false;
+        private bool initialAnnouncementDone;
 
         // Flag to prevent repeated EnsureSelection calls
-        private bool selectionEnsured = false;
+        private bool selectionEnsured;
 
         // Cached list of controls in the active options panel
-        private List<GameObject> optionsControls = null;
+        private List<GameObject> optionsControls;
         private int optionsControlIndex = -1;
 
         // Where the choice stood when a question came on top of the menu.
         private GameObject placeBefore;
 
         // Cached OptionsMenu reference
-        private OptionsMenu cachedOptionsMenu = null;
+        private OptionsMenu cachedOptionsMenu;
 
         // Track the current top screen to detect when a new menu opens on top
-        private GUIScreen cachedTopScreen = null;
+        private GUIScreen cachedTopScreen;
 
         // Cached SaveLoadScreen reference
-        private SaveLoadScreen cachedSaveLoadScreen = null;
+        private SaveLoadScreen cachedSaveLoadScreen;
 
         // Cached HUD_SkillUseMenu reference (item-use popup from skill targeting)
-        private HUD_SkillUseMenu cachedSkillUseMenu = null;
+        private HUD_SkillUseMenu cachedSkillUseMenu;
 
         private static readonly PrivateField<SaveGameListEntry, DateTime> SaveTime =
             new PrivateField<SaveGameListEntry, DateTime>("saveTime");
@@ -74,7 +74,7 @@ namespace Wasteland2AccessibilityMod.States
         // typed into and avoid hijacking the keystroke for the global settings hotkey.
         // Only one GenericMenuState instance is ever registered, so the static mirror
         // is unambiguous.
-        private static bool s_isEditingTextField = false;
+        private static bool s_isEditingTextField;
         public static bool IsEditingTextField => s_isEditingTextField;
         private bool isEditingTextField
         {
@@ -87,7 +87,7 @@ namespace Wasteland2AccessibilityMod.States
         /// When true, UIInput.ProcessEvent and UIInput.Update are blocked by Harmony patch.
         /// Prevents accidental text entry while navigating controls.
         /// </summary>
-        internal static bool blockUIInput = false;
+        internal static bool blockUIInput;
 
         public override bool IsActive
         {
@@ -976,8 +976,6 @@ namespace Wasteland2AccessibilityMod.States
                     }
                 }
 
-                // Left/right does nothing else in options menu
-                return;
             }
 
             // Up/Down navigation

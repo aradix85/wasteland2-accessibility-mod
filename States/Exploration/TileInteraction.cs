@@ -63,12 +63,6 @@ namespace Wasteland2AccessibilityMod.States
             }
         }
 
-        private static string NameOr(InteractableNexus nexus, string otherwise)
-        {
-            string name = ObjectNames.OfObject(nexus);
-            return string.IsNullOrEmpty(name) ? otherwise : name;
-        }
-
         /// <summary>Lists what can be done with an object. One possibility is done at once.</summary>
         private void OpenOptions(InteractableNexus target)
         {

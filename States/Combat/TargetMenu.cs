@@ -128,7 +128,7 @@ namespace Wasteland2AccessibilityMod.States
                 if (mt == MobTemplate.MobType.Human) mobType = "human";
                 else if (mt == MobTemplate.MobType.Animal) mobType = "animal";
                 else if (mt == MobTemplate.MobType.Synth) mobType = "synth";
-                else mobType = mt.ToString().ToLower();
+                else mobType = mt.ToString().ToLowerInvariant();
             }
             string nameEntry = name;
             if (!string.IsNullOrEmpty(mobType))
@@ -154,12 +154,8 @@ namespace Wasteland2AccessibilityMod.States
             lines.Add("Evasion: " + evasion + "%");
 
             // Conductive (takes extra electrical damage)
-            if (target.template is NPCTemplate)
-            {
-                var npcTemplate = target.template as NPCTemplate;
-                if (npcTemplate.conductive)
-                    lines.Add("Conductive: takes extra electrical damage");
-            }
+            if (target.template is NPCTemplate npcTemplate && npcTemplate.conductive)
+                lines.Add("Conductive: takes extra electrical damage");
 
             // Enemy weapon
             var weaponTemplate = target.stats.GetWeaponTemplate();

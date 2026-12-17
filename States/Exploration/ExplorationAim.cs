@@ -272,13 +272,11 @@ namespace Wasteland2AccessibilityMod.States
 
             if (isMelee)
             {
-                bool canAttackHere = false;
-                canAttackHere = pc.CanAttack(target, true, false);
+                bool canAttackHere = pc.CanAttack(target, true, false);
 
                 if (!canAttackHere)
                 {
-                    bool isAttackable = false;
-                    isAttackable = pc.IsAttackableTarget(target, false);
+                    bool isAttackable = pc.IsAttackableTarget(target, false);
 
                     if (isAttackable && TryFindAttackDestination(pc, target))
                     {
@@ -288,8 +286,7 @@ namespace Wasteland2AccessibilityMod.States
                     {
                         // Vanilla would silently reject. Diagnose for parity with the
                         // cursor messages in Highlight.cs:572-588.
-                        bool sightBlocked = false;
-                        sightBlocked = !pc.TargetVisible(target);
+                        bool sightBlocked = !pc.TargetVisible(target);
 
                         if (sightBlocked)
                         {
@@ -360,8 +357,7 @@ namespace Wasteland2AccessibilityMod.States
                 modeInfo = ", " + UITextExtractor.CleanText(Language.Localize(rangedWeapon.GetFiringModeInfo().DisplayName));
 
             // Include hit/crit chance in the attack announcement
-            string chanceInfo = "";
-            chanceInfo = ", " + AttackEstimate.For(pc, target).Chances;
+            string chanceInfo = ", " + AttackEstimate.For(pc, target).Chances;
 
             string verb = willMoveAndAttack ? "Moving to attack " : "Attacking ";
             ScreenReaderManager.SpeakInterrupt(verb + targetName + " with " + weapon + modeInfo + chanceInfo);

@@ -55,10 +55,10 @@ namespace Wasteland2AccessibilityMod.States
 
         // The menu instance whose intro has already been spoken. Distinguishes a genuinely
         // new screen from returning after the confirmation modal closed.
-        private CNPCInfoMenu introducedMenu = null;
+        private CNPCInfoMenu introducedMenu;
 
         // Info browser — Up/Down through the selected character's detail lines, Escape closes.
-        private bool isInfoBrowsing = false;
+        private bool isInfoBrowsing;
         private readonly List<string> infoLines = new List<string>();
         private int infoIndex = -1;
 
@@ -269,7 +269,6 @@ namespace Wasteland2AccessibilityMod.States
             BuildRows();
             isDirty = false;
 
-            var menu = GetMenu();
             string prospect = rows.Count > 0 && rows[0].IsProspect ? rows[0].Name : "Someone";
             int followers = 0;
             foreach (var row in rows) if (!row.IsProspect) followers++;

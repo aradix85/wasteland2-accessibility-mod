@@ -35,9 +35,6 @@ namespace Wasteland2AccessibilityMod.States
                    "Escape cancels. If the NPC needs specific items they are announced when the screen opens.";
         }
 
-        /// <summary>When true, passive patches should suppress their own announcements.</summary>
-        public static bool IsManagedNavigation { get; private set; }
-
         private enum Zone { Inventory, Give }
         private static readonly Zone[] ZoneOrder = { Zone.Inventory, Zone.Give };
 
@@ -45,7 +42,7 @@ namespace Wasteland2AccessibilityMod.States
         private const string FinalizeMarker = "__GIVE_FINALIZE__";
 
         private Zone currentZone;
-        private ItemDropoffMenu cachedMenu = null;
+        private ItemDropoffMenu cachedMenu;
 
         /// <summary>An inventory or escrow item, tagged with which side it currently sits on.</summary>
         private class Entry
@@ -102,12 +99,6 @@ namespace Wasteland2AccessibilityMod.States
             }
         }
 
-        public override void OnActivated()
-        {
-            IsManagedNavigation = true;
-            base.OnActivated();
-        }
-
         protected override void Open()
         {
             currentZone = Zone.Inventory;
@@ -126,12 +117,6 @@ namespace Wasteland2AccessibilityMod.States
             ScreenReaderManager.SpeakInterrupt(announcement);
             if (entries.Count > 0)
                 AnnounceCurrent(interrupt: false);
-        }
-
-        public override void OnDeactivated()
-        {
-            IsManagedNavigation = false;
-            base.OnDeactivated();
         }
 
         #region List building / navigation

@@ -32,8 +32,8 @@ namespace Wasteland2AccessibilityMod.States
 
         // Navigation state
         private CharacterScreen.EditorPanel lastPanelType = (CharacterScreen.EditorPanel)(-1);
-        private bool skillsFocused = false;
-        private bool isEditingTextField = false;
+        private bool skillsFocused;
+        private bool isEditingTextField;
 
         // Derived stats browsing mode
         private int derivedStatsIndex = -1;
@@ -41,7 +41,7 @@ namespace Wasteland2AccessibilityMod.States
         /// <summary>
         /// When true, the derived stats browser is open.
         /// </summary>
-        internal static bool derivedStatsBrowsing = false;
+        internal static bool derivedStatsBrowsing;
 
         // Info browser — for I-key stat / trait descriptions (browsable line list)
         private enum InfoMode { None, StatDescription, TraitDescription }
@@ -53,11 +53,11 @@ namespace Wasteland2AccessibilityMod.States
         /// When true, UIInput.ProcessEvent is blocked by Harmony patch.
         /// Set true when CharacterState is active and not editing a text field.
         /// </summary>
-        internal static bool blockUIInput = false;
+        internal static bool blockUIInput;
 
         // Announcement tracking
-        private float activationTime = 0f;
-        private bool initialAnnouncementDone = false;
+        private float activationTime;
+        private bool initialAnnouncementDone;
         private const float ANNOUNCEMENT_DELAY = 0.3f;
 
         private static readonly PrivateField<CharacterScreen, CharacterScreen.EditorPanel> PanelType =

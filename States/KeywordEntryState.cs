@@ -41,7 +41,7 @@ namespace Wasteland2AccessibilityMod.States
         /// Set while this state owns input. Checked by the UIInput Harmony patches
         /// (see CharacterScreenPatches) so the modal's own UIInput doesn't also capture keys.
         /// </summary>
-        public static bool blockUIInput = false;
+        public static bool blockUIInput;
 
         /// <summary>
         /// True when the submission now reaching the modal's OK delegate came from Escape

@@ -24,7 +24,7 @@ namespace Wasteland2AccessibilityMod
         private static List<object> filteredItems = new List<object>();
         private static int currentIndex = -1;
         private static string lastAnnouncement = "";
-        private static object selectedItem = null;
+        private static object selectedItem;
 
         private static WorldMapCategory currentCategory = WorldMapCategory.All;
         private static readonly WorldMapCategory[] categoryOrder =
@@ -82,7 +82,7 @@ namespace Wasteland2AccessibilityMod
             if (filteredItems.Count == 0)
             {
                 string categoryName = GetCategoryDisplayName(currentCategory);
-                ScreenReaderManager.SpeakInterrupt($"No {categoryName.ToLower()} found");
+                ScreenReaderManager.SpeakInterrupt($"No {categoryName.ToLowerInvariant()} found");
                 currentIndex = -1;
                 return;
             }
@@ -98,7 +98,7 @@ namespace Wasteland2AccessibilityMod
             if (filteredItems.Count == 0)
             {
                 string categoryName = GetCategoryDisplayName(currentCategory);
-                ScreenReaderManager.SpeakInterrupt($"No {categoryName.ToLower()} found");
+                ScreenReaderManager.SpeakInterrupt($"No {categoryName.ToLowerInvariant()} found");
                 currentIndex = -1;
                 return;
             }
@@ -207,12 +207,12 @@ namespace Wasteland2AccessibilityMod
             if (currentCategory == WorldMapCategory.RadiationClouds ||
                 currentCategory == WorldMapCategory.All)
             {
-                AddRadiationClouds(relativeTo);
+                AddRadiationClouds();
             }
 
             if (currentCategory != WorldMapCategory.RadiationClouds)
             {
-                AddPOIs(relativeTo);
+                AddPOIs();
             }
 
             // Sort by distance
@@ -225,7 +225,7 @@ namespace Wasteland2AccessibilityMod
                 .ToList();
         }
 
-        private static void AddPOIs(Vector3 relativeTo)
+        private static void AddPOIs()
         {
             WorldMapPOI[] pois = null;
 
@@ -262,7 +262,7 @@ namespace Wasteland2AccessibilityMod
             ModLog.Debug($"[WorldMapNav] AddPOIs: {visibleCount} visible, {categoryMatchCount} matching category {currentCategory}");
         }
 
-        private static void AddRadiationClouds(Vector3 relativeTo)
+        private static void AddRadiationClouds()
         {
             if (WorldMapManager.instance == null) return;
 

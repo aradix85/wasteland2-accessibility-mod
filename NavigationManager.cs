@@ -501,7 +501,7 @@ namespace Wasteland2AccessibilityMod
                     // Check for WorldMapExitEncounter
                     if (drama != null && drama.GetType().Name.Contains("WorldMapExit")) return true;
                     // Check object name patterns for exits
-                    string exitName = nexus.name.ToLower();
+                    string exitName = nexus.name.ToLowerInvariant();
                     if (exitName.Contains("exit") || exitName.Contains("sceneload") ||
                         exitName.Contains("worldmap") || exitName.Contains("leave"))
                         return true;
@@ -540,7 +540,7 @@ namespace Wasteland2AccessibilityMod
                             }
                         }
                         // Also check by type name for common examine patterns
-                        string typeName = drama.GetType().Name.ToLower();
+                        string typeName = drama.GetType().Name.ToLowerInvariant();
                         if (typeName.Contains("examine") || typeName.Contains("descriptor") ||
                             typeName.Contains("clue") || typeName.Contains("perception"))
                             return true;
@@ -549,7 +549,7 @@ namespace Wasteland2AccessibilityMod
                     if (nexus.skobExamine != null && !MatchesCategory(nexus, InteractableCategory.Containers))
                         return true;
                     // Check object name patterns
-                    string examName = nexus.name.ToLower();
+                    string examName = nexus.name.ToLowerInvariant();
                     if (examName.Contains("examine") || examName.Contains("descriptor") ||
                         examName.Contains("clue") || examName.Contains("perception"))
                         return true;
@@ -557,7 +557,7 @@ namespace Wasteland2AccessibilityMod
 
                 case InteractableCategory.Loot:
                     // Ground items - typically have "Loot" or "Item" in name, or are GroundItemDrama
-                    string lootName = nexus.name.ToLower();
+                    string lootName = nexus.name.ToLowerInvariant();
                     if (lootName.Contains("loot") || lootName.Contains("grounditem") || lootName.Contains("drop"))
                         return true;
                     // Check if it's a ground item drama

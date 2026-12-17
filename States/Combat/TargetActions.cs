@@ -30,7 +30,7 @@ namespace Wasteland2AccessibilityMod.States
             var rangedTemplate = weaponTemplate as ItemTemplate_WeaponRanged;
 
             // Compute shared attack info
-            string attackStatus = GetAttackStatus(pc, target, isThinking);
+            string attackStatus = GetAttackStatus(pc, isThinking);
 
             if (isAoe)
             {
@@ -124,10 +124,10 @@ namespace Wasteland2AccessibilityMod.States
             }
 
             // --- Precision Strike (body part targeting) ---
-            AddPrecisionStrikeOptions(actions, pc, target, isThinking, weaponName);
+            AddPrecisionStrikeOptions(actions, pc, target, isThinking);
         }
 
-        private static void AddPrecisionStrikeOptions(List<MenuAction> actions, PC pc, Mob target, bool isThinking, string weaponName)
+        private static void AddPrecisionStrikeOptions(List<MenuAction> actions, PC pc, Mob target, bool isThinking)
         {
             if (!MonoBehaviourSingleton<PcSpecialAttackManager>.HasInstance()) return;
             var psManager = MonoBehaviourSingleton<PcSpecialAttackManager>.GetInstance();
@@ -176,7 +176,6 @@ namespace Wasteland2AccessibilityMod.States
                 int totalAP = baseAttackAP + precisionAttack.actionPoints;
 
                 // Calculate hit% with precision modifiers
-                string hitInfo = "";
                 // Temporarily set special attack to get correct hit calculation
                 var savedSpecial = pc.specialAttack;
                 var savedUseSpecial = pc.useSpecialAttack;
@@ -191,7 +190,7 @@ namespace Wasteland2AccessibilityMod.States
                     rangedInstance.firingModeIndex = 0;
                 }
 
-                hitInfo = AttackEstimate.For(pc, target).Chances;
+                string hitInfo = AttackEstimate.For(pc, target).Chances;
 
                 // Restore
                 pc.specialAttack = savedSpecial;
@@ -287,7 +286,7 @@ namespace Wasteland2AccessibilityMod.States
                 Language.Localize(weapon.template.displayName, false, false, string.Empty));
         }
 
-        private static string GetAttackStatus(PC pc, Mob target, bool isThinking)
+        private static string GetAttackStatus(PC pc, bool isThinking)
         {
             if (!isThinking) return "not your action";
             if (pc.IsJammed()) return "weapon jammed";

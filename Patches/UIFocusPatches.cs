@@ -13,22 +13,10 @@ namespace Wasteland2AccessibilityMod.Patches
         private static string lastSource = "";
 
         /// <summary>
-        /// Flag set by menu states to suppress patch announcements.
-        /// When true, focus patches will not announce selection changes.
-        /// </summary>
-        public static bool SuppressAnnouncements { get; set; }
-
-        /// <summary>
         /// Handles focus change events from UI hooks
         /// </summary>
         internal static void HandleFocusChange(GameObject go, string source)
         {
-            // Don't announce if a menu state is handling announcements
-            if (SuppressAnnouncements)
-            {
-                return;
-            }
-
             // Don't announce when any InputRouter state is active - refactored states
             // handle their own announcements, so this legacy catch-all is not needed
             if (InputRouter.IsAnyStateActive())

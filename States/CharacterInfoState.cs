@@ -31,15 +31,9 @@ namespace Wasteland2AccessibilityMod.States
         }
 
         /// <summary>
-        /// When true, the next CharacterInfoMenu.OnEnable should switch to Attributes tab.
-        /// Set by CharacterInfoPatches when C key opens the menu.
-        /// </summary>
-        // Kept for potential future use but no longer set by CharacterInfoPatches
-
-        /// <summary>
         /// When true, UIInput.ProcessEvent is blocked.
         /// </summary>
-        internal static bool blockUIInput = false;
+        internal static bool blockUIInput;
 
         // Navigation state
         private CharacterInfoMenu.InfoPanel lastPanel = CharacterInfoMenu.InfoPanel.None;
@@ -62,21 +56,21 @@ namespace Wasteland2AccessibilityMod.States
 
         // Suspension support
         private int suspendedIndex = -1;
-        private bool hasSuspendedState = false;
+        private bool hasSuspendedState;
 
         // Announcement tracking
-        private float activationTime = 0f;
-        private bool initialAnnouncementDone = false;
+        private float activationTime;
+        private bool initialAnnouncementDone;
         private const float ANNOUNCEMENT_DELAY = 0.3f;
 
         // Dossier info browsing
         private List<string> dossierLines = new List<string>();
 
         // Logbook browsing
-        private bool logbookDetailMode = false;
+        private bool logbookDetailMode;
         private List<string> logbookDetailLines = new List<string>();
         private int logbookDetailIndex = -1;
-        private string currentLogbookEntryName = null;
+        private string currentLogbookEntryName;
         private JournalManager.EntrySortType currentLogbookSort = JournalManager.EntrySortType.Ongoing;
 
         // Reflection caches
@@ -141,7 +135,7 @@ namespace Wasteland2AccessibilityMod.States
 
             // Logbook detail mode intercepts all input
             if (logbookDetailMode)
-                return HandleLogbookDetailInput(charInfoMenu);
+                return HandleLogbookDetailInput();
 
             // Route by panel
             switch (lastPanel)
@@ -1085,7 +1079,7 @@ namespace Wasteland2AccessibilityMod.States
             return false;
         }
 
-        private bool HandleLogbookDetailInput(CharacterInfoMenu menu)
+        private bool HandleLogbookDetailInput()
         {
             // Escape or Left to return to entry list
             if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.LeftArrow))

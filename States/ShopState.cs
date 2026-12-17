@@ -81,7 +81,7 @@ namespace Wasteland2AccessibilityMod.States
         }
 
         // Cached VendorScreen reference
-        private VendorScreen cachedVendorScreen = null;
+        private VendorScreen cachedVendorScreen;
 
         private static readonly PrivateMethod<VendorScreen> TryGetDestInventory =
             new PrivateMethod<VendorScreen>("TryGetDestInventory", typeof(Inventory),

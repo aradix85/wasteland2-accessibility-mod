@@ -13,7 +13,7 @@ namespace Wasteland2AccessibilityMod
         /// </summary>
         public static bool IsInteractiveElement(GameObject go)
         {
-            string name = go.name.ToLower();
+            string name = go.name.ToLowerInvariant();
 
             // Skip known non-interactive patterns first (for performance)
             if (name.Contains("background") || name == "label")

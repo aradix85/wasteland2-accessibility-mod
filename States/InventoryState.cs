@@ -52,7 +52,7 @@ namespace Wasteland2AccessibilityMod.States
         private NavigationZone currentZone;
         // True only for a rebuild caused by something OTHER than the user's own action here,
         // which is the only case that should speak an unprompted notice.
-        private bool announceExternalChange = false;
+        private bool announceExternalChange;
         private float lastSelfInitiatedRebuild = -99f;
         private const float SELF_CHANGE_GRACE = 0.75f;
 

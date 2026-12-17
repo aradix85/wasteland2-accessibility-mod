@@ -155,7 +155,7 @@ namespace Wasteland2AccessibilityMod
                 float distance = WorldMapMath.Vector2Distance(cursorPosition, poiPos);
 
                 // Determine which threshold we're at
-                float currentThreshold = 0f;
+                float currentThreshold;
                 if (distance <= NEAR_THRESHOLD)
                     currentThreshold = NEAR_THRESHOLD;
                 else if (distance <= MEDIUM_THRESHOLD)

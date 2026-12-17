@@ -23,7 +23,7 @@ namespace Wasteland2AccessibilityMod.States
 
         // Set while this state is active so the OnGUI suppressor patch can block
         // the keypad's native key handling and avoid double-entry.
-        public static bool Active = false;
+        public static bool Active;
 
         private KeypadMenu cachedMenu;
         private static readonly PrivateField<KeypadMenu, string> CurrentValue =

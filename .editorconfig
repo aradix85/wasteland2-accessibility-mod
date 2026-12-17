@@ -20,6 +20,8 @@ resharper_csharp_naming_rule.private_instance_fields = aaBb
 resharper_csharp_naming_rule.private_static_fields = aaBb, AaBb
 resharper_csharp_naming_rule.private_static_readonly = AaBb, AA_BB, aaBb
 resharper_csharp_naming_rule.private_constants = AaBb, AA_BB
+resharper_csharp_naming_rule.public_fields = aaBb, AaBb
+resharper_csharp_naming_rule.public_static_fields = aaBb, AaBb
 
 # Matters of taste that would only change lines.
 resharper_arrange_object_creation_when_type_evident_highlighting = none

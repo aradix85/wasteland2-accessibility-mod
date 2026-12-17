@@ -151,7 +151,7 @@ namespace Wasteland2AccessibilityMod.States
         {
             for (Transform current = transform; current != null; current = current.parent)
             {
-                string lower = current.gameObject.name.ToLower();
+                string lower = current.gameObject.name.ToLowerInvariant();
                 if (lower.Contains("collider") || lower.Contains("mesh") ||
                     lower.Contains("trigger") || lower.Contains("blocker") ||
                     lower == "default" || lower.StartsWith("cube") ||

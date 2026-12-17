@@ -26,7 +26,7 @@ namespace Wasteland2AccessibilityMod
     public static class ScreenReaderManager
     {
         private static Tolk.Tolk screenReader;
-        private static bool isLoaded = false;
+        private static bool isLoaded;
 
         /// <summary>
         /// Initializes the screen reader library

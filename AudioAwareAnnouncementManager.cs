@@ -27,16 +27,14 @@ namespace Wasteland2AccessibilityMod
         {
             public string Text { get; set; }
             public bool Interrupt { get; set; }
-            public float QueueTime { get; set; }
-            public bool HasWaitedForAudio { get; set; }
         }
 
         private Queue<QueuedAnnouncement> announcementQueue = new Queue<QueuedAnnouncement>();
-        private float lastAudioStopTime = 0f;
-        private bool wasPlayingLastFrame = false;
-        private bool wasInConversationLastFrame = false;
-        private float conversationStartTime = 0f;
-        private float conversationEndTime = 0f;
+        private float lastAudioStopTime;
+        private bool wasPlayingLastFrame;
+        private bool wasInConversationLastFrame;
+        private float conversationStartTime;
+        private float conversationEndTime;
         private const float DELAY_AFTER_AUDIO_STOPS = 0.4f; // 400ms delay after audio stops
         private const float DELAY_AFTER_CONVERSATION_ENDS = 0.2f; // 200ms delay after conversation ends
         private const float CONVERSATION_GRACE_PERIOD = 0.5f; // 500ms grace period to detect if conversation has audio
@@ -170,9 +168,7 @@ namespace Wasteland2AccessibilityMod
             var announcement = new QueuedAnnouncement
             {
                 Text = text,
-                Interrupt = interrupt,
-                QueueTime = Time.time,
-                HasWaitedForAudio = false
+                Interrupt = interrupt
             };
 
             announcementQueue.Enqueue(announcement);

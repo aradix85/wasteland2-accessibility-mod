@@ -79,14 +79,14 @@ namespace Wasteland2AccessibilityMod.Helpers
                 string which = Spoken(parts[parts.Length - 1]);
                 if (which != "object") kind = which;
             }
-            return char.ToUpper(kind[0]) + kind.Substring(1);
+            return char.ToUpperInvariant(kind[0]) + kind.Substring(1);
         }
 
         private static string Spoken(string name)
         {
             IEnumerable<string> words = Words.Matches(name).Cast<Match>()
-                .Select(word => word.Value.ToUpper() == word.Value && word.Value.Length > 1 ? word.Value : word.Value.ToLower())
-                .Where(word => !Filler.Contains(word.ToLower()));
+                .Select(word => word.Value.ToUpperInvariant() == word.Value && word.Value.Length > 1 ? word.Value : word.Value.ToLowerInvariant())
+                .Where(word => !Filler.Contains(word.ToLowerInvariant()));
             string phrase = BoobyTrap.Replace(string.Join(" ", words.ToArray()), string.Empty).Trim();
 
             string better;

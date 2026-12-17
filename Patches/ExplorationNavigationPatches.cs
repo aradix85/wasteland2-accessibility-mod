@@ -13,7 +13,7 @@ namespace Wasteland2AccessibilityMod.Patches
         new Type[] { typeof(bool), typeof(bool), typeof(bool) })]
     public class InputManager_SelectNextInteractable_Patch
     {
-        private static InteractableNexus lastSelectedInteractable = null;
+        private static InteractableNexus lastSelectedInteractable;
 
         [HarmonyPostfix]
         public static void Postfix(InputManager __instance)

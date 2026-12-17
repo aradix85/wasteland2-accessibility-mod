@@ -285,8 +285,6 @@ namespace Wasteland2AccessibilityMod.Core
                 if (!acceptor.enabled || acceptor.desiredItemTemplate == null)
                     continue;
 
-                bool found = false;
-
                 // Search all party members for the matching item
                 var game = MonoBehaviourSingleton<Game>.GetInstance();
                 for (int i = 0; i < game.party.Count; i++)
@@ -334,7 +332,6 @@ namespace Wasteland2AccessibilityMod.Core
                     }
                 }
 
-                if (!found)
                 {
                     string displayName = acceptor.desiredItemTemplate.displayName;
                     if (!string.IsNullOrEmpty(displayName))

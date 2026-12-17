@@ -17,8 +17,8 @@ namespace Wasteland2AccessibilityMod.Core
         public static bool IsLocked { get; set; } = true;
 
         // The Y-axis rotation to use when locked (0 = North facing, camera looks south toward player)
-        private static float lockedYRotation = 0f;
-        private static bool initialized = false;
+        private static float lockedYRotation;
+        private static bool initialized;
 
         public static void Initialize()
         {

@@ -94,12 +94,6 @@ namespace Wasteland2AccessibilityMod.States
             ModLog.Debug($"[WorldMapState] Activated on {mapName}, cursorInitialized={cursorInitialized}, mapChanged={mapChanged}");
         }
 
-        public override void OnDeactivated()
-        {
-            // Don't reset cursor position - preserve it for when we return
-            base.OnDeactivated();
-        }
-
         public override bool HandleInput()
         {
             if (!cursorInitialized) return false;
@@ -299,18 +293,8 @@ namespace Wasteland2AccessibilityMod.States
                 // Check proximity alerts
                 string proximityAlert = WorldMapProximityAlert.CheckProximity(cursorPosition);
 
-                // Build announcement
-                string announcement = "";
-                if (!string.IsNullOrEmpty(proximityAlert))
-                {
-                    announcement = proximityAlert;
-                }
-                else
-                {
-                    // Nothing nearby - announce distance from party
-                    announcement = GetEmptyTileAnnouncement();
-                }
-
+                // Nothing near: how far it is from the party.
+                string announcement = string.IsNullOrEmpty(proximityAlert) ? GetEmptyTileAnnouncement() : proximityAlert;
                 lastAnnouncement = announcement;
                 ScreenReaderManager.SpeakInterrupt(announcement);
             }

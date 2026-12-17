@@ -75,7 +75,7 @@ namespace Wasteland2AccessibilityMod.Helpers
                 ObjectNames.OfMob(pc),
                 Mathf.RoundToInt(pc.curHP) + " of " + Mathf.RoundToInt(pc.stats.GetMaxHP()) + " health"
             };
-            if (pc.healthState != PC.HealthState.Healthy) parts.Add(PrefabNames.Describe(pc.healthState.ToString()).ToLower());
+            if (pc.healthState != PC.HealthState.Healthy) parts.Add(PrefabNames.Describe(pc.healthState.ToString()).ToLowerInvariant());
             foreach (var effect in pc.pcTemplate.statusEffects)
             {
                 if (effect != null && !string.IsNullOrEmpty(effect.displayName))

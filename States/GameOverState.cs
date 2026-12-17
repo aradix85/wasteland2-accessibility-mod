@@ -36,9 +36,9 @@ namespace Wasteland2AccessibilityMod.States
 
         private GameOverScreen cachedScreen;
         private readonly List<Option> options = new List<Option>();
-        private int index = 0;
-        private bool announcedDeath = false;
-        private bool announcedOptions = false;
+        private int index;
+        private bool announcedDeath;
+        private bool announcedOptions;
 
         private class Option
         {

@@ -31,7 +31,7 @@ namespace Wasteland2AccessibilityMod.Patches
             // Get the toggle's label
             GameObject toggleGO = __instance.gameObject;
             UILabel label = toggleGO.GetComponentInChildren<UILabel>();
-            string labelText = "";
+            string labelText;
             if (label != null && !string.IsNullOrEmpty(label.text))
             {
                 labelText = UITextExtractor.CleanText(label.text);

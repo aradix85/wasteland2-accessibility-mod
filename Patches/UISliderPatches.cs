@@ -11,9 +11,9 @@ namespace Wasteland2AccessibilityMod.Patches
     public class UIProgressBar_SetValue_Patch
     {
         // Slider debouncing - track last slider and time
-        private static UIProgressBar lastSlider = null;
-        private static float lastSliderValue = 0f;
-        private static float lastSliderAnnounceTime = 0f;
+        private static UIProgressBar lastSlider;
+        private static float lastSliderValue;
+        private static float lastSliderAnnounceTime;
         private const float SLIDER_DEBOUNCE_TIME = 0.3f; // Wait 300ms before announcing
 
         [HarmonyPostfix]
@@ -101,16 +101,7 @@ namespace Wasteland2AccessibilityMod.Patches
             }
 
             // Build announcement
-            string announcement = "";
-            if (!string.IsNullOrEmpty(labelText))
-            {
-                announcement = $"{labelText}: {valueText}";
-            }
-            else
-            {
-                announcement = $"{sliderName}: {valueText}";
-            }
-
+            string announcement = (string.IsNullOrEmpty(labelText) ? sliderName : labelText) + ": " + valueText;
             ScreenReaderManager.Speak(announcement);
         }
     }

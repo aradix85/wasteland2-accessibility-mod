@@ -60,7 +60,7 @@ namespace Wasteland2AccessibilityMod.States
             if (Count == 0)
             {
                 index = -1;
-                ScreenReaderManager.SpeakInterrupt("No " + CategoryNames[category].ToLower() + " found");
+                ScreenReaderManager.SpeakInterrupt("No " + CategoryNames[category].ToLowerInvariant() + " found");
                 return;
             }
 

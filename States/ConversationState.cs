@@ -27,10 +27,10 @@ namespace Wasteland2AccessibilityMod.States
 
         private int selectedIndex = -1;
         private readonly List<ConversationOption> currentOptions = new List<ConversationOption>();
-        private int lastKnownButtonCount = 0;
+        private int lastKnownButtonCount;
 
         // Used to cancel pending queued announcements when user navigates manually
-        private static int announcementGeneration = 0;
+        private static int announcementGeneration;
 
         // Throttle for the "loading, please wait" cue during the pre-input dead zone.
         private float lastLoadingAnnounceTime = -10f;
