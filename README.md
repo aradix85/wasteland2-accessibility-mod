@@ -4,7 +4,7 @@ A screen-reader and keyboard accessibility mod for Wasteland 2 Director's Cut, f
 
 This is a fork of the Wasteland 2 Accessibility Mod by Berenion (https://github.com/Berenion/wasteland2-accessibility-mod), who built it. This edition runs together with the Fan-Made Patch by Executor_ (https://www.nexusmods.com/wasteland2/mods/93), which repairs a lot in the game, and it changes how some things work. It needs that patch. If you play without it, use Berenion's original.
 
-What is different here is in CHANGELOG.md, under 0.9.0. This edition is made with the help of AI (Claude Code) and tested in the running game, screen by screen. Nobody has played the whole game with it yet.
+What is different here is in CHANGELOG.md, from 0.9.0 on. This edition is made with the help of AI (Claude Code) and tested in the running game, screen by screen. Nobody has played the whole game with it yet.
 
 Status: beta. Please report what you find (see Reporting bugs).
 
@@ -82,7 +82,7 @@ Configuration
 
 The mod writes <game>\UserData\Wasteland2Accessibility.cfg on first run. Edit it directly or use the in-game settings menu (Shift+S); changes save automatically.
 
-The settings menu (Shift+S, available anywhere) lists every setting below as a navigable on/off list: Up and Down move, Enter or Left/Right toggle the focused setting, Escape closes. The last two items are actions rather than toggles. First, a sound glossary: press Enter to open it, then Up and Down to hear each scanner category sound and what it means, Enter to replay, Escape to go back. Last, clear all location labels: it reports how many are saved and asks you to confirm (Y to delete, any other key to keep) before removing them from every area.
+The settings menu (Shift+S, available anywhere) lists the settings below: Up and Down move, Enter or Left/Right change the focused setting, Escape closes. The last two items are actions rather than toggles. First, a sound glossary: press Enter to open it, then Up and Down to hear each scanner category sound and what it means, Enter to replay, Escape to go back. Last, clear all location labels: it reports how many are saved and asks you to confirm (Y to delete, any other key to keep) before removing them from every area.
 
 - UseClockPositions (default off): speak directions as clock positions ("3 o'clock") instead of compass names.
 - SayCoordinates (default off): say the coordinates of every tile the cursor comes to. Backslash always says them.
@@ -93,8 +93,11 @@ The settings menu (Shift+S, available anywhere) lists every setting below as a n
 - AnnouncePartyStopped (default on): announce when the party finishes an ordered move and comes to rest, in exploration and on the world map. When members move separately (ungrouped), the one that stopped is named.
 - CameraFollowsCursor (default on): the camera goes along with the tile cursor.
 - ScannerCategorySounds (default off): play a short sound cue when a new item enters the exploration scanner, with a distinct sound per category (characters, containers, objects, exits, examine, loot, and a generic cue for miscellaneous). Party members get no cue.
+- ScannerRevealMode (default 0): what the scanner and the cursor show of things still hidden by the fog. 0 is only what the party could see, 1 is everything, 2 is everything but without names until it is discovered. People and enemies always follow the fog.
+- OutputMode (default 0): where the mod sends what it says. 0 is speech, 1 is speech and Braille, 2 is Braille only.
 - WallTones (default off): four continuous tones around the exploration cursor, louder and higher the nearer a wall is.
 - CursorBlockedByTerrain (default off): confine the exploration grid cursor to walkable ground. When on, a single step onto a wall or terrain tile is refused and the obstruction is announced instead of the cursor passing through. Multi-tile moves always stop at walls regardless.
+- DebugLogging (default off, only in the file): write everything the mod says and does to the log, for a bug report.
 
 
 Reporting bugs
@@ -126,7 +129,7 @@ Always on, in exploration and map contexts:
 - Space: toggle tactical pause. Auto-pauses for inventory, loot, and vendor screens.
 
 Main menu:
-- Up / Down move between entries, Enter activates.
+- Up / Down move between entries, Enter activates. The first entry is named once the game has looked for saved games.
 
 Modal dialogs (confirmations, tutorials, world-map encounters):
 - Yes/No and OK/Cancel: Left or Up is previous, Right or Down is next, Enter activates.
@@ -221,26 +224,36 @@ The end of the story and the credits:
 - Credits: Up / Down read line by line, Escape closes.
 
 Conversations:
-- Baseline keys move through options; Tab repeats the current one. While the NPC is still speaking, Enter skips the voiceover instead of selecting.
+- Every line is read in order, a voiced one after its voice, and then the first of your answers.
+- Baseline keys move through the answers; Tab repeats the current one. What there is to talk about comes first, then typing a word or password of your own, then the goodbye.
+- While the NPC is still speaking, Enter skips the voiceover instead of selecting. When a line waits for you, Enter goes on, and Tab says so.
 - Skill-check options announce the required level and whether you pass. Goodbye options announce as "ends conversation."
 
+Every list of items (inventory, loot, shop, giving things away):
+- Up / Down, Home and End move through the list. A list starts at the top; it keeps its place while another window lies over it.
+- I: item info (Up/Down lines, Home/End jump, Escape or I closes). R: flavor description. F1 to F7: choose the ranger.
+
 Inventory (character info screen):
-- Up / Down move within a zone; Left / Right switch Equipment and Backpack.
+- Left / Right switch Equipment and Backpack.
 - Enter: item context menu (Equip, Drop, Use, Split, and so on). E: quick equip/unequip.
-- Tab: where you are: ranger, list, position, filter. I: item info (Up/Down lines, Home/End jump, Escape or I closes).
-- R: flavor description. F: cycle the filter.
+- Tab: where you are: ranger, list, position, filter. F: cycle the filter.
+- Shift+D: send away the companion whose sheet this is, after a question.
 - PgUp / PgDn: switch character-info tabs.
 
 Loot containers:
-- Up / Down move items; Left / Right switch container; F1 to F7 choose the destination ranger.
+- Left / Right switch container; F1 to F7 choose the destination ranger.
 - Enter: transfer to the selected ranger. T: take all. G: distribute across the party.
-- Tab: where you are. I: item info. R: description. F: filter.
+- Tab: where you are. F: filter.
+- A Ranger Locker also takes things: Left / Right reach your own backpack as well, and there Enter stores.
 
 Vendor and shop:
-- Left / Right cycle four zones: Player Inventory, Escrow, Vendor Inventory, Filters. Up / Down move within a zone.
-- Enter: buy, sell, or move, depending on the zone. I: item info browser. R: description.
+- Left / Right cycle four zones: Player Inventory, Escrow, Vendor Inventory, Filters.
+- Enter puts an item ready to buy or sell. Nothing is traded yet: that happens with the last line of Escrow, Finalize trade, and the line before it says what it comes to. Enter on an item in Escrow takes it back.
 - Tab: where you are. S: scrap balance. J: put all junk up for sale. F: filter.
 - Quantity dialogs use the modal quantity-prompt keys above; the total price is announced as you adjust.
+
+Giving things away (when someone in a conversation wants something):
+- Left / Right switch Your inventory and Items to give. Enter moves an item across, G hands everything over, Escape cancels.
 
 Character creation has eight panels: Use Default Party, Party, Add Character, Attributes, Skills, Traits, Dossier, Flavor.
 
@@ -327,6 +340,10 @@ The DLL lands in bin\Release\net35\ and auto-copies to ..\Mods\ if that folder e
 powershell -ExecutionPolicy Bypass -File package.ps1
 
 That builds Release and produces dist\Wasteland2AccessibilityMod-v<version>.zip with the mod DLL, Tolk.dll, nvdaControllerClient64.dll, their licences, and this readme. The version number lives in Wasteland2AccessibilityMod.csproj.
+
+The unit tests run without the game: dotnet test Tests.
+
+Where things are: States has one class per screen, Core what they share, Patches the places where the mod hooks into the game, Helpers what they ask of it. Everything the mod says stands in Texts, one class per subject; a test keeps it there. That is also where a translation would start. The names of the settings are in ModConfig.cs.
 
 
 Credits and license

@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.9.1-beta] — 2026-12-17
+
+Conversations in the right order, a shop that tells the truth, and code in order.
+
+### Changed
+- **Conversations**: your first answer is read after every line, not before the question. What there is to talk about comes first in the list, then typing a word of your own, then the goodbye.
+- **Lists of items** start at the top, and keep their place only while another window lies over them. Home and End work in the shop and when giving things away too.
+- The shop names its first item when it opens, and says where you are again after the question how many.
+- Every tab of the character sheet reads its first line.
+
+### Fixed
+- Tab and then Enter could end a conversation while a line waited for you. Tab now says that Enter goes on.
+- J in the shop said that your junk was sold, while it only lay ready. It now says what it does, and you finish the trade yourself, as with everything else.
+- The main menu began with New Game, 1 of 4, also with saved games. It now waits until the game has found them.
+- Putting something on no longer says that it is gone, and raising a value without points says so instead of "Maximum".
+- Something that can be repaired is called broken, not destroyed.
+- Less noise: "6 items visible", the item under the mouse and the technical names of buttons are no longer read.
+
+### For who reads the code
+- Everything the mod says stands in one folder, `Texts`, which is also where a translation would start. The screens with items share one class, each screen has its own priority, and private parts of the game are looked up in one way. Tests keep the texts and the priorities that way.
+
 ## [0.9.0-beta] — 2026-12-17
 
 The first version of this fork, for the game with the Fan-Made Patch by Executor_. Everything below is compared with Berenion's 0.8.8.
