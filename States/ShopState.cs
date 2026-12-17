@@ -53,11 +53,6 @@ namespace Wasteland2AccessibilityMod.States
         // Current state
         private ShopZone currentZone;
 
-        // Suspended state for overlays (quantity dialogs, modals)
-        private ShopZone suspendedZone;
-        private int suspendedIndex = -1;
-        private bool hasSuspendedState = false;
-
         // Sentinel values for escrow list
         private const string EscrowSummaryMarker = "__ESCROW_SUMMARY__";
         private const string EscrowFinalizeMarker = "__ESCROW_FINALIZE__";
@@ -176,66 +171,33 @@ namespace Wasteland2AccessibilityMod.States
             return false;
         }
 
+        protected override MonoBehaviour OpenScreen =>
+            MonoBehaviourSingleton<GUIManager>.GetInstance().IsVendorScreenOpen() ? GetVendorScreen() : null;
+
         public override void OnActivated()
         {
             IsManagedNavigation = true;
-
-            itemInfo.Reset();
-            cachedVendorScreen = null;
-
-            // Restore suspended state if returning from an overlay
-            if (hasSuspendedState)
-            {
-                hasSuspendedState = false;
-                currentZone = suspendedZone;
-                browser.Index = suspendedIndex;
-                Rebuild();
-                AnnounceCurrent(interrupt: true);
-                ModLog.Debug($"[ShopState] Restored from suspend, zone={currentZone}, index={browser.Index}");
-                return;
-            }
-
-            // Start in vendor inventory (buy mode) by default
-            var vendorScreen = GetVendorScreen();
-            if (vendorScreen != null)
-            {
-                // Ensure we're in buy mode so vendor items are visible
-                if (vendorScreen.isSelling)
-                {
-                    vendorScreen.SetSellMode(false);
-                }
-
-                string vendorName = GetVendorName(vendorScreen);
-                int scrap = MonoBehaviourSingleton<Game>.GetInstance().partyCurrency;
-
-                currentZone = ShopZone.VendorInventory;
-                Rebuild();
-
-                string announcement = $"Shop, {vendorName}, {scrap} scrap, {entries.Count} items";
-                ScreenReaderManager.SpeakInterrupt(announcement);
-            }
-            else
-            {
-                currentZone = ShopZone.VendorInventory;
-                entries.Clear();
-                ScreenReaderManager.SpeakInterrupt("Shop");
-            }
-
-            ModLog.Debug($"[ShopState] Activated, zone={currentZone}, items={entries.Count}");
+            base.OnActivated();
         }
 
         public override void OnDeactivated()
         {
-            suspendedZone = currentZone;
-            suspendedIndex = browser.Index;
-            hasSuspendedState = true;
-
             IsManagedNavigation = false;
-            entries.Clear();
-            isDirty = false;
-            itemInfo.Reset();
-            cachedVendorScreen = null;
-            ModLog.Debug($"[ShopState] Deactivated (suspended zone={suspendedZone}, index={suspendedIndex})");
+            base.OnDeactivated();
+        }
+
+        protected override void Open()
+        {
+            VendorScreen vendorScreen = GetVendorScreen();
+            // Buying first, so that what the vendor has is on screen.
+            if (vendorScreen.isSelling) vendorScreen.SetSellMode(false);
+
+            currentZone = ShopZone.VendorInventory;
+            RebuildFromTop();
+
+            int scrap = MonoBehaviourSingleton<Game>.GetInstance().partyCurrency;
+            ScreenReaderManager.SpeakInterrupt(
+                $"Shop, {GetVendorName(vendorScreen)}, {scrap} scrap, {entries.Count} items");
         }
 
         #region Zone Switching
@@ -270,7 +232,7 @@ namespace Wasteland2AccessibilityMod.States
             }
 
             currentZone = newZone;
-            Rebuild();
+            RebuildFromTop();
 
             string zoneName = GetZoneName(currentZone);
             string zoneAnnouncement = $"{zoneName}, {entries.Count} items";
@@ -840,9 +802,6 @@ namespace Wasteland2AccessibilityMod.States
 
             // Cancel all escrow and close — use OnButtonDown which handles audio too
             vendorScreen.OnButtonDown("Back");
-
-            hasSuspendedState = false;
-            ModLog.Debug("[ShopState] Closed shop");
         }
 
         private void CycleFilter()

@@ -94,15 +94,25 @@ namespace Wasteland2AccessibilityMod.States
             return false;
         }
 
+        protected override MonoBehaviour OpenScreen
+        {
+            get
+            {
+                ItemDropoffMenu menu = GetMenu();
+                return menu != null && menu.gameObject.activeInHierarchy ? menu : null;
+            }
+        }
+
         public override void OnActivated()
         {
             IsManagedNavigation = true;
-            itemInfo.Reset();
-            cachedMenu = null;
-            currentZone = Zone.Inventory;
+            base.OnActivated();
+        }
 
-            browser.Index = 0;
-            Rebuild();
+        protected override void Open()
+        {
+            currentZone = Zone.Inventory;
+            RebuildFromTop();
 
             string vendorName = GetVendorName();
             string requirements = BuildRequirementsText();
@@ -117,17 +127,11 @@ namespace Wasteland2AccessibilityMod.States
             ScreenReaderManager.SpeakInterrupt(announcement);
             if (entries.Count > 0)
                 AnnounceCurrent(interrupt: false);
-
-            ModLog.Debug($"[ItemDropoffState] Activated, {entries.Count} items, requires: {requirements ?? "nothing specific"}");
         }
 
         public override void OnDeactivated()
         {
             IsManagedNavigation = false;
-            entries.Clear();
-            isDirty = false;
-            itemInfo.Reset();
-            cachedMenu = null;
             base.OnDeactivated();
         }
 
@@ -179,8 +183,7 @@ namespace Wasteland2AccessibilityMod.States
             if (wrapped) MenuCue.PlayWrap();
 
             currentZone = ZoneOrder[newIdx];
-            browser.Index = 0;
-            Rebuild();
+            RebuildFromTop();
 
             SayZone();
             if (entries.Count > 0)

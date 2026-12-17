@@ -16,6 +16,10 @@ namespace Wasteland2AccessibilityMod.States
         protected readonly ListBrowser browser;
         protected readonly ItemInfoPanel itemInfo = new ItemInfoPanel();
 
+        // The game's screen this list belongs to. With another screen over it for a while, one comes
+        // back to the same entry; a screen that was closed starts at the top.
+        private MonoBehaviour shownScreen;
+
         // The list no longer matches the game and is filled again before the next key.
         protected bool isDirty;
         private int seenInventoryVersion;
@@ -25,6 +29,12 @@ namespace Wasteland2AccessibilityMod.States
             browser = new ListBrowser(() => entries.Count, () => AnnounceCurrent(interrupt: true),
                 () => ScreenReaderManager.SpeakInterrupt(EmptyMessage), sideways: false);
         }
+
+        /// <summary>The game's screen while it is open, also under another one; null when it is closed.</summary>
+        protected abstract MonoBehaviour OpenScreen { get; }
+
+        /// <summary>Fills the first list of a screen just opened and says what it is.</summary>
+        protected abstract void Open();
 
         /// <summary>What to say when the zone holds nothing.</summary>
         protected abstract string EmptyMessage { get; }
@@ -47,6 +57,38 @@ namespace Wasteland2AccessibilityMod.States
 
         protected string Place => (browser.Index + 1) + " of " + entries.Count;
 
+        public override void OnActivated()
+        {
+            isDirty = false;
+            itemInfo.Reset();
+            if (!OpenWhenNew())
+            {
+                Rebuild();
+                AnnounceCurrent(interrupt: true);
+            }
+            base.OnActivated();
+        }
+
+        public override void OnDeactivated()
+        {
+            if (OpenScreen == null) shownScreen = null;
+            entries.Clear();
+            itemInfo.Reset();
+            base.OnDeactivated();
+        }
+
+        /// <summary>True when it was another screen; one may follow the other with nothing in between.</summary>
+        protected bool OpenWhenNew()
+        {
+            MonoBehaviour screen = OpenScreen;
+            if (screen == shownScreen) return false;
+
+            shownScreen = screen;
+            entries.Clear();
+            Open();
+            return true;
+        }
+
         /// <summary>Any change to any inventory, also one the mod did not make, makes the list stale.</summary>
         protected bool InventoryChanged()
         {
@@ -59,6 +101,14 @@ namespace Wasteland2AccessibilityMod.States
             entries.Clear();
             FillEntries();
             browser.KeepInside();
+        }
+
+        /// <summary>Goes to another list, at its top.</summary>
+        protected void RebuildFromTop()
+        {
+            entries.Clear();
+            browser.Index = 0;
+            Rebuild();
         }
 
         /// <summary>The details of an item have all keys while they are open.</summary>

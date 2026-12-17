@@ -56,22 +56,36 @@ namespace Wasteland2AccessibilityMod.States
         private float lastSelfInitiatedRebuild = -99f;
         private const float SELF_CHANGE_GRACE = 0.75f;
 
-        // Context tracking
-        private bool isCharacterInfoMenu = false;
-        private bool isPopupInventoryMenu = false;
+        /// <summary>The window of a container or a body, which may lie over the character sheet.</summary>
+        private static PopupInventoryMenu Popup
+        {
+            get
+            {
+                var popup = SceneQueryCache.Find<PopupInventoryMenu>();
+                return popup != null && popup.gameObject.activeInHierarchy ? popup : null;
+            }
+        }
 
-        // Suspended state — preserved across overlay deactivation (e.g. context menu)
-        private NavigationZone suspendedZone;
-        private int suspendedIndex = -1;
-        private bool hasSuspendedState = false;
-        private bool suspendedWasCharacterInfo = false;
-        private bool suspendedWasPopupInventory = false;
-        private int suspendedPopupInstanceId = 0;
+        /// <summary>The inventory page of the character sheet.</summary>
+        private static CHA_InventoryPanel Sheet
+        {
+            get
+            {
+                var sheet = SceneQueryCache.Find<CharacterInfoMenu>();
+                if (sheet == null || !sheet.gameObject.activeInHierarchy) return null;
+                var panel = sheet.GetComponentInChildren<CHA_InventoryPanel>();
+                return panel != null && panel.gameObject.activeInHierarchy ? panel : null;
+            }
+        }
 
-        // Detects back-to-back loot windows (old popup destroyed, new created on same/next frame
-        // without IsActive flipping false). When the instance id changes we reset announcement
-        // state and announce the new container's first item.
-        private int trackedPopupInstanceId = 0;
+        protected override MonoBehaviour OpenScreen
+        {
+            get
+            {
+                PopupInventoryMenu popup = Popup;
+                return popup != null ? (MonoBehaviour)popup : Sheet;
+            }
+        }
 
         private static readonly PrivateMethod<INV_DragDropItem> OpenContextMenu =
             new PrivateMethod<INV_DragDropItem>("OpenContextMenu");
@@ -121,23 +135,7 @@ namespace Wasteland2AccessibilityMod.States
                 var resultMenu = Helpers.SceneQueryCache.Find<PopupItemResultMenu>();
                 if (resultMenu != null && resultMenu.gameObject.activeInHierarchy) return false;
 
-                // Check for PopupInventoryMenu (loot containers) FIRST — loot takes priority
-                // because CharacterInfoMenu can coexist and would shadow the popup check
-                var popupInv = Helpers.SceneQueryCache.Find<PopupInventoryMenu>();
-                if (popupInv != null && popupInv.gameObject.activeInHierarchy)
-                {
-                    return true;
-                }
-
-                // Check for CharacterInfoMenu with inventory panel active
-                var charInfoMenu = Helpers.SceneQueryCache.Find<CharacterInfoMenu>();
-                if (charInfoMenu != null && charInfoMenu.gameObject.activeInHierarchy)
-                {
-                    var chaInvPanel = charInfoMenu.GetComponentInChildren<CHA_InventoryPanel>();
-                    return chaInvPanel != null && chaInvPanel.gameObject.activeInHierarchy;
-                }
-
-                return false;
+                return OpenScreen != null;
             }
         }
 
@@ -173,10 +171,7 @@ namespace Wasteland2AccessibilityMod.States
                 announceExternalChange = false;
             }
 
-            // Detect back-to-back loot windows: the old PopupInventoryMenu can be destroyed
-            // and a new one created without IsActive flipping false (same-frame swap). When
-            // the instance id changes, treat it like a fresh activation for this container.
-            DetectPopupInstanceChange();
+            OpenWhenNew();
 
             // Retry if list was empty — the game may populate the loot grid
             // after the popup becomes active (async container setup)
@@ -190,143 +185,37 @@ namespace Wasteland2AccessibilityMod.States
                 }
             }
 
-            // Detect context
-            DetectContext();
-
             if (HandleListKeys()) return true;
 
-            if (isCharacterInfoMenu)
-                return HandleCharacterInfoInput();
-
-            if (isPopupInventoryMenu)
-                return HandlePopupInventoryInput();
-
-            return false;
+            return Popup != null ? HandlePopupInventoryInput() : HandleCharacterInfoInput();
         }
 
         public override void OnActivated()
         {
             IsManagedNavigation = true;
-
-            isDirty = false;
-            itemInfo.Reset();
-
-            DetectContext();
-
-            // Restore suspended state if returning from an overlay (e.g. context menu)
-            // But discard it if the context changed (e.g. was character info, now loot popup)
-            if (hasSuspendedState && suspendedWasCharacterInfo != isCharacterInfoMenu)
-            {
-                ModLog.Debug($"[InventoryState] Context changed (charInfo: {suspendedWasCharacterInfo}->{isCharacterInfoMenu}, popup: {suspendedWasPopupInventory}->{isPopupInventoryMenu}), discarding suspended state");
-                hasSuspendedState = false;
-            }
-            if (hasSuspendedState && suspendedWasPopupInventory != isPopupInventoryMenu)
-            {
-                ModLog.Debug($"[InventoryState] Context changed (charInfo: {suspendedWasCharacterInfo}->{isCharacterInfoMenu}, popup: {suspendedWasPopupInventory}->{isPopupInventoryMenu}), discarding suspended state");
-                hasSuspendedState = false;
-            }
-            // A different PopupInventoryMenu instance means the user opened a new loot
-            // container (not a context-menu return). The new popup's grid hasn't populated
-            // yet, so restoring would announce "Container is empty" before items appear.
-            // Discard so the fresh-open path runs and HandleInput's late-grid-population
-            // retry announces the first item once it's available.
-            if (hasSuspendedState && suspendedWasPopupInventory && isPopupInventoryMenu)
-            {
-                int currentPopupId = GetPopupInstanceId();
-                if (suspendedPopupInstanceId != 0 && currentPopupId != 0 && currentPopupId != suspendedPopupInstanceId)
-                {
-                    ModLog.Debug($"[InventoryState] New popup instance (suspended={suspendedPopupInstanceId}, current={currentPopupId}), discarding suspended state");
-                    hasSuspendedState = false;
-                }
-            }
-
-            if (hasSuspendedState)
-            {
-                hasSuspendedState = false;
-                currentZone = suspendedZone;
-                browser.Index = suspendedIndex;
-                Rebuild();
-
-                if (isPopupInventoryMenu)
-                    trackedPopupInstanceId = GetPopupInstanceId();
-
-                AnnounceCurrent(interrupt: true);
-                ModLog.Debug($"[InventoryState] Restored from suspend, zone={currentZone}, index={browser.Index}, items={entries.Count}");
-                return;
-            }
-
-            if (isCharacterInfoMenu)
-            {
-                currentZone = NavigationZone.Equipment;
-                Rebuild();
-                ScreenReaderManager.SpeakInterrupt("Inventory");
-            }
-            else if (isPopupInventoryMenu)
-            {
-                currentZone = NavigationZone.ContainerItems;
-                Rebuild();
-                trackedPopupInstanceId = GetPopupInstanceId();
-                // A Ranger Locker is two-way; every other container is take-only, so only
-                // advertise the deposit side when it actually exists.
-                ScreenReaderManager.SpeakInterrupt(
-                    GetDropoffMenu() != null
-                        ? "Ranger Locker. Left or Right switches between the locker and your backpack, Enter moves the item across"
-                        : "Loot");
-            }
-
-            // Announce the first item after the zone header so users don't need to press
-            // an arrow to hear what's in the container / inventory.
-            if (entries.Count > 0)
-                AnnounceCurrent(interrupt: false);
-
-            ModLog.Debug($"[InventoryState] Activated, zone={currentZone}, items={entries.Count}");
+            base.OnActivated();
         }
 
         public override void OnDeactivated()
         {
-            // Suspend state so we can restore on reactivation (e.g. after context menu closes)
-            suspendedZone = currentZone;
-            suspendedIndex = browser.Index;
-            hasSuspendedState = true;
-            suspendedWasCharacterInfo = isCharacterInfoMenu;
-            suspendedWasPopupInventory = isPopupInventoryMenu;
-            suspendedPopupInstanceId = trackedPopupInstanceId;
-
             IsManagedNavigation = false;
-            trackedPopupInstanceId = 0;
-            entries.Clear();
-            isDirty = false;
-            itemInfo.Reset();
-            ModLog.Debug($"[InventoryState] Deactivated (suspended zone={suspendedZone}, index={suspendedIndex})");
+            base.OnDeactivated();
         }
 
-        #region Context Detection
-
-        private void DetectContext()
+        protected override void Open()
         {
-            isCharacterInfoMenu = false;
-            isPopupInventoryMenu = false;
+            bool loot = Popup != null;
+            currentZone = loot ? NavigationZone.ContainerItems : NavigationZone.Equipment;
+            RebuildFromTop();
 
-            // Check PopupInventoryMenu first — loot takes priority over CharacterInfoMenu
-            var popupInv = UnityEngine.Object.FindObjectOfType<PopupInventoryMenu>();
-            if (popupInv != null && popupInv.gameObject.activeInHierarchy)
-            {
-                isPopupInventoryMenu = true;
-                return;
-            }
+            // Only a Ranger Locker also takes things.
+            ScreenReaderManager.SpeakInterrupt(!loot ? "Inventory" : GetDropoffMenu() == null ? "Loot"
+                : "Ranger Locker. Left or Right switches between the locker and your backpack, Enter moves the item across");
 
-            var charInfoMenu = UnityEngine.Object.FindObjectOfType<CharacterInfoMenu>();
-            if (charInfoMenu != null && charInfoMenu.gameObject.activeInHierarchy)
-            {
-                var chaInvPanel = charInfoMenu.GetComponentInChildren<CHA_InventoryPanel>();
-                if (chaInvPanel != null && chaInvPanel.gameObject.activeInHierarchy)
-                {
-                    isCharacterInfoMenu = true;
-                }
-            }
+            // The first item at once, so that no key is needed to know what is there. The window of a
+            // container may still be filling; HandleInput says its first item when it is there.
+            if (entries.Count > 0) AnnounceCurrent(interrupt: false);
         }
-
-        #endregion
 
         #region CharacterInfoMenu Input
 
@@ -640,19 +529,17 @@ namespace Wasteland2AccessibilityMod.States
 
         private void SwitchZone()
         {
-            if (!isCharacterInfoMenu) return;
-
             if (currentZone == NavigationZone.Equipment)
             {
                 currentZone = NavigationZone.Backpack;
-                Rebuild();
+                RebuildFromTop();
                 string announcement = $"Backpack, {entries.Count} items";
                 ScreenReaderManager.SpeakInterrupt(announcement);
             }
             else
             {
                 currentZone = NavigationZone.Equipment;
-                Rebuild();
+                RebuildFromTop();
                 ScreenReaderManager.SpeakInterrupt("Equipment slots");
             }
 
@@ -671,11 +558,7 @@ namespace Wasteland2AccessibilityMod.States
         /// </summary>
         private void SwitchContainer(int direction)
         {
-            if (!isPopupInventoryMenu) return;
-
-            var popupInv = UnityEngine.Object.FindObjectOfType<PopupInventoryMenu>();
-            if (popupInv == null) return;
-
+            PopupInventoryMenu popupInv = Popup;
             var containerButtons = popupInv.containerButtons;
             int containerCount = containerButtons != null ? containerButtons.Count : 0;
 
@@ -718,28 +601,15 @@ namespace Wasteland2AccessibilityMod.States
             if (hasBackpack && newIdx == backpackIdx)
             {
                 currentZone = NavigationZone.PlayerItems;
-                browser.Index = 0;
-                Rebuild();
+                RebuildFromTop();
                 AnnounceZoneChange(GetPlayerBackpackLabel());
                 return;
             }
 
-            // Moving back onto a container: re-select it and leave the backpack zone.
-            bool leavingBackpack = currentZone == NavigationZone.PlayerItems;
             popupInv.SelectContainer(containerButtons[newIdx]);
-
-            if (leavingBackpack)
-            {
-                currentZone = NavigationZone.ContainerItems;
-                browser.Index = 0;
-                Rebuild();
-                AnnounceZoneChange("Container: " + GetContainerName());
-                return;
-            }
-
-            // Rebuild item list for new container
-            isDirty = true;
-            ScreenReaderManager.SpeakInterrupt($"Container: {GetContainerName()}");
+            currentZone = NavigationZone.ContainerItems;
+            RebuildFromTop();
+            AnnounceZoneChange("Container: " + GetContainerName());
         }
 
         /// <summary>"Ali's backpack" for the ranger whose inventory the locker is showing.</summary>
@@ -785,8 +655,6 @@ namespace Wasteland2AccessibilityMod.States
 
         private void QuickEquipUnequip()
         {
-            if (!isCharacterInfoMenu) return;
-
             if (currentZone == NavigationZone.Backpack)
             {
                 var item = DragDropItemOf(Current);
@@ -893,7 +761,6 @@ namespace Wasteland2AccessibilityMod.States
 
         private void CloseInventory()
         {
-            hasSuspendedState = false; // Full close, don't restore
             // Prevent the "Back" event from bleeding into the next frame and opening the pause menu
             EventManager.ignoreNextBack = true;
             var charInfoMenu = UnityEngine.Object.FindObjectOfType<CharacterInfoMenu>();
@@ -906,7 +773,6 @@ namespace Wasteland2AccessibilityMod.States
 
         private void CloseLoot()
         {
-            hasSuspendedState = false; // Full close, don't restore
             // Prevent the "Back" event from bleeding into the next frame and opening the pause menu
             EventManager.ignoreNextBack = true;
             var popupInv = UnityEngine.Object.FindObjectOfType<PopupInventoryMenu>();
@@ -931,12 +797,12 @@ namespace Wasteland2AccessibilityMod.States
 
         protected override void SwitchToPartyMember(int index)
         {
-            if (isCharacterInfoMenu)
+            if (Popup == null)
             {
                 // CharacterInfoMenu uses INV_PartyList for party buttons, or direct party access
                 SwitchPartyViaGameAPI(index);
             }
-            else if (isPopupInventoryMenu)
+            else
             {
                 // PopupInventoryMenu has its own pcContainerButtons
                 SwitchPopupPartyMember(index);
@@ -1339,7 +1205,7 @@ namespace Wasteland2AccessibilityMod.States
 
         private PC GetCurrentPC()
         {
-            if (isCharacterInfoMenu)
+            if (Popup == null)
             {
                 var charInfoMenu = UnityEngine.Object.FindObjectOfType<CharacterInfoMenu>();
                 if (charInfoMenu != null)
@@ -1347,7 +1213,7 @@ namespace Wasteland2AccessibilityMod.States
                     return SheetPC.Get(charInfoMenu);
                 }
             }
-            else if (isPopupInventoryMenu)
+            else
             {
                 var popupInv = UnityEngine.Object.FindObjectOfType<PopupInventoryMenu>();
                 if (popupInv != null)
@@ -1365,7 +1231,7 @@ namespace Wasteland2AccessibilityMod.States
 
         private InventoryContainer GetActiveInventoryContainer()
         {
-            if (isPopupInventoryMenu)
+            if (Popup != null)
             {
                 // In the locker's backpack zone the filter (and what Tab says) must describe
                 // the ranger's grid, not the locker's — they are two separate containers.
@@ -1379,7 +1245,7 @@ namespace Wasteland2AccessibilityMod.States
                 return popupInv?.inventoryContainer;
             }
 
-            if (isCharacterInfoMenu)
+            if (Popup == null)
             {
                 // CharacterInfoMenu uses CHA_InventoryPanel which has an InventoryContainer
                 var charInfoMenu = UnityEngine.Object.FindObjectOfType<CharacterInfoMenu>();
@@ -1405,30 +1271,6 @@ namespace Wasteland2AccessibilityMod.States
                 return UITextExtractor.CleanText(popupInv.sourceLabel.text);
 
             return "Container";
-        }
-
-        private int GetPopupInstanceId()
-        {
-            var popupInv = UnityEngine.Object.FindObjectOfType<PopupInventoryMenu>();
-            return popupInv != null ? popupInv.GetInstanceID() : 0;
-        }
-
-        private void DetectPopupInstanceChange()
-        {
-            var popupInv = UnityEngine.Object.FindObjectOfType<PopupInventoryMenu>();
-            if (popupInv == null || !popupInv.gameObject.activeInHierarchy) return;
-
-            int currentId = popupInv.GetInstanceID();
-            if (trackedPopupInstanceId == 0 || currentId == trackedPopupInstanceId) return;
-
-            ModLog.Debug($"[InventoryState] Popup swap detected (old={trackedPopupInstanceId}, new={currentId}), re-announcing");
-            trackedPopupInstanceId = currentId;
-            currentZone = NavigationZone.ContainerItems;
-            Rebuild();
-
-            ScreenReaderManager.SpeakInterrupt("Loot");
-            if (entries.Count > 0)
-                AnnounceCurrent(interrupt: false);
         }
 
         protected override string EmptyMessage
