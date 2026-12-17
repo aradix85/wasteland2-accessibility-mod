@@ -26,19 +26,7 @@ namespace Wasteland2AccessibilityMod.States
         // Review cursor
         private Vector3 cursorPosition;
         private bool cursorInitialized;
-        private int stepSize = 15;
-        private const int MIN_STEP_SIZE = 1;
-        private const int MAX_STEP_SIZE = 100;
-
-        // Input repeat delays
-        private float lastMoveTime;
-        private float lastStepChangeTime;
-        private const float MOVE_REPEAT_DELAY = 0.25f;
-        private const float STEP_CHANGE_REPEAT_DELAY = 0.1f;
-
-        // Camera
-
-        // Reflection for private fields
+        private readonly CursorKeys cursorKeys = new CursorKeys(stepSize: 15, maxStepSize: 100);
 
         // Last announcement for repeat
         private string lastAnnouncement = "";
@@ -95,7 +83,7 @@ namespace Wasteland2AccessibilityMod.States
                 WorldMapNavigationManager.Reset();
 
                 ScreenReaderManager.SpeakInterrupt(
-                    $"World map, {mapName}. Arrows to explore, Page Up Down for locations, Shift Left Right for step size, W for water, Shift W for water cost to cursor, step size {stepSize}");
+                    $"World map, {mapName}. Arrows to explore, Page Up Down for locations, Shift Left Right for step size, W for water, Shift W for water cost to cursor, step size {cursorKeys.StepSize}");
             }
             else
             {
@@ -127,37 +115,16 @@ namespace Wasteland2AccessibilityMod.States
 
             SuppressInput();
 
-            float currentTime = Time.time;
-
-            // --- Step size adjustment: Shift+Left/Right ---
-            if (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift))
+            int direction;
+            if (cursorKeys.TakeMove(out direction))
             {
-                bool canChangeStep = (currentTime - lastStepChangeTime) >= STEP_CHANGE_REPEAT_DELAY;
+                MoveCursor(direction);
+                return true;
+            }
+            if (cursorKeys.HandleStepSize()) return true;
 
-                if (canChangeStep)
-                {
-                    if (Input.GetKey(KeyCode.RightArrow))
-                    {
-                        if (stepSize < MAX_STEP_SIZE)
-                        {
-                            stepSize++;
-                            lastStepChangeTime = currentTime;
-                            ScreenReaderManager.SpeakInterrupt($"Step size {stepSize}");
-                        }
-                        return true;
-                    }
-                    if (Input.GetKey(KeyCode.LeftArrow))
-                    {
-                        if (stepSize > MIN_STEP_SIZE)
-                        {
-                            stepSize--;
-                            lastStepChangeTime = currentTime;
-                            ScreenReaderManager.SpeakInterrupt($"Step size {stepSize}");
-                        }
-                        return true;
-                    }
-                }
-
+            if (CursorKeys.ShiftHeld)
+            {
                 // Shift+Home: Jump cursor to party position
                 if (Input.GetKeyDown(KeyCode.Home))
                 {
@@ -181,49 +148,10 @@ namespace Wasteland2AccessibilityMod.States
                     return true;
                 }
 
-                // Consume shift+arrow even if repeat delay not met
-                if (Input.GetKey(KeyCode.LeftArrow) || Input.GetKey(KeyCode.RightArrow))
-                    return true;
-
-                // Don't consume other shift combinations
-            }
-
-            // --- Arrow key cursor movement ---
-            bool canMove = (currentTime - lastMoveTime) >= MOVE_REPEAT_DELAY;
-            bool shiftHeld = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
-
-            if (!shiftHeld && canMove)
-            {
-                if (Input.GetKey(KeyCode.UpArrow))
-                {
-                    MoveCursor(0);
-                    lastMoveTime = currentTime;
-                    return true;
-                }
-                if (Input.GetKey(KeyCode.RightArrow))
-                {
-                    MoveCursor(1);
-                    lastMoveTime = currentTime;
-                    return true;
-                }
-                if (Input.GetKey(KeyCode.DownArrow))
-                {
-                    MoveCursor(2);
-                    lastMoveTime = currentTime;
-                    return true;
-                }
-                if (Input.GetKey(KeyCode.LeftArrow))
-                {
-                    MoveCursor(3);
-                    lastMoveTime = currentTime;
-                    return true;
-                }
             }
 
             // --- POI cycling: PageUp/PageDown ---
-            bool ctrlHeld = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
-
-            if (ctrlHeld)
+            if (CursorKeys.CtrlHeld)
             {
                 if (Input.GetKeyDown(KeyCode.PageUp))
                 {
@@ -342,14 +270,8 @@ namespace Wasteland2AccessibilityMod.States
                 return true;
             }
 
-            // Suppress arrow keys even when repeat delay not met
-            if (!shiftHeld && (Input.GetKey(KeyCode.UpArrow) || Input.GetKey(KeyCode.DownArrow) ||
-                Input.GetKey(KeyCode.LeftArrow) || Input.GetKey(KeyCode.RightArrow)))
-            {
-                return true;
-            }
-
-            return false;
+            // A held arrow stays here between two repeats.
+            return !CursorKeys.ShiftHeld && CursorKeys.ArrowHeld;
         }
 
         // --- Cursor Movement ---
@@ -357,7 +279,7 @@ namespace Wasteland2AccessibilityMod.States
         private void MoveCursor(int directionIndex)
         {
             Vector3 direction = CardinalDirections.Step(directionIndex);
-            Vector3 newPosition = cursorPosition + direction * stepSize;
+            Vector3 newPosition = cursorPosition + direction * cursorKeys.StepSize;
 
             // Tight sample radius: with the old 15f, an off-navmesh destination
             // could still "succeed" by snapping to the cursor's previous spot
@@ -721,7 +643,7 @@ namespace Wasteland2AccessibilityMod.States
             var parts = new System.Collections.Generic.List<string>();
 
             // Step size
-            parts.Add($"Step size {stepSize}");
+            parts.Add($"Step size {cursorKeys.StepSize}");
 
             // Distance from party
             if (WorldMapParty.Instance != null)

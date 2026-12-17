@@ -16,10 +16,6 @@ namespace Wasteland2AccessibilityMod.States
         // because objects are not placed exactly on the grid and may sit near a tile's edge.
         internal const float TileMatchRadius = TileCoordinateSystem.SquareSize * 0.75f;
 
-        private const float MoveRepeatDelay = 0.25f;
-        private const float StepChangeRepeatDelay = 0.1f;
-        private const int MinStepSize = 1;
-        private const int MaxStepSize = 30;
         private const int UntilWallMaxTiles = 100;
 
         internal Vector3 CursorGridId { get; set; }
@@ -29,9 +25,7 @@ namespace Wasteland2AccessibilityMod.States
         // World-space Y of the cursor before the last move, for "up/down N meters".
         protected float previousCursorY;
 
-        private int stepSize = MinStepSize;
-        private float lastMoveTime;
-        private float lastStepChangeTime;
+        private readonly CursorKeys cursorKeys = new CursorKeys(stepSize: 1, maxStepSize: 30);
 
         /// <summary>Moves the cursor: 0 north, 1 east, 2 south, 3 west.</summary>
         protected abstract void MoveCursor(int directionIndex, int tilesToMove);
@@ -39,9 +33,9 @@ namespace Wasteland2AccessibilityMod.States
         /// <summary>Names what a ray hit on a tile the cursor cannot enter; null to keep looking.</summary>
         protected abstract string DescribeHitObject(RaycastHit hit);
 
-        protected static bool ShiftHeld => Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+        protected static bool ShiftHeld => CursorKeys.ShiftHeld;
 
-        protected static bool CtrlHeld => Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
+        protected static bool CtrlHeld => CursorKeys.CtrlHeld;
 
         protected static bool EnterPressed =>
             Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter);
@@ -60,53 +54,24 @@ namespace Wasteland2AccessibilityMod.States
 
         /// <summary>
         /// Arrows move the cursor, with Control until something blocks it; Shift with Left or
-        /// Right changes the step size. Runs on unscaled time, so it works during a tactical pause.
+        /// Right changes the step size.
         /// </summary>
         protected bool HandleArrowKeys()
         {
-            float now = Time.unscaledTime;
-            bool left = Input.GetKey(KeyCode.LeftArrow);
-            bool right = Input.GetKey(KeyCode.RightArrow);
-
-            if (ShiftHeld)
-            {
-                if (CtrlHeld || (!left && !right)) return false;
-                if (now - lastStepChangeTime >= StepChangeRepeatDelay) ChangeStepSize(right ? 1 : -1, now);
-                SuppressInput();
-                return true;
-            }
-
-            if (now - lastMoveTime < MoveRepeatDelay) return false;
-
             int direction;
-            if (Input.GetKey(KeyCode.UpArrow)) direction = 0;
-            else if (right) direction = 1;
-            else if (Input.GetKey(KeyCode.DownArrow)) direction = 2;
-            else if (left) direction = 3;
-            else return false;
+            if (cursorKeys.TakeMove(out direction))
+                MoveCursor(direction, CtrlHeld ? UntilWallMaxTiles : cursorKeys.StepSize);
+            else if (!cursorKeys.HandleStepSize())
+                return false;
 
-            MoveCursor(direction, CtrlHeld ? UntilWallMaxTiles : stepSize);
-            lastMoveTime = now;
             SuppressInput();
             return true;
-        }
-
-        private void ChangeStepSize(int change, float now)
-        {
-            int size = Mathf.Clamp(stepSize + change, MinStepSize, MaxStepSize);
-            if (size == stepSize) return;
-
-            stepSize = size;
-            lastStepChangeTime = now;
-            ScreenReaderManager.SpeakInterrupt("Step size " + stepSize);
         }
 
         /// <summary>Keeps a held arrow from the game between two repeats.</summary>
         protected static void SuppressHeldArrows()
         {
-            if (Input.GetKey(KeyCode.UpArrow) || Input.GetKey(KeyCode.DownArrow) ||
-                Input.GetKey(KeyCode.LeftArrow) || Input.GetKey(KeyCode.RightArrow))
-                SuppressInput();
+            if (CursorKeys.ArrowHeld) SuppressInput();
         }
 
         protected void SnapCameraToCursor()
