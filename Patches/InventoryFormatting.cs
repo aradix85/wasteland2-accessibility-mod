@@ -237,42 +237,18 @@ namespace Wasteland2AccessibilityMod.Patches
         }
 
         /// <summary>
-        /// Resolves the equipped item on <paramref name="pc"/> to compare a focused item
-        /// against, working purely off the PC's equipment array (no inventory-screen UI).
-        ///   - Weapons → the PC's slot-1 weapon (falls back to the first equipped weapon)
-        ///   - Armor/Wearable → the equipped item occupying the focused item's slot
-        /// Returns null when nothing comparable is equipped.
+        /// What this ranger has on where the item would go: the primary weapon, or else the secondary
+        /// one, for a weapon, and for anything to wear what is in its slot. Null when that is nothing.
         /// </summary>
         internal static ItemInstance ResolveEquippedComparisonItem(ItemInstance focused, PC pc)
         {
-            if (focused == null || pc == null || pc.inventory == null) return null;
-            var equipment = pc.inventory.equipment;
-            if (equipment == null) return null;
+            if (pc == null || pc.inventory == null) return null;
+            InventoryEquipment equipment = pc.inventory.equipment;
 
             if (focused is ItemInstance_Weapon)
-            {
-                var slot1Tpl = pc.pcStats != null ? pc.pcStats.GetWeaponTemplate(false) : null;
-                if (slot1Tpl != null)
-                {
-                    foreach (ItemInstance i in equipment)
-                        if (i != null && i is ItemInstance_Weapon && i.template == slot1Tpl)
-                            return i;
-                }
-                foreach (ItemInstance i in equipment)
-                    if (i is ItemInstance_Weapon) return i;
-                return null;
-            }
-
+                return equipment[EquipmentSlot.WeaponR] ?? equipment[EquipmentSlot.WeaponL];
             if (focused is ItemInstance_Armor || focused is ItemInstance_Wearable)
-            {
-                var focusedTpl = focused.template as ItemTemplate_Equipment;
-                if (focusedTpl == null) return null;
-                EquipmentSlot targetSlot = focusedTpl.slot;
-                foreach (ItemInstance i in equipment)
-                    if (i != null && i.template is ItemTemplate_Equipment t && t.slot == targetSlot)
-                        return i;
-            }
-
+                return equipment[((ItemTemplate_Equipment)focused.template).slot];
             return null;
         }
     }

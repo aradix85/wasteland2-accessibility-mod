@@ -943,7 +943,7 @@ namespace Wasteland2AccessibilityMod.States
             // Comparison vs the equipped item — suppressed when the focused item is itself
             // equipped (Equipment zone), matching the prior behaviour.
             ItemInstance comparisonEquipped = currentZone != NavigationZone.Equipment
-                ? GetEquippedComparisonItem(item, pc)
+                ? InventoryFormatting.ResolveEquippedComparisonItem(item, pc)
                 : null;
 
             return InventoryFormatting.BuildItemInfoLines(
@@ -951,73 +951,6 @@ namespace Wasteland2AccessibilityMod.States
                 equippedSlotName: equippedSlotName,
                 comparisonEquipped: comparisonEquipped,
                 valueLinesOverride: null);
-        }
-
-        // Returns the equipped ItemInstance to compare the focused item against:
-        //   - Weapons → INV_MainPanel.weaponSlot1 (always slot 1, never slot 2)
-        //   - Armor/Wearable → equipped item in the slot that matches the focused
-        //     item's ItemTemplate_Equipment.slot
-        // Falls back to iterating pc.equipment when INV_MainPanel isn't present
-        // (e.g. PopupInventoryMenu loot context). Returns null when nothing equipped.
-        private ItemInstance GetEquippedComparisonItem(ItemInstance focused, PC pc)
-        {
-            if (focused == null || pc == null) return null;
-
-            if (focused is ItemInstance_Weapon)
-            {
-                var mainPanel = GetINV_MainPanel();
-                if (mainPanel != null && mainPanel.weaponSlot1 != null)
-                {
-                    var dragDrop = mainPanel.weaponSlot1.GetCurrentItem(false);
-                    var item = dragDrop != null ? dragDrop.GetItem() : null;
-                    if (item != null) return item;
-                }
-
-                // Fallback for loot-popup context: match by slot 1 weapon template.
-                var slot1Tpl = pc.pcStats != null ? pc.pcStats.GetWeaponTemplate(false) : null;
-                var equipment = pc.inventory != null ? pc.inventory.equipment : null;
-                if (slot1Tpl != null && equipment != null)
-                {
-                    foreach (ItemInstance i in equipment)
-                    {
-                        if (i != null && i is ItemInstance_Weapon && i.template == slot1Tpl)
-                            return i;
-                    }
-                }
-                return null;
-            }
-
-            if (focused is ItemInstance_Armor || focused is ItemInstance_Wearable)
-            {
-                var focusedTpl = focused.template as ItemTemplate_Equipment;
-                if (focusedTpl == null) return null;
-                EquipmentSlot targetSlot = focusedTpl.slot;
-
-                var mainPanel = GetINV_MainPanel();
-                if (mainPanel != null)
-                {
-                    foreach (INV_EquipmentSlot slot in EquipmentSlots(mainPanel))
-                    {
-                        if (slot == null || slot.equipmentSlot != targetSlot) continue;
-                        var dragDrop = slot.GetCurrentItem(false);
-                        var item = dragDrop != null ? dragDrop.GetItem() : null;
-                        if (item != null) return item;
-                        break;
-                    }
-                }
-
-                var equipment = pc.inventory != null ? pc.inventory.equipment : null;
-                if (equipment != null)
-                {
-                    foreach (ItemInstance i in equipment)
-                    {
-                        if (i != null && i.template is ItemTemplate_Equipment t && t.slot == targetSlot)
-                            return i;
-                    }
-                }
-            }
-
-            return null;
         }
 
         protected override ItemInstance ItemOf(object entry)
