@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.Helpers
 {
@@ -29,13 +30,13 @@ namespace Wasteland2AccessibilityMod.Helpers
             var party = MonoBehaviourSingleton<Game>.GetInstance().party;
             if (party == null || party.Count == 0)
             {
-                ScreenReaderManager.SpeakInterrupt("No party members");
+                ScreenReaderManager.SpeakInterrupt(NameTexts.NoPartyMembers);
                 return;
             }
 
             if (index >= party.Count)
             {
-                ScreenReaderManager.SpeakInterrupt($"No party member at position {index + 1}, {party.Count} available");
+                ScreenReaderManager.SpeakInterrupt(CommonTexts.NoPartyMemberAtPosition(index, party.Count));
                 return;
             }
 
@@ -73,7 +74,7 @@ namespace Wasteland2AccessibilityMod.Helpers
             var parts = new List<string>
             {
                 ObjectNames.OfMob(pc),
-                Mathf.RoundToInt(pc.curHP) + " of " + Mathf.RoundToInt(pc.stats.GetMaxHP()) + " health"
+                NameTexts.OfHealth(Mathf.RoundToInt(pc.curHP), Mathf.RoundToInt(pc.stats.GetMaxHP()))
             };
             if (pc.healthState != PC.HealthState.Healthy) parts.Add(PrefabNames.Describe(pc.healthState.ToString()).ToLowerInvariant());
             foreach (var effect in pc.pcTemplate.statusEffects)
@@ -81,7 +82,7 @@ namespace Wasteland2AccessibilityMod.Helpers
                 if (effect != null && !string.IsNullOrEmpty(effect.displayName))
                     parts.Add(UITextExtractor.CleanText(Language.Localize(effect.displayName, false, false, string.Empty)));
             }
-            if (pc.CanLevelUp(ignoreHealthState: true)) parts.Add("level up available");
+            if (pc.CanLevelUp(ignoreHealthState: true)) parts.Add(NameTexts.LevelUpAvailable);
             return string.Join(", ", parts.ToArray());
         }
     }

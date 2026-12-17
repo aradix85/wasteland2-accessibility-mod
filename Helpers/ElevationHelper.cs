@@ -1,4 +1,5 @@
 using UnityEngine;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.Helpers
 {
@@ -45,7 +46,7 @@ namespace Wasteland2AccessibilityMod.Helpers
             float dy = toY - fromY;
             int meters = Mathf.RoundToInt(Mathf.Abs(dy));
             if (meters < MinReportableMeters) return null;
-            return (dy > 0f ? "up " : "down ") + meters + (meters == 1 ? " meter" : " meters");
+            return ExplorationTexts.DyUpDownMetersMeter(dy, meters);
         }
 
         /// <summary>
@@ -57,8 +58,7 @@ namespace Wasteland2AccessibilityMod.Helpers
             float dy = subjectY - referenceY;
             int meters = Mathf.RoundToInt(Mathf.Abs(dy));
             if (meters < MinReportableMeters) return null;
-            return meters + (meters == 1 ? " meter " : " meters ")
-                + (dy > 0f ? "above " : "below ") + referenceLabel;
+            return ExplorationTexts.MetersMeterMetersDyAbove(meters, dy, referenceLabel);
         }
 
         /// <summary>
@@ -70,8 +70,8 @@ namespace Wasteland2AccessibilityMod.Helpers
         public static string DescribeTactical(float fromY, float targetY)
         {
             int bonus = GetHitChanceBonus(fromY, targetY);
-            if (bonus > 0) return "high ground, plus " + bonus + "% to hit";
-            if (bonus < 0) return "low ground, minus " + (-bonus) + "% to hit";
+            if (bonus > 0) return ExplorationTexts.HighGroundPlusToHit(bonus);
+            if (bonus < 0) return ExplorationTexts.LowGroundMinusToHit(bonus);
             return null;
         }
     }

@@ -1,5 +1,6 @@
 using HarmonyLib;
 using Wasteland2AccessibilityMod.Helpers;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.Patches
 {
@@ -26,7 +27,7 @@ namespace Wasteland2AccessibilityMod.Patches
 
         internal static string PointsLeft(PC pc)
         {
-            return InCombat ? ", " + pc.combatActionPointsRemaining + " AP left" : string.Empty;
+            return InCombat ? FightTexts.ApLeft(pc.combatActionPointsRemaining) : string.Empty;
         }
     }
 
@@ -46,7 +47,7 @@ namespace Wasteland2AccessibilityMod.Patches
         {
             var pc = Who.Get(__instance) as PC;
             if (!RangerAction.IsTheirs(pc) || pc.isCrouching == __state) return;
-            ScreenReaderManager.Speak((pc.isCrouching ? "Crouching" : "Standing") + RangerAction.PointsLeft(pc));
+            ScreenReaderManager.Speak(FightTexts.Stance(pc.isCrouching, RangerAction.PointsLeft(pc)));
         }
     }
 
@@ -64,11 +65,11 @@ namespace Wasteland2AccessibilityMod.Patches
 
             int cost = pc.stats.GetActionPointsToChangeStance();
             if (pc.inCover)
-                ScreenReaderManager.SpeakInterrupt("In cover, no other stance possible");
+                ScreenReaderManager.SpeakInterrupt(FightTexts.InCoverNoOtherStance);
             else if (pc.isCrouching == (buttonName == "Crouch"))
-                ScreenReaderManager.SpeakInterrupt(pc.isCrouching ? "Already crouching" : "Already standing");
+                ScreenReaderManager.SpeakInterrupt(pc.isCrouching ? FightTexts.AlreadyCrouching : FightTexts.AlreadyStanding);
             else if (RangerAction.InCombat && pc.combatActionPointsRemaining < cost)
-                ScreenReaderManager.SpeakInterrupt("Not enough AP, changing stance costs " + cost);
+                ScreenReaderManager.SpeakInterrupt(FightTexts.NotEnoughApChangingStance(cost));
         }
     }
 
@@ -95,7 +96,7 @@ namespace Wasteland2AccessibilityMod.Patches
             var ranged = __instance.pcStats.GetWeaponInstance() as ItemInstance_WeaponRanged;
             ScreenReaderManager.SpeakInterrupt(__result
                 ? UITextExtractor.CleanText(Language.Localize(ranged.GetFiringModeInfo().DisplayName))
-                : "No other fire mode");
+                : FightTexts.NoOtherFireMode);
         }
     }
 
@@ -112,7 +113,7 @@ namespace Wasteland2AccessibilityMod.Patches
         public static void Postfix(Mob ___mob, int __state)
         {
             if (__state > 0 && ___mob.combatActionPointsRemaining == 0)
-                ScreenReaderManager.Speak(ObjectNames.OfMob(___mob) + " waits in ambush");
+                ScreenReaderManager.Speak(FightTexts.WaitsInAmbush(ObjectNames.OfMob(___mob)));
         }
     }
 
@@ -127,7 +128,7 @@ namespace Wasteland2AccessibilityMod.Patches
 
             int cost = pc.pcStats.GetActionPointsToAmbush();
             if (pc.combatActionPointsRemaining < cost)
-                ScreenReaderManager.SpeakInterrupt("Not enough AP, an ambush costs " + cost);
+                ScreenReaderManager.SpeakInterrupt(FightTexts.NotEnoughApAnAmbush(cost));
         }
     }
 }

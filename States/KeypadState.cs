@@ -1,6 +1,7 @@
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
 using Wasteland2AccessibilityMod.Helpers;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.States
 {
@@ -17,8 +18,7 @@ namespace Wasteland2AccessibilityMod.States
 
         public override string GetHelpText()
         {
-            return "Keypad. Type digits zero to nine, top row or numpad, up to eight. " +
-                   "Backspace deletes the last digit, C clears, Enter submits, Escape cancels.";
+            return DeviceTexts.KeypadHelp;
         }
 
         // Set while this state is active so the OnGUI suppressor patch can block
@@ -74,7 +74,7 @@ namespace Wasteland2AccessibilityMod.States
             if (Input.GetKeyDown(KeyCode.C))
             {
                 cachedMenu.OnClearClicked();
-                ScreenReaderManager.SpeakInterrupt("Cleared");
+                ScreenReaderManager.SpeakInterrupt(DeviceTexts.Cleared);
                 return true;
             }
 
@@ -82,7 +82,7 @@ namespace Wasteland2AccessibilityMod.States
             if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
             {
                 int value = cachedMenu.GetValue();
-                ScreenReaderManager.SpeakInterrupt($"Submitting {value}");
+                ScreenReaderManager.SpeakInterrupt(DeviceTexts.Submitting(value));
                 cachedMenu.OnEnterClicked(null);
                 return true;
             }
@@ -90,7 +90,7 @@ namespace Wasteland2AccessibilityMod.States
             // Escape cancels
             if (Input.GetKeyDown(KeyCode.Escape))
             {
-                ScreenReaderManager.SpeakInterrupt("Cancelled");
+                ScreenReaderManager.SpeakInterrupt(CommonTexts.Cancelled);
                 cachedMenu.OnCancelClicked();
                 return true;
             }
@@ -103,7 +103,7 @@ namespace Wasteland2AccessibilityMod.States
             Active = true;
             cachedMenu = Object.FindObjectOfType<KeypadMenu>();
             ScreenReaderManager.SpeakInterrupt(
-                "Enter passcode. Type digits, Backspace to delete, C to clear, Enter to submit, Escape to cancel.");
+                DeviceTexts.EnterPasscodeTypeDigitsBackspace);
             base.OnActivated();
         }
 
@@ -122,7 +122,7 @@ namespace Wasteland2AccessibilityMod.States
             string current = CurrentValue.Get(cachedMenu);
             if (current.Length >= 8)
             {
-                ScreenReaderManager.SpeakInterrupt("Maximum length reached");
+                ScreenReaderManager.SpeakInterrupt(DeviceTexts.MaximumLengthReached);
                 return;
             }
 
@@ -137,7 +137,7 @@ namespace Wasteland2AccessibilityMod.States
             string current = CurrentValue.Get(cachedMenu);
             if (current.Length == 0)
             {
-                ScreenReaderManager.SpeakInterrupt("Empty");
+                ScreenReaderManager.SpeakInterrupt(CommonTexts.EmptyPhrase);
                 return;
             }
 
@@ -149,7 +149,7 @@ namespace Wasteland2AccessibilityMod.States
             }
 
             if (trimmed.Length == 0)
-                ScreenReaderManager.SpeakInterrupt("Empty");
+                ScreenReaderManager.SpeakInterrupt(CommonTexts.EmptyPhrase);
             else
                 ScreenReaderManager.SpeakInterrupt(trimmed[trimmed.Length - 1].ToString());
         }

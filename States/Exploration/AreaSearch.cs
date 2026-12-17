@@ -3,6 +3,7 @@ using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
 using Wasteland2AccessibilityMod.Helpers;
 using Wasteland2AccessibilityMod.Patches;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.States
 {
@@ -68,7 +69,7 @@ namespace Wasteland2AccessibilityMod.States
             PC scout = Scout();
             if (scout == null || !MonoBehaviourSingleton<InputManager>.GetInstance().isPartyGrouped)
             {
-                ScreenReaderManager.SpeakInterrupt("Searching takes the whole party, press G first");
+                ScreenReaderManager.SpeakInterrupt(ExplorationTexts.SearchingTakesTheWholeParty);
                 return;
             }
 
@@ -80,7 +81,7 @@ namespace Wasteland2AccessibilityMod.States
             foreach (PC pc in MonoBehaviourSingleton<Game>.GetInstance().party) health[pc] = pc.curHP;
             FindDangers();
 
-            ScreenReaderManager.SpeakInterrupt("Searching");
+            ScreenReaderManager.SpeakInterrupt(ExplorationTexts.Searching);
             running = true;
             stopAfterCall = false;
             GoOn(scout);
@@ -110,7 +111,7 @@ namespace Wasteland2AccessibilityMod.States
             if (running && KeyPressed())
             {
                 stoppedInFrame = Time.frameCount;
-                Stop("Search stopped");
+                Stop(ExplorationTexts.SearchStopped);
             }
             float since = Time.unscaledTime - lastLook;
             if (since < SecondsBetweenLooks) return;
@@ -128,7 +129,7 @@ namespace Wasteland2AccessibilityMod.States
             if (stopAfterCall)
             {
                 // The words themselves were said first.
-                Stop("Search stopped");
+                Stop(ExplorationTexts.SearchStopped);
                 return;
             }
             if (StopForHurt() || StopForEnemies()) return;
@@ -179,10 +180,9 @@ namespace Wasteland2AccessibilityMod.States
             var shut = new List<string>();
             foreach (Danger danger in inTheWay)
             {
-                shut.Add("past " + (danger.Trap != null
+                shut.Add(ExplorationTexts.Past(danger.Trap != null
                     ? NavigationManager.Describe(danger.Trap)
-                    : "a passage that leads elsewhere, " + TileCoordinateSystem.GetDistanceText(scout.transform.position, danger.Place) +
-                      ", " + DirectionHelper.GetDirectionDescription(scout.transform.position, danger.Place)));
+                    : ExplorationTexts.APassageThatLeadsElsewhere(TileCoordinateSystem.GetDistanceText(scout.transform.position, danger.Place), DirectionHelper.GetDirectionDescription(scout.transform.position, danger.Place))));
             }
             foreach (Vector3 id in progress.Closed)
             {
@@ -192,8 +192,7 @@ namespace Wasteland2AccessibilityMod.States
             string found = string.Join(", ",
                 Tally.Of(finds.FindAll(nexus => nexus != null).ConvertAll(ObjectNames.Of)).ToArray());
             finds.Clear();
-            return "Searched everything within reach" + (found.Length > 0 ? ". Found " + found : string.Empty) +
-                (shut.Count > 0 ? ". Not searched: " + string.Join("; ", shut.ToArray()) : string.Empty);
+            return ExplorationTexts.SearchedEverythingWithinReach(found.Length > 0 ? ExplorationTexts.Found(found) : string.Empty, shut.Count > 0 ? ExplorationTexts.NotSearched(string.Join("; ", shut.ToArray())) : string.Empty);
         }
 
         // ----- What the party passes -----
@@ -309,7 +308,7 @@ namespace Wasteland2AccessibilityMod.States
             {
                 float before;
                 if (!health.TryGetValue(pc, out before) || pc.curHP >= before) continue;
-                Stop("Search stopped. " + Rangers.Condition(pc));
+                Stop(ExplorationTexts.SearchStoppedCondition(Rangers.Condition(pc)));
                 return true;
             }
             return false;
@@ -329,7 +328,7 @@ namespace Wasteland2AccessibilityMod.States
             if (enemy == null) return false;
 
             NavigationManager.Select(enemy);
-            Stop("Search stopped. Hostile: " + NavigationManager.Describe(enemy));
+            Stop(ExplorationTexts.SearchStoppedHostile(NavigationManager.Describe(enemy)));
             return true;
         }
 
@@ -346,7 +345,7 @@ namespace Wasteland2AccessibilityMod.States
             known.Add(nexus);
             finds.Add(nexus);
             NavigationManager.Select(nexus);
-            Stop("Search stopped");
+            Stop(ExplorationTexts.SearchStopped);
         }
 
         /// <summary>Any key but those held to silence the screen reader or to read with it.</summary>

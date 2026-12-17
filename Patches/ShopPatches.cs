@@ -1,5 +1,6 @@
 using HarmonyLib;
 using Wasteland2AccessibilityMod.States;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.Patches
 {
@@ -29,7 +30,7 @@ namespace Wasteland2AccessibilityMod.Patches
         [HarmonyPostfix]
         public static void Postfix()
         {
-            ScreenReaderManager.SpeakInterrupt("Trade failed");
+            ScreenReaderManager.SpeakInterrupt(ShopTexts.TradeFailed);
         }
     }
 }

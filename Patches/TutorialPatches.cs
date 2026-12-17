@@ -1,6 +1,7 @@
 using System;
 using HarmonyLib;
 using MelonLoader;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.Patches
 {
@@ -40,7 +41,7 @@ namespace Wasteland2AccessibilityMod.Patches
                 }
 
                 // Build the announcement
-                string announcement = "Tutorial";
+                string announcement = MenuTexts.Tutorial;
 
                 if (!string.IsNullOrEmpty(title))
                 {
@@ -55,11 +56,11 @@ namespace Wasteland2AccessibilityMod.Patches
                 // Check if there's a next page
                 if (!string.IsNullOrEmpty(template.nextPageName))
                 {
-                    announcement += ". Press Enter or A button for next page";
+                    announcement += MenuTexts.PressEnterOrAButton;
                 }
                 else
                 {
-                    announcement += ". Press Enter or A button to close";
+                    announcement += MenuTexts.PressEnterOrAButtonTo;
                 }
 
                 // Announce the tutorial
@@ -99,7 +100,7 @@ namespace Wasteland2AccessibilityMod.Patches
                 }
 
                 // Tutorial is closing
-                ScreenReaderManager.Speak("Tutorial closed");
+                ScreenReaderManager.Speak(MenuTexts.TutorialClosed);
                 ModLog.Debug("[Tutorial] Closed");
             }
             catch (Exception ex)
@@ -124,12 +125,12 @@ namespace Wasteland2AccessibilityMod.Patches
                 {
                     if (__instance.checkbox.value)
                     {
-                        ScreenReaderManager.Speak("Tutorials disabled");
+                        ScreenReaderManager.Speak(MenuTexts.TutorialsDisabled);
                         ModLog.Debug("[Tutorial] Tutorials disabled");
                     }
                     else
                     {
-                        ScreenReaderManager.Speak("Tutorials enabled");
+                        ScreenReaderManager.Speak(MenuTexts.TutorialsEnabled);
                         ModLog.Debug("[Tutorial] Tutorials enabled");
                     }
                 }

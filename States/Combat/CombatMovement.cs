@@ -1,3 +1,4 @@
+using Wasteland2AccessibilityMod.Texts;
 namespace Wasteland2AccessibilityMod.States
 {
     /// <summary>Walking on your turn, as the mouse click on a tile does it.</summary>
@@ -8,39 +9,39 @@ namespace Wasteland2AccessibilityMod.States
             var cm = MonoBehaviourSingleton<CombatManager>.GetInstance();
             if (cm == null || !cm.isPlayersTurn)
             {
-                ScreenReaderManager.SpeakInterrupt("Not your turn");
+                ScreenReaderManager.SpeakInterrupt(FightTexts.NotYourTurn);
                 return;
             }
 
             PC pc = cm.GetCurrentMob() as PC;
             if (pc == null)
             {
-                ScreenReaderManager.SpeakInterrupt("No active character");
+                ScreenReaderManager.SpeakInterrupt(FightTexts.NoActiveCharacter);
                 return;
             }
 
             if (pc.combatActionState != Mob.CombatActionState.THINKING)
             {
-                ScreenReaderManager.SpeakInterrupt("Character is busy");
+                ScreenReaderManager.SpeakInterrupt(FightTexts.CharacterIsBusy);
                 return;
             }
 
             if (pc.currentSquare == null)
             {
-                ScreenReaderManager.SpeakInterrupt("Cannot determine character position");
+                ScreenReaderManager.SpeakInterrupt(FightTexts.CannotDetermineCharacterPosition);
                 return;
             }
 
             if (targetNode == null)
             {
-                ScreenReaderManager.SpeakInterrupt("No valid tile at cursor");
+                ScreenReaderManager.SpeakInterrupt(FightTexts.NoValidTileAtCursor);
                 return;
             }
 
             // Check if already on this tile
             if (pc.currentSquare == targetNode)
             {
-                ScreenReaderManager.SpeakInterrupt("Already here");
+                ScreenReaderManager.SpeakInterrupt(FightTexts.AlreadyHere);
                 return;
             }
 
@@ -51,7 +52,7 @@ namespace Wasteland2AccessibilityMod.States
             // node.occupant field is persistent and goes stale when mobs move away.
             if (!combatAStar.IsNodeOpen(targetNode))
             {
-                ScreenReaderManager.SpeakInterrupt("Tile is occupied");
+                ScreenReaderManager.SpeakInterrupt(FightTexts.TileIsOccupied);
                 return;
             }
 
@@ -68,14 +69,14 @@ namespace Wasteland2AccessibilityMod.States
 
             if (pathNodes == null || pathNodes.Count == 0)
             {
-                ScreenReaderManager.SpeakInterrupt("No path available, not enough AP or blocked");
+                ScreenReaderManager.SpeakInterrupt(FightTexts.NoPathAvailableNotEnough);
                 return;
             }
 
             int pathCost = combatAStar.GetPathCost(pc.stats.GetCombatSpeed(), standCost);
             if (pathCost <= 0)
             {
-                ScreenReaderManager.SpeakInterrupt("Cannot move there");
+                ScreenReaderManager.SpeakInterrupt(FightTexts.CannotMoveThere);
                 return;
             }
 
@@ -99,7 +100,7 @@ namespace Wasteland2AccessibilityMod.States
             MonoBehaviourSingleton<Game>.GetInstance().cameraController.FollowPC(pc);
 
             int apAfter = pc.combatActionPointsRemaining - pathCost;
-            ScreenReaderManager.SpeakInterrupt("Moving, " + pathCost + " AP, " + apAfter + " remaining");
+            ScreenReaderManager.SpeakInterrupt(FightTexts.MovingApRemaining(pathCost, apAfter));
         }
     }
 }

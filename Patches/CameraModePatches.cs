@@ -1,4 +1,5 @@
 using HarmonyLib;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.Patches
 {
@@ -27,7 +28,7 @@ namespace Wasteland2AccessibilityMod.Patches
             if (oldMode == newMode) return;
 
             string modeName = GetCameraModeName(newMode);
-            string announcement = $"Camera mode: {modeName}";
+            string announcement = MenuTexts.CameraMode(modeName);
 
             ModLog.Debug($"Camera mode changed from {oldMode} to {newMode}");
             ScreenReaderManager.SpeakInterrupt(announcement);
@@ -38,13 +39,13 @@ namespace Wasteland2AccessibilityMod.Patches
             switch (mode)
             {
                 case GamepadCameraMode.rotateAndZoom:
-                    return "Rotate and Zoom";
+                    return MenuTexts.RotateAndZoom;
                 case GamepadCameraMode.pan:
-                    return "Pan";
+                    return MenuTexts.Pan;
                 case GamepadCameraMode.locked:
-                    return "Locked";
+                    return CommonTexts.LockedPhrase;
                 default:
-                    return "Unknown";
+                    return CommonTexts.Unknown;
             }
         }
     }

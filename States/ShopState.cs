@@ -6,6 +6,7 @@ using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
 using Wasteland2AccessibilityMod.Helpers;
 using Wasteland2AccessibilityMod.Patches;
+using Wasteland2AccessibilityMod.Texts;
 using Object = UnityEngine.Object;
 
 namespace Wasteland2AccessibilityMod.States
@@ -22,10 +23,7 @@ namespace Wasteland2AccessibilityMod.States
 
         public override string GetHelpText()
         {
-            return "Shop. Left and Right cycle four zones: Player Inventory, Escrow, Vendor Inventory, Filters. " +
-                   "Up and Down move within a zone, Tab says where you are. Enter buys, sells, or moves depending on the zone. " +
-                   "I opens the item info browser, R reads the description, S announces your scrap, " +
-                   "J puts all junk up for sale, F cycles the filter. Quantity dialogs announce the total price as you adjust.";
+            return ShopTexts.ShopHelp;
         }
 
         /// <summary>
@@ -198,7 +196,7 @@ namespace Wasteland2AccessibilityMod.States
 
             int scrap = MonoBehaviourSingleton<Game>.GetInstance().partyCurrency;
             ScreenReaderManager.SpeakInterrupt(
-                $"Shop, {GetVendorName(vendorScreen)}, {scrap} scrap, {entries.Count} items");
+                ShopTexts.ShopScrapItems(GetVendorName(vendorScreen), scrap, entries.Count));
             if (entries.Count > 0) AnnounceCurrent(interrupt: false);
         }
 
@@ -237,7 +235,7 @@ namespace Wasteland2AccessibilityMod.States
             RebuildFromTop();
 
             string zoneName = GetZoneName(currentZone);
-            string zoneAnnouncement = $"{zoneName}, {entries.Count} items";
+            string zoneAnnouncement = ShopTexts.ZoneNameCountItems(zoneName, entries.Count);
 
             if (currentZone == ShopZone.Escrow)
             {
@@ -248,7 +246,7 @@ namespace Wasteland2AccessibilityMod.States
                     if (entry is EscrowEntry)
                         itemCount++;
                 }
-                zoneAnnouncement = $"{zoneName}, {itemCount} items in escrow";
+                zoneAnnouncement = ShopTexts.ItemsInEscrow(zoneName, itemCount);
             }
 
             ScreenReaderManager.SpeakInterrupt(zoneAnnouncement);
@@ -263,11 +261,11 @@ namespace Wasteland2AccessibilityMod.States
         {
             switch (zone)
             {
-                case ShopZone.PlayerInventory: return "Your inventory";
-                case ShopZone.Escrow: return "Escrow";
-                case ShopZone.VendorInventory: return "Vendor inventory";
-                case ShopZone.Filters: return "Filters";
-                default: return "Unknown";
+                case ShopZone.PlayerInventory: return ShopTexts.YourInventory;
+                case ShopZone.Escrow: return ShopTexts.Escrow;
+                case ShopZone.VendorInventory: return ShopTexts.VendorInventory;
+                case ShopZone.Filters: return ShopTexts.Filters;
+                default: return CommonTexts.Unknown;
             }
         }
 
@@ -471,10 +469,10 @@ namespace Wasteland2AccessibilityMod.States
             {
                 switch (currentZone)
                 {
-                    case ShopZone.PlayerInventory: return "Your inventory is empty";
-                    case ShopZone.VendorInventory: return "Vendor has no items";
-                    case ShopZone.Escrow: return "Escrow is empty";
-                    default: return "No filters available";
+                    case ShopZone.PlayerInventory: return CommonTexts.YourInventoryIsEmpty;
+                    case ShopZone.VendorInventory: return ShopTexts.VendorHasNoItems;
+                    case ShopZone.Escrow: return ShopTexts.EscrowIsEmpty;
+                    default: return ShopTexts.NoFiltersAvailable;
                 }
             }
         }
@@ -488,7 +486,7 @@ namespace Wasteland2AccessibilityMod.States
             object current = Current;
             if (current == null)
             {
-                ScreenReaderManager.SpeakInterrupt("Nothing selected");
+                ScreenReaderManager.SpeakInterrupt(ShopTexts.NothingSelected);
                 return;
             }
 
@@ -527,7 +525,7 @@ namespace Wasteland2AccessibilityMod.States
                 return;
             }
 
-            ScreenReaderManager.SpeakInterrupt("Cannot act on this");
+            ScreenReaderManager.SpeakInterrupt(CommonTexts.CannotActOnThis);
         }
 
         private void TradeItem(ShopItemEntry entry)
@@ -538,20 +536,20 @@ namespace Wasteland2AccessibilityMod.States
             ItemInstance item = entry?.Item;
             if (item == null || item.template == null)
             {
-                ScreenReaderManager.SpeakInterrupt("No item");
+                ScreenReaderManager.SpeakInterrupt(ShopTexts.NoItem);
                 return;
             }
 
             if (item.isOriginalProperty)
             {
-                ScreenReaderManager.SpeakInterrupt("Cannot trade this item");
+                ScreenReaderManager.SpeakInterrupt(ShopTexts.CannotTradeThisItem);
                 return;
             }
 
             Inventory ownerInventory = entry.OwnerInventory;
             if (ownerInventory == null)
             {
-                ScreenReaderManager.SpeakInterrupt("Cannot trade this item");
+                ScreenReaderManager.SpeakInterrupt(ShopTexts.CannotTradeThisItem);
                 return;
             }
 
@@ -565,7 +563,7 @@ namespace Wasteland2AccessibilityMod.States
 
                 if (!found)
                 {
-                    ScreenReaderManager.SpeakInterrupt("Cannot trade this item");
+                    ScreenReaderManager.SpeakInterrupt(ShopTexts.CannotTradeThisItem);
                     return;
                 }
 
@@ -576,7 +574,7 @@ namespace Wasteland2AccessibilityMod.States
                 if (!dstInv.WillTakeItemFrom(item, ownerInventory) || !ownerInventory.WillGiveItemTo(item, dstInv))
                 {
                     ScreenReaderManager.SpeakInterrupt(entry.IsVendor && IsCharismaTooLow(item)
-                        ? $"Cannot buy, {CharismaText(item)}" : "Cannot trade this item");
+                        ? ShopTexts.CannotBuy(CharismaText(item)) : ShopTexts.CannotTradeThisItem);
                     return;
                 }
 
@@ -594,7 +592,7 @@ namespace Wasteland2AccessibilityMod.States
                     if (vndItem != null && vndDDContainer != null)
                     {
                         vndDDContainer.AskForQuantity(vndItem);
-                        ScreenReaderManager.SpeakInterrupt($"{itemName}, select quantity");
+                        ScreenReaderManager.SpeakInterrupt(ShopTexts.SelectQuantity(itemName));
                         return;
                     }
                     // If we couldn't find the grid item, fall through and transfer the whole stack.
@@ -633,16 +631,16 @@ namespace Wasteland2AccessibilityMod.States
                 isDirty = true;
 
                 if (entry.IsVendor)
-                    ScreenReaderManager.SpeakInterrupt($"Added {itemName} to buy");
+                    ScreenReaderManager.SpeakInterrupt(ShopTexts.AddedToBuy(itemName));
                 else
-                    ScreenReaderManager.SpeakInterrupt($"Added {itemName} to sell");
+                    ScreenReaderManager.SpeakInterrupt(ShopTexts.AddedToSell(itemName));
 
                 ModLog.Debug($"[ShopState] Moved item to escrow: {itemName}");
             }
             catch (Exception e)
             {
                 MelonLogger.Error($"[ShopState] Failed to move item to escrow: {e.Message}");
-                ScreenReaderManager.SpeakInterrupt("Trade failed");
+                ScreenReaderManager.SpeakInterrupt(ShopTexts.TradeFailed);
             }
         }
 
@@ -650,7 +648,7 @@ namespace Wasteland2AccessibilityMod.States
         {
             if (entry == null || entry.Item == null || entry.ParentEscrow == null)
             {
-                ScreenReaderManager.SpeakInterrupt("Nothing to remove");
+                ScreenReaderManager.SpeakInterrupt(ShopTexts.NothingToRemove);
                 return;
             }
 
@@ -695,14 +693,14 @@ namespace Wasteland2AccessibilityMod.States
 
                 isDirty = true;
 
-                string action = entry.IsSelling ? "Removed from sell" : "Removed from buy";
+                string action = entry.IsSelling ? ShopTexts.RemovedFromSell : ShopTexts.RemovedFromBuy;
                 ScreenReaderManager.SpeakInterrupt($"{action}: {itemName}");
                 ModLog.Debug($"[ShopState] Removed from escrow: {itemName}");
             }
             catch (Exception e)
             {
                 MelonLogger.Error($"[ShopState] Failed to remove from escrow: {e.Message}");
-                ScreenReaderManager.SpeakInterrupt("Failed to remove item");
+                ScreenReaderManager.SpeakInterrupt(ShopTexts.FailedToRemoveItem);
             }
         }
 
@@ -730,7 +728,7 @@ namespace Wasteland2AccessibilityMod.States
 
                 if (!hasItems)
                 {
-                    ScreenReaderManager.SpeakInterrupt("Nothing to trade");
+                    ScreenReaderManager.SpeakInterrupt(ShopTexts.NothingToTrade);
                     return;
                 }
 
@@ -740,7 +738,7 @@ namespace Wasteland2AccessibilityMod.States
 
                 if (netCost > 0 && partyCurrency < netCost)
                 {
-                    ScreenReaderManager.SpeakInterrupt($"Not enough scrap. Need {netCost}, have {partyCurrency}");
+                    ScreenReaderManager.SpeakInterrupt(ShopTexts.NotEnoughScrapNeedHave(netCost, partyCurrency));
                     // Cancel escrow — items go back to their owners
                     Escrow.CancelAll();
                     vendorScreen.playerInventoryContainer.Refresh();
@@ -763,13 +761,13 @@ namespace Wasteland2AccessibilityMod.States
                 isDirty = true;
 
                 int scrap = MonoBehaviourSingleton<Game>.GetInstance().partyCurrency;
-                ScreenReaderManager.SpeakInterrupt($"Trade complete, {scrap} scrap remaining");
+                ScreenReaderManager.SpeakInterrupt(ShopTexts.TradeCompleteScrapRemaining(scrap));
                 ModLog.Debug("[ShopState] Trade finalized");
             }
             catch (Exception e)
             {
                 MelonLogger.Error($"[ShopState] Failed to finalize trade: {e.Message}");
-                ScreenReaderManager.SpeakInterrupt("Trade failed");
+                ScreenReaderManager.SpeakInterrupt(ShopTexts.TradeFailed);
             }
         }
 
@@ -782,7 +780,7 @@ namespace Wasteland2AccessibilityMod.States
             isDirty = true;
 
             string filterName = GetFilterButtonName(filterObj);
-            ScreenReaderManager.SpeakInterrupt($"Filter: {filterName}");
+            ScreenReaderManager.SpeakInterrupt(CommonTexts.Filter(filterName));
             ModLog.Debug($"[ShopState] Activated filter: {filterName}");
         }
 
@@ -797,7 +795,7 @@ namespace Wasteland2AccessibilityMod.States
             int added = Escrow.escrowList.Sum(escrow => escrow.invEscrowPlayer.Count) - before;
             isDirty = true;
             ScreenReaderManager.SpeakInterrupt(added == 0
-                ? "No junk to sell" : $"Added {added} {(added == 1 ? "piece" : "pieces")} of junk to sell");
+                ? ShopTexts.NoJunkToSell : ShopTexts.AddedOfJunkToSell(added));
         }
 
         private void CloseShop()
@@ -841,7 +839,7 @@ namespace Wasteland2AccessibilityMod.States
 
             SetFilter.Invoke(activeContainer, newFilter);
             isDirty = true;
-            ScreenReaderManager.SpeakInterrupt($"Filter: {GetFilterName(newFilter)}");
+            ScreenReaderManager.SpeakInterrupt(CommonTexts.Filter(GetFilterName(newFilter)));
         }
 
         #endregion
@@ -856,7 +854,7 @@ namespace Wasteland2AccessibilityMod.States
             var party = MonoBehaviourSingleton<Game>.GetInstance().party;
             if (party == null || index >= party.Count)
             {
-                ScreenReaderManager.SpeakInterrupt($"No party member {index + 1}");
+                ScreenReaderManager.SpeakInterrupt(CommonTexts.NoPartyMember(index));
                 return;
             }
 
@@ -868,7 +866,7 @@ namespace Wasteland2AccessibilityMod.States
             {
                 string pcName = UITextExtractor.CleanText(
                     Language.Localize(pc.pcTemplate.displayName, false, false, string.Empty));
-                ScreenReaderManager.SpeakInterrupt($"{pcName} is too far away");
+                ScreenReaderManager.SpeakInterrupt(ShopTexts.IsTooFarAway(pcName));
                 return;
             }
 
@@ -883,7 +881,7 @@ namespace Wasteland2AccessibilityMod.States
 
             string name = UITextExtractor.CleanText(
                 Language.Localize(pc.pcTemplate.displayName, false, false, string.Empty));
-            ScreenReaderManager.SpeakInterrupt($"Selected {name}");
+            ScreenReaderManager.SpeakInterrupt(CommonTexts.Selected(name));
             ModLog.Debug($"[ShopState] Switched to party member {index + 1}: {name}");
         }
 
@@ -917,8 +915,8 @@ namespace Wasteland2AccessibilityMod.States
 
             PC pc = GetCurrentPC();
             Inventory owner = GetCurrentOwnerInventory();
-            string label = currentZone == ShopZone.VendorInventory ? "Buy price"
-                : currentZone == ShopZone.PlayerInventory ? "Sell price" : "Trade value";
+            string label = currentZone == ShopZone.VendorInventory ? ShopTexts.BuyPrice
+                : currentZone == ShopZone.PlayerInventory ? ShopTexts.SellPrice : ShopTexts.TradeValue;
             priceLines.Add($"{label}: {InventoryFormatting.FormatPrice(item, owner, pc)}");
             priceLines.AddRange(UITextExtractor.CleanLines(item.GetTradeValueTooltipString(owner, pc)));
             if (IsCharismaTooLow(item))
@@ -935,7 +933,7 @@ namespace Wasteland2AccessibilityMod.States
 
         private static string CharismaText(ItemInstance item)
         {
-            return $"needs an average charisma of {item.charismaRequired}";
+            return ShopTexts.NeedsAnAverageCharismaOf(item.charismaRequired);
         }
 
         #endregion
@@ -953,7 +951,7 @@ namespace Wasteland2AccessibilityMod.States
             // Escrow finalize
             if (current is string str2 && str2 == EscrowFinalizeMarker)
             {
-                return "Finalize trade, press Enter to confirm";
+                return ShopTexts.FinalizeTradePressEnterTo;
             }
 
             // Filter button
@@ -966,7 +964,7 @@ namespace Wasteland2AccessibilityMod.States
             if (current is EscrowEntry escrowEntry)
             {
                 ItemInstance item = escrowEntry.Item;
-                if (item == null) return "Empty";
+                if (item == null) return CommonTexts.EmptyPhrase;
 
                 string baseAnnouncement = InventoryFormatting.FormatItemAnnouncement(item, detailed: true);
 
@@ -979,7 +977,7 @@ namespace Wasteland2AccessibilityMod.States
                     baseAnnouncement += ", " + InventoryFormatting.FormatPrice(item, escrowInv, GetCurrentPC());
                 }
 
-                baseAnnouncement += escrowEntry.IsSelling ? ", selling" : ", buying";
+                baseAnnouncement += escrowEntry.IsSelling ? ShopTexts.Selling : ShopTexts.Buying;
                 return baseAnnouncement;
             }
 
@@ -987,7 +985,7 @@ namespace Wasteland2AccessibilityMod.States
             if (current is ShopItemEntry shopEntry)
             {
                 ItemInstance item = shopEntry.Item;
-                if (item == null) return "Empty";
+                if (item == null) return CommonTexts.EmptyPhrase;
 
                 string baseAnnouncement = InventoryFormatting.FormatItemAnnouncement(item, detailed: true);
 
@@ -1015,9 +1013,9 @@ namespace Wasteland2AccessibilityMod.States
             float barterAdj = Escrow.GetPCBarterSkillAdjustment();
             int barterPct = Mathf.FloorToInt(barterAdj * 100f);
 
-            string announcement = $"{scrap} scrap";
+            string announcement = CommonTexts.Scrap(scrap);
             if (barterPct > 0)
-                announcement += $", barter bonus {barterPct} percent";
+                announcement += ShopTexts.BarterBonusPercent(barterPct);
 
             ScreenReaderManager.SpeakInterrupt(announcement);
         }
@@ -1038,19 +1036,19 @@ namespace Wasteland2AccessibilityMod.States
             int sellingValue = Mathf.CeilToInt(playerEscrowValue);
             int netCost = buyingCost - sellingValue;
 
-            string summary = $"Transaction summary: Buying {buyingCost} scrap, Selling {sellingValue} scrap";
+            string summary = ShopTexts.TransactionSummaryBuyingScrapSelling(buyingCost, sellingValue);
 
             if (netCost > 0)
-                summary += $", Net cost {netCost} scrap";
+                summary += ShopTexts.NetCostScrap(netCost);
             else if (netCost < 0)
-                summary += $", Net gain {-netCost} scrap";
+                summary += ShopTexts.NetGainScrap(netCost);
             else
-                summary += ", Even trade";
+                summary += ShopTexts.EvenTrade;
 
-            summary += $", Your scrap {partyCurrency}";
+            summary += ShopTexts.YourScrap(partyCurrency);
 
             if (netCost > 0 && netCost > partyCurrency)
-                summary += ", WARNING not enough scrap";
+                summary += ShopTexts.WarningNotEnoughScrap;
 
             return summary;
         }
@@ -1079,19 +1077,19 @@ namespace Wasteland2AccessibilityMod.States
                 if (activeContainer != null)
                 {
                     if (activeContainer.filterAllButton != null && filterObj == activeContainer.filterAllButton.gameObject)
-                        return "All";
+                        return CommonTexts.All;
                     if (activeContainer.filterWeaponButton != null && filterObj == activeContainer.filterWeaponButton.gameObject)
-                        return "Weapons";
+                        return CommonTexts.Weapons;
                     if (activeContainer.filterArmorButton != null && filterObj == activeContainer.filterArmorButton.gameObject)
-                        return "Armor";
+                        return CommonTexts.Armor;
                     if (activeContainer.filterAmmoButton != null && filterObj == activeContainer.filterAmmoButton.gameObject)
-                        return "Ammo";
+                        return CommonTexts.Ammo;
                     if (activeContainer.filterConsumablesButton != null && filterObj == activeContainer.filterConsumablesButton.gameObject)
-                        return "Consumables";
+                        return CommonTexts.Consumables;
                     if (activeContainer.filterMiscButton != null && filterObj == activeContainer.filterMiscButton.gameObject)
-                        return "Miscellaneous";
+                        return CommonTexts.Miscellaneous;
                     if (activeContainer.filterJunkButton != null && filterObj == activeContainer.filterJunkButton.gameObject)
-                        return "Junk";
+                        return CommonTexts.Junk;
                 }
             }
 
@@ -1100,7 +1098,7 @@ namespace Wasteland2AccessibilityMod.States
             if (label != null && !string.IsNullOrEmpty(label.text))
                 return UITextExtractor.CleanText(label.text);
 
-            return "Filter";
+            return ShopTexts.Filter;
         }
 
         private VendorScreen GetVendorScreen()
@@ -1118,7 +1116,7 @@ namespace Wasteland2AccessibilityMod.States
             {
                 return UITextExtractor.CleanText(vendorScreen.mobNameLabel.text);
             }
-            return "Vendor";
+            return ShopTexts.Vendor;
         }
 
         private PC GetCurrentPC()
@@ -1149,15 +1147,15 @@ namespace Wasteland2AccessibilityMod.States
         {
             switch (filter)
             {
-                case InventoryFilter.All: return "All";
-                case InventoryFilter.AllWithJunk: return "All";
-                case InventoryFilter.Weapon: return "Weapons";
-                case InventoryFilter.Armor: return "Armor";
-                case InventoryFilter.Ammo: return "Ammo";
-                case InventoryFilter.Consumables: return "Consumables";
-                case InventoryFilter.Misc: return "Miscellaneous";
-                case InventoryFilter.Junk: return "Junk";
-                case InventoryFilter.Favorites: return "Favorites";
+                case InventoryFilter.All: return CommonTexts.All;
+                case InventoryFilter.AllWithJunk: return CommonTexts.All;
+                case InventoryFilter.Weapon: return CommonTexts.Weapons;
+                case InventoryFilter.Armor: return CommonTexts.Armor;
+                case InventoryFilter.Ammo: return CommonTexts.Ammo;
+                case InventoryFilter.Consumables: return CommonTexts.Consumables;
+                case InventoryFilter.Misc: return CommonTexts.Miscellaneous;
+                case InventoryFilter.Junk: return CommonTexts.Junk;
+                case InventoryFilter.Favorites: return CommonTexts.Favorites;
                 default: return filter.ToString();
             }
         }

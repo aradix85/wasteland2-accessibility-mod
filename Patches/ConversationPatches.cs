@@ -3,6 +3,7 @@ using HarmonyLib;
 using MelonLoader;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.Patches
 {
@@ -81,7 +82,7 @@ namespace Wasteland2AccessibilityMod.Patches
                     ? null : UITextExtractor.CleanText(__instance.npcNameLabel.text);
                 // At once: behind the first line it says nothing new.
                 ScreenReaderManager.SpeakDirect(
-                    string.IsNullOrEmpty(name) ? "Conversation" : "Conversation with " + name, false);
+                    string.IsNullOrEmpty(name) ? ConversationTexts.Conversation : ConversationTexts.ConversationWith(name), false);
             }
             catch (Exception ex)
             {
@@ -96,7 +97,7 @@ namespace Wasteland2AccessibilityMod.Patches
         [HarmonyPostfix]
         public static void Postfix()
         {
-            ScreenReaderManager.Speak("Conversation ended");
+            ScreenReaderManager.Speak(ConversationTexts.ConversationEnded);
         }
     }
 }

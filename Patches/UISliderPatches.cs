@@ -1,5 +1,6 @@
 using HarmonyLib;
 using UnityEngine;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.Patches
 {
@@ -91,13 +92,13 @@ namespace Wasteland2AccessibilityMod.Patches
             {
                 // For stepped sliders, announce the step number
                 int currentStep = Mathf.RoundToInt(sliderValue * (__instance.numberOfSteps - 1)) + 1;
-                valueText = $"{currentStep} of {__instance.numberOfSteps}";
+                valueText = MenuTexts.CurrentStepOfNumberOfSteps(currentStep, __instance.numberOfSteps);
             }
             else
             {
                 // For continuous sliders, announce as percentage
                 int percentage = Mathf.RoundToInt(sliderValue * 100f);
-                valueText = $"{percentage} percent";
+                valueText = MenuTexts.Percent(percentage);
             }
 
             // Build announcement

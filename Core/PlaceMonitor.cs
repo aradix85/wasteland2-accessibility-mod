@@ -1,5 +1,6 @@
 using UnityEngine;
 using Wasteland2AccessibilityMod.Helpers;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.Core
 {
@@ -54,7 +55,7 @@ namespace Wasteland2AccessibilityMod.Core
             string text = Places.NameOfArea();
             MinimapPointOfInterest nearest = Places.Nearest(position);
             if (nearest != null)
-                text += ", near " + Places.NameOf(nearest) + ", " + Where(position, nearest.transform.position);
+                text += ExplorationTexts.NearThingWhere(Places.NameOf(nearest), Where(position, nearest.transform.position));
 
             foreach (SceneLoad exit in Places.Exits(position))
                 text += ". " + ObjectNames.ToExit(exit.GetDisplayName()) + ", " + Where(position, exit.transform.position);

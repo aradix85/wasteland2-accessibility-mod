@@ -6,6 +6,7 @@ using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
 using Wasteland2AccessibilityMod.Helpers;
 using Wasteland2AccessibilityMod.States;
+using Wasteland2AccessibilityMod.Texts;
 using Object = UnityEngine.Object;
 
 namespace Wasteland2AccessibilityMod.Patches
@@ -107,7 +108,7 @@ namespace Wasteland2AccessibilityMod.Patches
         public static void Finalizer(ItemInstance_Equipment equipItem, bool __result)
         {
             InventoryNews.Equipping--;
-            if (__result) InventoryNews.SayWorn("Equipped", equipItem);
+            if (__result) InventoryNews.SayWorn(ItemTexts.Equipped, equipItem);
         }
     }
 
@@ -125,7 +126,7 @@ namespace Wasteland2AccessibilityMod.Patches
         public static void Finalizer(bool __result, ItemInstance __state)
         {
             InventoryNews.Equipping--;
-            if (__result) InventoryNews.SayWorn("Took off", __state);
+            if (__result) InventoryNews.SayWorn(ItemTexts.TookOff, __state);
         }
     }
 
@@ -135,7 +136,7 @@ namespace Wasteland2AccessibilityMod.Patches
         [HarmonyPostfix]
         public static void Postfix(Inventory __instance, ItemInstance item, int __result)
         {
-            InventoryNews.Say("Added", __instance, item, __result);
+            InventoryNews.Say(ItemTexts.Added, __instance, item, __result);
         }
     }
 
@@ -145,7 +146,7 @@ namespace Wasteland2AccessibilityMod.Patches
         [HarmonyPostfix]
         public static void Postfix(Inventory __instance, ItemInstance item, int numToRemove, bool __result)
         {
-            if (__result) InventoryNews.Say("Removed", __instance, item, numToRemove);
+            if (__result) InventoryNews.Say(ItemTexts.Removed, __instance, item, numToRemove);
         }
     }
 
@@ -199,7 +200,7 @@ namespace Wasteland2AccessibilityMod.Patches
                     // Add grid position if available
                     if (item.inventoryGridX >= 0 && item.inventoryGridY >= 0)
                     {
-                        announcement += $", position {item.inventoryGridX + 1}, {item.inventoryGridY + 1}";
+                        announcement += ItemTexts.GridPosition(item.inventoryGridX + 1, item.inventoryGridY + 1);
                     }
 
                     // Add equipment slot context if this is in an equipment slot
@@ -259,14 +260,14 @@ namespace Wasteland2AccessibilityMod.Patches
 
             if (bestSkill < required)
             {
-                ScreenReaderManager.SpeakInterrupt($"Insufficient weaponsmithing skill. Requires level {required}, party best is {bestSkill}");
+                ScreenReaderManager.SpeakInterrupt(ItemTexts.InsufficientWeaponsmithingSkillRequiresLevel(required, bestSkill));
                 return false;
             }
 
             // Check if any weapons support this mod type
             if (!PCInventory.DoesPartyHaveWeaponsSupportingMods(modTemplate.modSlot))
             {
-                ScreenReaderManager.SpeakInterrupt("No weapons in party support this mod type");
+                ScreenReaderManager.SpeakInterrupt(ItemTexts.NoWeaponsInPartySupport);
                 return false;
             }
 
@@ -309,7 +310,7 @@ namespace Wasteland2AccessibilityMod.Patches
                 }
             }
 
-            string announcement = $"Select a weapon to attach {modName}. {weaponCount} compatible weapon{(weaponCount != 1 ? "s" : "")}. Use arrows to navigate, Enter to attach, Escape to cancel.";
+            string announcement = ItemTexts.SelectAWeaponToAttach(modName, weaponCount);
             ScreenReaderManager.SpeakInterrupt(announcement);
             ModLog.Debug($"[InventoryPatches] ModItemMenu opened: {weaponCount} weapons for {modName}");
         }
@@ -361,7 +362,7 @@ namespace Wasteland2AccessibilityMod.Patches
             INV_DragDropItem ddi = __instance;
 
             // Read — the game's normal action for these items.
-            menu.AddButton("Read", () =>
+            menu.AddButton(ItemTexts.Read, () =>
             {
                 var gm = MonoBehaviourSingleton<GUIManager>.GetInstance();
                 gm.CloseTopMenu();
@@ -371,9 +372,9 @@ namespace Wasteland2AccessibilityMod.Patches
             // Junk toggle — same gating the game uses for any non-usable item. Unflagging
             // is always available; flagging respects the item's no-drop flag.
             if (item.isJunk)
-                menu.AddButton("Not Junk", () => ddi.OnJunkClicked());
+                menu.AddButton(ItemTexts.NotJunk, () => ddi.OnJunkClicked());
             else if (!item.template.partyNoDrop)
-                menu.AddButton("Flag as Junk", () => ddi.OnJunkClicked());
+                menu.AddButton(ItemTexts.FlagAsJunk, () => ddi.OnJunkClicked());
 
             // "Drop" and "Give to..." are appended by OpenContextMenu_GiveTo_Patch (a postfix
             // that still runs even though this prefix skips the original), so books get the
@@ -431,7 +432,7 @@ namespace Wasteland2AccessibilityMod.Patches
                 && __instance.slot == EquipmentSlot.None
                 && !item.template.partyNoDrop)
             {
-                itemInfoMenu.AddButton("Drop", () => DropItem(dragDropItem));
+                itemInfoMenu.AddButton(ItemTexts.Drop, () => DropItem(dragDropItem));
             }
 
             // Give to... — needs at least one other party member to receive the item.
@@ -439,7 +440,7 @@ namespace Wasteland2AccessibilityMod.Patches
             {
                 var party = MonoBehaviourSingleton<Game>.GetInstance().party;
                 if (party != null && party.Count > 1)
-                    itemInfoMenu.AddButton("Give to...", () => OnGiveToClicked(dragDropItem));
+                    itemInfoMenu.AddButton(ItemTexts.GiveTo, () => OnGiveToClicked(dragDropItem));
             }
         }
 
@@ -570,7 +571,7 @@ namespace Wasteland2AccessibilityMod.Patches
                 Drama drama = cnpc.gameObject.GetComponent<Drama>();
                 if (drama != null && !Drama.NotifyOnTradeItemsEvent(cnpc, "WillGiveItem", dragDropItem, null))
                 {
-                    ScreenReaderManager.SpeakInterrupt($"{UITextExtractor.CleanText(Language.Localize(ownerPC.pcTemplate.displayName, false, false, string.Empty))} refuses to give that item");
+                    ScreenReaderManager.SpeakInterrupt(ItemTexts.RefusesToGiveThatItem(UITextExtractor.CleanText(Language.Localize(ownerPC.pcTemplate.displayName, false, false, string.Empty))));
                     ModLog.Debug("[GiveTo] CNPC refused to give item");
                     return;
                 }
@@ -615,8 +616,8 @@ namespace Wasteland2AccessibilityMod.Patches
             }
 
             // Announce to screen reader
-            string qtyText = transferQty > 1 ? $" x{transferQty}" : "";
-            ScreenReaderManager.SpeakInterrupt($"Gave {itemName}{qtyText} to {targetName}");
+            string qtyText = transferQty > 1 ? ItemTexts.X(transferQty) : "";
+            ScreenReaderManager.SpeakInterrupt(ItemTexts.GaveTo(itemName, qtyText, targetName));
             ModLog.Debug($"[GiveTo] Transferred {itemName} (x{transferQty}) from {ownerPC?.name ?? "?"} to {targetName}");
 
             // Check encumbrance
@@ -624,7 +625,7 @@ namespace Wasteland2AccessibilityMod.Patches
             float currentWeight = targetPC.inventory.WeightInPossession();
             if (currentWeight > maxWeight * 0.8f)
             {
-                MonoBehaviourSingleton<TutorialManager>.GetInstance().TriggerTutorial("Encumbrance");
+                MonoBehaviourSingleton<TutorialManager>.GetInstance().TriggerTutorial(ItemTexts.Encumbrance);
             }
         }
     }

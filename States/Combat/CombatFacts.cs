@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Helpers;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.States
 {
@@ -25,20 +26,20 @@ namespace Wasteland2AccessibilityMod.States
             if (maxRange <= 0) return null;
 
             if (distance <= pointBlank)
-                return "Point blank range";
+                return FightTexts.PointBlankRange;
             else if (distance <= optimal)
-                return "Optimal range";
+                return FightTexts.OptimalRange;
             else if (distance <= maxRange)
-                return "Long range";
+                return FightTexts.LongRange;
             else
-                return "Out of range";
+                return FightTexts.OutOfRange;
         }
 
         /// <summary>party, hostile or friendly.</summary>
         public static string Side(Mob mob)
         {
-            if (mob is PC) return "party";
-            return mob.HatesParty() ? "hostile" : "friendly";
+            if (mob is PC) return CommonTexts.PartyInSentence;
+            return mob.HatesParty() ? FightTexts.Hostile : FightTexts.Friendly;
         }
 
         /// <summary>Health in percent and everything unusual about how someone stands there.</summary>
@@ -46,7 +47,7 @@ namespace Wasteland2AccessibilityMod.States
         {
             var parts = new List<string>();
             float maxHP = mob.stats.GetMaxHP();
-            if (maxHP > 0) parts.Add((mob.curHP / maxHP * 100f).ToString("F0") + "% HP");
+            if (maxHP > 0) parts.Add(FightTexts.Hp((mob.curHP / maxHP * 100f).ToString("F0")));
             parts.AddRange(Posture(mob, string.Empty));
             return parts;
         }
@@ -55,11 +56,11 @@ namespace Wasteland2AccessibilityMod.States
         public static List<string> Posture(Mob mob, string coverPrefix)
         {
             var parts = new List<string>();
-            if (mob.mobState == Mob.MobState.UNCONSCIOUS) parts.Add("unconscious");
+            if (mob.mobState == Mob.MobState.UNCONSCIOUS) parts.Add(FightTexts.Unconscious);
             if (mob.inCover)
-                parts.Add(coverPrefix + (mob.coverType == Cover.CoverType.Tall ? "tall cover" : "short cover"));
-            if (mob.isCrouching) parts.Add("crouching");
-            if (mob.isHidden) parts.Add("hidden");
+                parts.Add(FightTexts.CoverPrefixTallCover(coverPrefix, mob.coverType == Cover.CoverType.Tall ? CommonTexts.TallCoverInSentence : CommonTexts.ShortCoverInSentence));
+            if (mob.isCrouching) parts.Add(CommonTexts.Crouching);
+            if (mob.isHidden) parts.Add(CommonTexts.Hidden);
             return parts;
         }
 
@@ -113,7 +114,7 @@ namespace Wasteland2AccessibilityMod.States
         public static string TilesAndDirection(Vector3 fromId, Vector3 from, Vector3 toId, Vector3 to)
         {
             int tiles = Mathf.Max(Mathf.Abs((int)fromId.x - (int)toId.x), Mathf.Abs((int)fromId.z - (int)toId.z));
-            return tiles + (tiles == 1 ? " tile " : " tiles ") + DirectionHelper.GetDirectionDescription(from, to);
+            return FightTexts.TilesTileTilesDirectionDescription(tiles, DirectionHelper.GetDirectionDescription(from, to));
         }
     }
 }

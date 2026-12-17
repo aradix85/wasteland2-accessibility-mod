@@ -1,4 +1,5 @@
 using Wasteland2AccessibilityMod.Helpers;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.States
 {
@@ -17,8 +18,7 @@ namespace Wasteland2AccessibilityMod.States
         {
             item = chosen;
             user = ranger;
-            ScreenReaderManager.SpeakInterrupt("Select a target for " + ItemName
-                + ". Move to a character and press Enter, or Escape to cancel");
+            ScreenReaderManager.SpeakInterrupt(FightTexts.SelectATargetForMove(ItemName));
         }
 
         public void Reset()
@@ -32,7 +32,7 @@ namespace Wasteland2AccessibilityMod.States
             Reset();
             UseASIManager.SetActiveASIName(null);
             UseASIManager.SetActiveASIItem(null, null);
-            ScreenReaderManager.SpeakInterrupt("Item use cancelled");
+            ScreenReaderManager.SpeakInterrupt(CommonTexts.ItemUseCancelled);
         }
 
         /// <param name="target">Who stands on the tile, or null when nobody does.</param>
@@ -41,13 +41,13 @@ namespace Wasteland2AccessibilityMod.States
             if (target == null)
             {
                 ScreenReaderManager.SpeakInterrupt(
-                    "No character on this tile. Move to a character and press Enter, or Escape to cancel");
+                    FightTexts.NoCharacterOnThisTile);
                 return;
             }
 
             UseASIManager.SetActiveASIItem(item, user);
             InputManager.PrepareUseItemActions(target.transform, target.GetComponent<Drama>(), target, false);
-            ScreenReaderManager.SpeakInterrupt("Using " + ItemName + " on " + ObjectNames.OfMob(target));
+            ScreenReaderManager.SpeakInterrupt(FightTexts.UsingOn(ItemName, ObjectNames.OfMob(target)));
             Reset();
         }
     }

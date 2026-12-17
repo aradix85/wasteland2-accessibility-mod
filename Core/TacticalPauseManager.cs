@@ -1,4 +1,5 @@
 using Wasteland2AccessibilityMod.Helpers;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.Core
 {
@@ -110,14 +111,14 @@ namespace Wasteland2AccessibilityMod.Core
             // Refuse to pause while the game is already paused by something else.
             if (game.IsPaused())
             {
-                ScreenReaderManager.SpeakInterrupt("Still loading, try again");
+                ScreenReaderManager.SpeakInterrupt(ExplorationTexts.StillLoadingTryAgain);
                 ModLog.Debug("[TacticalPause] Refused — game already paused (pauseCounter>0)");
                 return false;
             }
 
             game.Pause();
             IsPaused = true;
-            ScreenReaderManager.SpeakInterrupt("Tactical pause");
+            ScreenReaderManager.SpeakInterrupt(ExplorationTexts.TacticalPause);
             ModLog.Debug("[TacticalPause] Paused");
             return true;
         }
@@ -129,7 +130,7 @@ namespace Wasteland2AccessibilityMod.Core
             MonoBehaviourSingleton<Game>.GetInstance().Resume();
             IsPaused = false;
 
-            ScreenReaderManager.SpeakInterrupt("Resumed");
+            ScreenReaderManager.SpeakInterrupt(ExplorationTexts.Resumed);
             ModLog.Debug("[TacticalPause] Resumed");
         }
 

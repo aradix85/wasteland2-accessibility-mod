@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.States
 {
@@ -61,7 +62,7 @@ namespace Wasteland2AccessibilityMod.States
             else if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.Backspace))
             {
                 Clear();
-                ScreenReaderManager.SpeakInterrupt("Cancelled");
+                ScreenReaderManager.SpeakInterrupt(CommonTexts.Cancelled);
             }
         }
     }

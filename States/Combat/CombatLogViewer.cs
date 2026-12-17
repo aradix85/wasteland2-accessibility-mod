@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Wasteland2AccessibilityMod.Core;
 using Wasteland2AccessibilityMod.Patches;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.States
 {
@@ -23,13 +24,13 @@ namespace Wasteland2AccessibilityMod.States
         {
             if (Log.Count == 0)
             {
-                ScreenReaderManager.SpeakInterrupt("Combat log is empty");
+                ScreenReaderManager.SpeakInterrupt(FightTexts.CombatLogIsEmpty);
                 return;
             }
 
             IsOpen = true;
             browser.Index = Log.Count - 1;
-            ScreenReaderManager.SpeakInterrupt("Combat log, " + Log.Count + " entries. " + CurrentLine());
+            ScreenReaderManager.SpeakInterrupt(FightTexts.CombatLogEntries(Log.Count, CurrentLine()));
         }
 
         public void Reset()
@@ -40,7 +41,7 @@ namespace Wasteland2AccessibilityMod.States
         public void Close()
         {
             Reset();
-            ScreenReaderManager.SpeakInterrupt("Log closed");
+            ScreenReaderManager.SpeakInterrupt(FightTexts.LogClosed);
         }
 
         public bool HandleKeys()
@@ -51,7 +52,7 @@ namespace Wasteland2AccessibilityMod.States
         // Counted from the newest, which is 1.
         private string CurrentLine()
         {
-            return Log[browser.Index] + ", " + (Log.Count - browser.Index) + " of " + Log.Count;
+            return FightTexts.LogLine(Log[browser.Index], Log.Count - browser.Index, Log.Count);
         }
     }
 }

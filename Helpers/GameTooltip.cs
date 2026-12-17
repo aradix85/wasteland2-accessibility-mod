@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.Helpers
 {
@@ -51,7 +52,7 @@ namespace Wasteland2AccessibilityMod.Helpers
                 string clean = UITextExtractor.CleanText(line);
                 if (string.IsNullOrEmpty(clean)) continue;
                 if (heading == null) heading = clean;
-                else lines.Add($"{heading}: {clean}{(line.Contains(GUIManager.redTextColorCode) ? ", not met" : "")}");
+                else lines.Add(NameTexts.HeadingCleanContainsNotMet(heading, clean, line.Contains(GUIManager.redTextColorCode)));
             }
             return lines;
         }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.Helpers
 {
@@ -23,7 +24,7 @@ namespace Wasteland2AccessibilityMod.Helpers
                 return goName.Replace("_", " ").Replace("(Clone)", "").Trim();
             }
 
-            return "Unknown creature";
+            return NameTexts.UnknownCreature;
         }
 
         /// <summary>Any creature or object, with its state, as the scanner says it.</summary>
@@ -31,10 +32,10 @@ namespace Wasteland2AccessibilityMod.Helpers
         {
             // In this setting things in the fog are shown, but not what they are.
             if (FOWHelper.RevealMode == ScannerRevealMode.RevealUnnamed && !FOWHelper.IsDiscoveredNormally(nexus))
-                return "Unrevealed";
+                return CommonTexts.Unrevealed;
 
             Mob mob = MobOf(nexus);
-            if (mob != null) return mob.IsDead ? OfMob(mob) + ", dead" : OfMob(mob);
+            if (mob != null) return mob.IsDead ? NameTexts.Dead(OfMob(mob)) : OfMob(mob);
 
             // What lies about, or a body the game no longer links to who it was.
             var pickup = nexus.drama as PickupItem;
@@ -53,7 +54,7 @@ namespace Wasteland2AccessibilityMod.Helpers
 
         public static string ToExit(string destination)
         {
-            return "Exit to " + UITextExtractor.CleanText(Language.Localize(destination, false, false, string.Empty));
+            return NameTexts.ExitTo(UITextExtractor.CleanText(Language.Localize(destination, false, false, string.Empty)));
         }
 
         private static string ExitOf(InteractableNexus nexus)
@@ -93,23 +94,23 @@ namespace Wasteland2AccessibilityMod.Helpers
             // there's no meaningful "open" state, you just walk through.
             if (io != null)
             {
-                if (io.isExploded) return isDoor ? "destroyed" : "exploded";
-                if (io.isBroken) return "broken";
+                if (io.isExploded) return isDoor ? NameTexts.Destroyed : NameTexts.Exploded;
+                if (io.isBroken) return NameTexts.Broken;
             }
 
             var parts = new List<string>(2);
 
             if (isDoor)
-                parts.Add(ResolveDoorOpen(nexus, io) ? "open" : "closed");
+                parts.Add(ResolveDoorOpen(nexus, io) ? NameTexts.Open : NameTexts.Closed);
 
             if (io != null && io.isLocked && HasBeenExamined(nexus, io))
-                parts.Add("locked");
+                parts.Add(CommonTexts.Locked);
 
             // The game shows these with its cursor once somebody noticed them and it was looked at.
             if (io != null && io.isPerceived && (io.HasBeenProdded() || HasBeenExamined(nexus, io)))
             {
-                if (io.isDemolitionsTrapped && !(io is LandMine)) parts.Add("trapped");
-                if (io.isAlarmed) parts.Add("alarmed");
+                if (io.isDemolitionsTrapped && !(io is LandMine)) parts.Add(NameTexts.Trapped);
+                if (io.isAlarmed) parts.Add(NameTexts.Alarmed);
             }
 
             if (parts.Count == 0) return null;

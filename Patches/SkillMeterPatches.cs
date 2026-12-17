@@ -1,6 +1,7 @@
 using System;
 using HarmonyLib;
 using MelonLoader;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.Patches
 {
@@ -30,7 +31,7 @@ namespace Wasteland2AccessibilityMod.Patches
                 if (meter == null) return;
 
                 ModLog.Debug("[SkillMeter] Announcing wait hint");
-                ScreenReaderManager.Speak("please wait");
+                ScreenReaderManager.Speak(CharacterTexts.PleaseWait);
             }
             catch (Exception ex)
             {

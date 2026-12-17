@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.States
 {
@@ -40,13 +41,7 @@ namespace Wasteland2AccessibilityMod.States
 
         public override string GetHelpText()
         {
-            return "Accessibility settings. Up and Down move between settings, " +
-                   "Enter or Left and Right toggle the focused setting, " +
-                   "Home and End jump to first and last, backslash repeats the current setting, " +
-                   "Escape or Shift+S closes. The last two items are actions: a sound glossary, " +
-                   "which you open with Enter and browse with Up and Down to hear each scanner " +
-                   "sound and what it means; and clear all location labels, which asks you to " +
-                   "confirm before deleting them.";
+            return MenuTexts.SettingsMenuHelp;
         }
 
         /// <summary>Flip the menu open/closed. Called by InputRouter on the global hotkey.</summary>
@@ -67,14 +62,14 @@ namespace Wasteland2AccessibilityMod.States
             glossaryIndex = 0;
             inClearLabelsConfirm = false;
             ScreenReaderManager.SpeakInterrupt(
-                "Accessibility settings. Up and Down to move, Enter to toggle, Escape to close.");
+                MenuTexts.AccessibilitySettingsUpAndDown);
             AnnounceCurrent(queued: true);
             base.OnActivated();
         }
 
         public override void OnDeactivated()
         {
-            ScreenReaderManager.SpeakInterrupt("Settings closed");
+            ScreenReaderManager.SpeakInterrupt(MenuTexts.SettingsClosed);
             base.OnDeactivated();
         }
 
@@ -254,7 +249,7 @@ namespace Wasteland2AccessibilityMod.States
 
             string text;
             if (index == GlossaryIndexFor(settings.Count))
-                text = "Sound glossary, press Enter to open";
+                text = MenuTexts.SoundGlossaryPressEnterTo;
             else if (index == ClearLabelsIndexFor(settings.Count))
                 text = DescribeClearLabels();
             else if (index < settings.Count)
@@ -275,10 +270,10 @@ namespace Wasteland2AccessibilityMod.States
         private string DescribeClearLabels()
         {
             int count = LocationLabels.Count;
-            if (count == 0) return "Clear all location labels, none saved";
+            if (count == 0) return MenuTexts.ClearAllLocationLabelsNone;
             return count == 1
-                ? "Clear all location labels, 1 saved, press Enter"
-                : $"Clear all location labels, {count} saved, press Enter";
+                ? MenuTexts.ClearAllLocationLabels1
+                : MenuTexts.ClearAllLocationLabelsSaved(count);
         }
 
         private void OpenClearLabelsConfirm()
@@ -286,15 +281,14 @@ namespace Wasteland2AccessibilityMod.States
             int count = LocationLabels.Count;
             if (count == 0)
             {
-                ScreenReaderManager.SpeakInterrupt("No location labels to clear");
+                ScreenReaderManager.SpeakInterrupt(MenuTexts.NoLocationLabelsToClear);
                 return;
             }
 
             inClearLabelsConfirm = true;
-            string noun = count == 1 ? "1 location label" : $"all {count} location labels";
+            string noun = count == 1 ? MenuTexts.Number1LocationLabel : MenuTexts.AllLocationLabels(count);
             ScreenReaderManager.SpeakInterrupt(
-                $"Delete {noun}, in every area? This cannot be undone. " +
-                "Press Y to delete, or Escape to cancel.");
+                MenuTexts.DeleteInEveryAreaThis(noun));
         }
 
         /// <summary>
@@ -309,7 +303,7 @@ namespace Wasteland2AccessibilityMod.States
                 int removed = LocationLabels.ClearAll();
                 inClearLabelsConfirm = false;
                 ScreenReaderManager.SpeakInterrupt(
-                    removed == 1 ? "Deleted 1 location label" : $"Deleted {removed} location labels");
+                    removed == 1 ? MenuTexts.Deleted1LocationLabel : MenuTexts.DeletedLocationLabels(removed));
                 return true;
             }
 
@@ -317,7 +311,7 @@ namespace Wasteland2AccessibilityMod.States
                 || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
             {
                 inClearLabelsConfirm = false;
-                ScreenReaderManager.SpeakInterrupt("Cancelled, labels kept");
+                ScreenReaderManager.SpeakInterrupt(MenuTexts.CancelledLabelsKept);
                 return true;
             }
 
@@ -331,7 +325,7 @@ namespace Wasteland2AccessibilityMod.States
             inGlossary = true;
             glossaryIndex = 0;
             ScreenReaderManager.SpeakInterrupt(
-                "Sound glossary. Up and Down to hear each sound, Enter to replay, Escape to go back.");
+                MenuTexts.SoundGlossaryUpAndDown);
             AnnounceAndPlayGlossary();
         }
 
@@ -339,7 +333,7 @@ namespace Wasteland2AccessibilityMod.States
         {
             inGlossary = false;
             // Land back on the glossary item in the main list.
-            ScreenReaderManager.SpeakInterrupt("Sound glossary, press Enter to open");
+            ScreenReaderManager.SpeakInterrupt(MenuTexts.SoundGlossaryPressEnterTo);
         }
 
         private void GlossaryMove(int delta, int count)

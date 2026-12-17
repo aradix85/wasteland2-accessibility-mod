@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using HarmonyLib;
 using MelonLoader;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.Patches
 {
@@ -86,11 +87,11 @@ namespace Wasteland2AccessibilityMod.Patches
             switch (textType)
             {
                 case HUD_Controller.TextType.SkillSuccess:
-                    return "Success";
+                    return ExplorationTexts.Success;
                 case HUD_Controller.TextType.SkillFail:
-                    return "Failed";
+                    return ExplorationTexts.Failed;
                 case HUD_Controller.TextType.CombatDescription:
-                    return "Combat";
+                    return CommonTexts.Combat;
                 case HUD_Controller.TextType.System:
                     return "System";
                 default:

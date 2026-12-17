@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
 using Wasteland2AccessibilityMod.Helpers;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.States
 {
@@ -108,7 +109,7 @@ namespace Wasteland2AccessibilityMod.States
         /// <summary>What is on the tile, and where it lies only when asked for. An empty one says so.</summary>
         protected void SayTile(List<string> parts, bool detailed)
         {
-            if (parts.Count == 0) parts.Add("clear");
+            if (parts.Count == 0) parts.Add(ExplorationTexts.Clear);
             if (detailed || ModConfig.SayCoordinates) parts.Add(FormatGridCoords(CursorGridId));
             ScreenReaderManager.SpeakInterrupt(string.Join(", ", parts.ToArray()));
         }
@@ -116,7 +117,7 @@ namespace Wasteland2AccessibilityMod.States
         private static string FormatGridCoords(Vector3 gridId)
         {
             string coords = (int)gridId.x + ", " + (int)gridId.z;
-            return gridId.y > 0 ? coords + ", floor " + ((int)gridId.y + 1) : coords;
+            return gridId.y > 0 ? ExplorationTexts.CoordsFloorY(coords, (int)gridId.y + 1) : coords;
         }
 
         /// <summary>
@@ -143,7 +144,7 @@ namespace Wasteland2AccessibilityMod.States
                     TileCoordinateSystem.SquareSize * 1.5f, mask))
                 return DescribeHitObject(hit);
 
-            return "Impassable";
+            return CommonTexts.Impassable;
         }
 
         /// <summary>The first name up the hierarchy that is not a technical one; null without any.</summary>
@@ -174,7 +175,7 @@ namespace Wasteland2AccessibilityMod.States
             {
                 if (node.cover[i]) directions.Add(CardinalDirections.NameOfSide(i));
             }
-            return directions.Count == 0 ? null : "Cover: " + string.Join(", ", directions.ToArray());
+            return directions.Count == 0 ? null : ExplorationTexts.CoverList(string.Join(", ", directions.ToArray()));
         }
     }
 }

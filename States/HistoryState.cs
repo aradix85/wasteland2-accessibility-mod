@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.States
 {
@@ -30,8 +31,7 @@ namespace Wasteland2AccessibilityMod.States
 
         public override string GetHelpText()
         {
-            return "The last " + MostLines + " lines that were said. Up goes back, Down goes forward, " +
-                   "Home is the oldest and End the newest, Escape closes.";
+            return MenuTexts.HistoryHelp(MostLines);
         }
 
         public static void Remember(string line)

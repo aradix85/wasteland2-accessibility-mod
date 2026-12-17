@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
 using Wasteland2AccessibilityMod.Helpers;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.States
 {
@@ -19,21 +20,7 @@ namespace Wasteland2AccessibilityMod.States
 
         public override string GetHelpText()
         {
-            return "Combat. " +
-                   "The cursor goes to whoever has the turn. " +
-                   "O tells the fight at a glance: whose turn, who is left and how far, and who is hurt. " +
-                   "Page Up and Page Down go through everyone in it and take the cursor along, Ctrl with them chooses all, enemies, allies or cover. " +
-                   "Enter on an enemy lists the ways to attack, on a ranger how they are. " +
-                   "F aims a precision shot at the enemy under the cursor. " +
-                   "Tab lists the other actions, T the order of turns. " +
-                   "Arrows move the cursor one step, Ctrl with an arrow until something is in the way, Shift with Left or Right changes the step. " +
-                   "The right bracket moves the ranger to the cursor, which costs AP. " +
-                   "Backslash says all about the tile, with its coordinates. " +
-                   "Home goes back to the one found last, End says how far that is, Shift Home goes to whoever has the turn. " +
-                   "Semicolon crouches, apostrophe stands up, X swaps weapons, B changes the fire mode, R reloads, V waits in ambush. " +
-                   "1 to 9 use the skill or item under that number, Shift with a number chooses what goes there. " +
-                   "I opens the inventory on your turn, L the logbook, Shift L what was said in this fight. " +
-                   "Space ends the turn, Escape opens the pause menu.";
+            return FightTexts.CombatHelp;
         }
 
         // The tiles the fight is held on, and all tiles of the area around it.
@@ -41,7 +28,7 @@ namespace Wasteland2AccessibilityMod.States
         private Dictionary<Vector3, CombatAStarNode> fullMap;
         private Mob lastTrackedActor;
 
-        private readonly ActionMenu actions = new ActionMenu("Actions closed", repeatsChoice: true);
+        private readonly ActionMenu actions = new ActionMenu(CommonTexts.ActionsClosed, repeatsChoice: true);
         private readonly PartyInfoPanel partyInfo = new PartyInfoPanel(inCombat: true);
         private readonly InitiativeTracker initiative = new InitiativeTracker();
         private readonly CombatLogViewer log = new CombatLogViewer();
@@ -213,7 +200,7 @@ namespace Wasteland2AccessibilityMod.States
             Mob actor = CombatFacts.CurrentActor();
             if (actor == null)
             {
-                ScreenReaderManager.SpeakInterrupt("No active actor");
+                ScreenReaderManager.SpeakInterrupt(FightTexts.NoActiveActor);
             }
             else if (home)
             {
@@ -269,7 +256,7 @@ namespace Wasteland2AccessibilityMod.States
         private void AimPrecisely()
         {
             Mob enemy = FindMobs().Find(mob => mob.HatesParty() && mob.mobState != Mob.MobState.DEAD);
-            if (enemy == null) ScreenReaderManager.SpeakInterrupt("No enemy under the cursor to aim at");
+            if (enemy == null) ScreenReaderManager.SpeakInterrupt(FightTexts.NoEnemyUnderTheCursor);
             else targetMenu.Open(enemy, TargetActions.Precision);
         }
 
@@ -285,14 +272,12 @@ namespace Wasteland2AccessibilityMod.States
             CombatActions.Fill(actions.Actions, aim, items);
             if (actions.Actions.Count == 0)
             {
-                ScreenReaderManager.SpeakInterrupt("No actions available");
+                ScreenReaderManager.SpeakInterrupt(CommonTexts.NoActionsAvailable);
                 return;
             }
 
             var pc = CombatFacts.CurrentActor() as PC;
-            actions.Open("Combat actions" +
-                (pc != null ? ", " + pc.combatActionPointsRemaining + " AP remaining" : "") +
-                ", " + actions.Actions.Count + " actions");
+            actions.Open(FightTexts.CombatActionsActions(pc != null ? FightTexts.ApRemainingSuffix(pc.combatActionPointsRemaining) : "", actions.Actions.Count));
         }
 
         public override void OnActivated()
@@ -336,7 +321,7 @@ namespace Wasteland2AccessibilityMod.States
             PlaceOn(actor);
 
             // Queued, so that what happened in the turn before is heard to its end.
-            if (newTurn) ScreenReaderManager.Speak(ObjectNames.OfMob(actor) + "'s turn");
+            if (newTurn) ScreenReaderManager.Speak(FightTexts.STurn(ObjectNames.OfMob(actor)));
         }
 
         private void PlaceOn(Mob mob)
@@ -401,7 +386,7 @@ namespace Wasteland2AccessibilityMod.States
         private static string DescribeOnTile(Mob mob)
         {
             string name = ObjectNames.OfMob(mob);
-            if (mob.mobState == Mob.MobState.DEAD) return name + " dead";
+            if (mob.mobState == Mob.MobState.DEAD) return FightTexts.Dead(name);
             return name + " " + CombatFacts.Side(mob) + " " + string.Join(" ", CombatFacts.Condition(mob).ToArray());
         }
 
@@ -448,7 +433,7 @@ namespace Wasteland2AccessibilityMod.States
 
             if (!result.Moved)
             {
-                ScreenReaderManager.SpeakInterrupt(result.BlockReason ?? "Blocked");
+                ScreenReaderManager.SpeakInterrupt(result.BlockReason ?? CommonTexts.Blocked);
                 return;
             }
 
@@ -495,7 +480,7 @@ namespace Wasteland2AccessibilityMod.States
         private string DescribeOffGridTile(Vector3 gridId, Vector3 worldPos)
         {
             if (FindNode(fullMap, gridId) != null)
-                return "edge of combat area";
+                return FightTexts.EdgeOfCombatArea;
             return IdentifyObstruction(worldPos);
         }
 
@@ -507,19 +492,19 @@ namespace Wasteland2AccessibilityMod.States
             if (layerName == "Wall" || layerName == "FadedWall")
             {
                 if (!string.IsNullOrEmpty(objectName))
-                    return "Wall, " + objectName;
-                return "Wall";
+                    return CommonTexts.WallObjectName(objectName);
+                return CommonTexts.Wall;
             }
 
             if (layerName == "Cover")
             {
                 if (!string.IsNullOrEmpty(objectName))
-                    return "Cover object, " + objectName;
-                return "Cover object";
+                    return FightTexts.CoverObject(objectName);
+                return FightTexts.CoverObjectPhrase;
             }
 
             if (layerName == "Terrain")
-                return "Terrain";
+                return CommonTexts.Terrain;
 
             if (!string.IsNullOrEmpty(objectName))
                 return objectName;
@@ -527,7 +512,7 @@ namespace Wasteland2AccessibilityMod.States
             if (!string.IsNullOrEmpty(layerName))
                 return layerName;
 
-            return "Impassable";
+            return CommonTexts.Impassable;
         }
 
         // --- Tile Announcements ---
@@ -572,7 +557,7 @@ namespace Wasteland2AccessibilityMod.States
             if (aim.IsActive && AoeAimHelper.IsAoeWeapon(aim.User))
             {
                 if (!AoeAimHelper.IsInThrowRange(aim.User, CursorPosition))
-                    parts.Add("out of throwing range");
+                    parts.Add(CommonTexts.OutOfThrowingRange);
                 else
                     parts.Add(AoeAimHelper.SummarizeBlast(aim.User, CursorPosition).Describe(ObjectNames.OfMob(aim.User)));
             }
@@ -580,7 +565,7 @@ namespace Wasteland2AccessibilityMod.States
             // so the user knows before pressing Enter that there's nothing shootable here —
             // only when the tile has no real target, to avoid stepping on a destructible/mob.
             else if (aim.IsActive && aim.FindTarget() == null && aim.OnIndestructibleCover)
-                parts.Add("indestructible cover");
+                parts.Add(CommonTexts.IndestructibleCover);
 
             // Note: node.occupant is not used — it can be stale after mobs move.
             // FindMobs() above uses actual mob positions, which is always fresh.
@@ -596,7 +581,7 @@ namespace Wasteland2AccessibilityMod.States
                 if (node.linkedNeighbor != null)
                 {
                     string linkType = node.linkedNodeType == CombatAStarNode.LinkedNodeType.Door
-                        ? "Door" : "Ladder";
+                        ? CommonTexts.Door : CommonTexts.Ladder;
                     parts.Add(linkType);
                 }
             }
@@ -614,7 +599,7 @@ namespace Wasteland2AccessibilityMod.States
                 {
                     string direction = DirectionHelper.GetDirectionDescription(
                         actor.currentSquare.position, CursorPosition);
-                    parts.Add(tileDist + (tileDist == 1 ? " tile " : " tiles ") + direction);
+                    parts.Add(FightTexts.TileDistTileTilesDirection(tileDist, direction));
                 }
             }
 
@@ -667,7 +652,7 @@ namespace Wasteland2AccessibilityMod.States
         {
             if (actor == null) return null;
 
-            return HasCombatLineOfSight(actor) ? "in sight" : "out of sight";
+            return HasCombatLineOfSight(actor) ? CommonTexts.InSight : CommonTexts.OutOfSight;
         }
 
         // Mirrors the game's own targeting LOS, including corner-leaning. A plain
@@ -708,21 +693,21 @@ namespace Wasteland2AccessibilityMod.States
         {
             if (targetNode == null || actor == null) return null;
             if (actor.currentSquare == null) return null;
-            if (actor.currentSquare == targetNode) return "Current position";
+            if (actor.currentSquare == targetNode) return FightTexts.CurrentPosition;
 
             // Only show movement cost during player's turn
             if (!MonoBehaviourSingleton<CombatManager>.GetInstance().isPlayersTurn) return null;
 
             var combatAStar = MonoBehaviourSingleton<CombatAStar>.GetInstance();
             float combatSpeed = actor.stats.GetCombatSpeed();
-            if (combatSpeed <= 0) return "Cannot move";
+            if (combatSpeed <= 0) return FightTexts.CannotMove;
 
             // Use the game's pathfinding to get AP cost
             int apCost = combatAStar.GetPathCost(combatSpeed,
                 actor.currentSquare.position, targetNode.position,
                 actor.CanUseLadders());
 
-            if (apCost < 0) return "No path";
+            if (apCost < 0) return FightTexts.NoPath;
 
             // Include stance cost if crouching
             int stanceCost = 0;
@@ -730,19 +715,19 @@ namespace Wasteland2AccessibilityMod.States
                 stanceCost = actor.stats.GetActionPointsToChangeStance();
             int totalCost = apCost + stanceCost;
 
-            string result = totalCost + " AP to move";
+            string result = FightTexts.ApToMove(totalCost);
             if (totalCost <= actor.combatActionPointsRemaining)
             {
                 int apAfter = actor.combatActionPointsRemaining - totalCost;
                 int attackCost = actor.stats.GetActionPointsToAttack();
                 if (apAfter >= attackCost)
-                    result += ", can still attack";
+                    result += FightTexts.CanStillAttack;
                 else
-                    result += ", cannot attack after";
+                    result += FightTexts.CannotAttackAfter;
             }
             else
             {
-                result += ", not enough AP";
+                result += FightTexts.NotEnoughAp;
             }
 
             return result;

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Helpers;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.States
 {
@@ -41,7 +42,7 @@ namespace Wasteland2AccessibilityMod.States
             if (UseASIManager.GetActiveASIName() == "aoeattack") AoeAimHelper.ClearAiming();
             else UseASIManager.SetActiveASIName(null);
             ForgetConfirmations();
-            ScreenReaderManager.SpeakInterrupt("Free aim cancelled");
+            ScreenReaderManager.SpeakInterrupt(CommonTexts.FreeAimCancelled);
         }
 
         private void ChooseTarget(List<Targetable> targets, List<string> names)
@@ -52,7 +53,7 @@ namespace Wasteland2AccessibilityMod.States
                 Targetable target = targets[i];
                 choices.Add(names[i], () => PerformFreeAimAttack(target, ResolveTargetableName(target)));
             }
-            choices.Open("Choose target. " + choices.Current + ". " + targets.Count + " targets");
+            choices.Open(ExplorationTexts.ChooseTargetTargets(choices.Current, targets.Count));
         }
 
         public void Attack()
@@ -74,7 +75,7 @@ namespace Wasteland2AccessibilityMod.States
                 if (mob is PC) continue;
                 if (mob.mobState == Mob.MobState.DEAD) continue;
                 mobTargets.Add(mob);
-                mobNames.Add(ObjectNames.OfMob(mob) ?? "Unknown");
+                mobNames.Add(ObjectNames.OfMob(mob) ?? CommonTexts.Unknown);
             }
 
             // If there are mobs, prefer them over destructibles (matches prior behavior)
@@ -126,33 +127,32 @@ namespace Wasteland2AccessibilityMod.States
             PC pc = Rangers.Selected();
             if (pc == null)
             {
-                ScreenReaderManager.SpeakInterrupt("No ranger selected");
+                ScreenReaderManager.SpeakInterrupt(ExplorationTexts.NoRangerSelected);
                 return;
             }
 
             var summary = AoeAimHelper.SummarizeBlast(pc, cursor.CursorPosition);
 
             if (AoeAimHelper.HasFriendlyFire(summary) && !friendlyFire.Confirm(cursor.CursorPosition,
-                    "Warning, blast would hit " + summary.DescribeFriendlyFire(ObjectNames.OfMob(pc)) +
-                    ". Press Enter again to throw anyway, or Escape to cancel"))
+                    CommonTexts.WarningBlastWouldHitPress(summary.DescribeFriendlyFire(ObjectNames.OfMob(pc)))))
                 return;
             friendlyFire.Reset();
 
             string failureReason;
             if (!AoeAimHelper.Throw(pc, cursor.CursorPosition, out failureReason))
             {
-                ScreenReaderManager.SpeakInterrupt(failureReason ?? "Attack failed");
+                ScreenReaderManager.SpeakInterrupt(failureReason ?? CommonTexts.AttackFailed);
                 return;
             }
 
-            string weapon = "area weapon";
+            string weapon = CommonTexts.AreaWeapon;
             var template = pc.stats.GetWeaponTemplate();
             if (template != null)
                 weapon = UITextExtractor.CleanText(
                     Language.Localize(template.displayName, false, false, string.Empty));
 
             ScreenReaderManager.SpeakInterrupt(
-                "Throwing " + weapon + ", " + summary.Describe(ObjectNames.OfMob(pc)));
+                CommonTexts.ThrowingWeaponDescribe(weapon, summary.Describe(ObjectNames.OfMob(pc))));
             ModLog.Debug("[ExplorationAim] AoE attack at " + cursor.CursorPosition +
                          " radius=" + summary.Radius +
                          " hostiles=" + summary.Hostiles.Count +
@@ -174,14 +174,14 @@ namespace Wasteland2AccessibilityMod.States
             PC pc = Rangers.Selected();
             if (pc == null)
             {
-                ScreenReaderManager.SpeakInterrupt("No ranger selected");
+                ScreenReaderManager.SpeakInterrupt(ExplorationTexts.NoRangerSelected);
                 return;
             }
 
             ItemTemplate_Weapon weaponTemplate = pc.stats.GetWeaponTemplate();
             if (weaponTemplate == null)
             {
-                ScreenReaderManager.SpeakInterrupt("No weapon equipped");
+                ScreenReaderManager.SpeakInterrupt(ExplorationTexts.NoWeaponEquipped);
                 return;
             }
 
@@ -191,24 +191,23 @@ namespace Wasteland2AccessibilityMod.States
             var rangedWeapon = pc.pcStats.GetWeaponInstance() as ItemInstance_WeaponRanged;
             if (rangedWeapon == null)
             {
-                ScreenReaderManager.SpeakInterrupt("No target on this tile");
+                ScreenReaderManager.SpeakInterrupt(ExplorationTexts.NoTargetOnThisTile);
                 return;
             }
             if (rangedWeapon.IsJammed())
             {
-                ScreenReaderManager.SpeakInterrupt("Weapon is jammed");
+                ScreenReaderManager.SpeakInterrupt(ExplorationTexts.WeaponIsJammed);
                 return;
             }
             if (rangedWeapon.IsEmpty())
             {
-                ScreenReaderManager.SpeakInterrupt("Out of ammo");
+                ScreenReaderManager.SpeakInterrupt(ExplorationTexts.OutOfAmmo);
                 return;
             }
 
             if (FreeAimHelper.HasIndestructibleCoverAt(cursor.CursorPosition, FreeAimHelper.TileOverlapRadius) &&
                 !wastedShot.Confirm(cursor.CursorPosition,
-                    "That cover can't be destroyed. Shooting it will waste a shot. " +
-                    "Press Enter again to shoot anyway, or Escape to cancel"))
+                    ExplorationTexts.ThatCoverCantBeDestroyed))
                 return;
             wastedShot.Reset();
 
@@ -222,7 +221,7 @@ namespace Wasteland2AccessibilityMod.States
 
             string weapon = UITextExtractor.CleanText(
                 Language.Localize(weaponTemplate.displayName, false, false, string.Empty));
-            ScreenReaderManager.SpeakInterrupt("Shooting at ground with " + weapon);
+            ScreenReaderManager.SpeakInterrupt(ExplorationTexts.ShootingAtGroundWith(weapon));
             ModLog.Debug("[ExplorationAim] Position shot at " + cursor.CursorPosition);
 
             UseASIManager.SetActiveASIName(null);
@@ -232,33 +231,33 @@ namespace Wasteland2AccessibilityMod.States
         {
             if (target == null)
             {
-                ScreenReaderManager.SpeakInterrupt("No target");
+                ScreenReaderManager.SpeakInterrupt(ExplorationTexts.NoTarget);
                 return;
             }
 
             PC pc = Rangers.Selected();
             if (pc == null)
             {
-                ScreenReaderManager.SpeakInterrupt("No ranger selected");
+                ScreenReaderManager.SpeakInterrupt(ExplorationTexts.NoRangerSelected);
                 return;
             }
 
             ItemTemplate_Weapon weaponTemplate = pc.stats.GetWeaponTemplate();
             if (weaponTemplate == null)
             {
-                ScreenReaderManager.SpeakInterrupt("No weapon equipped");
+                ScreenReaderManager.SpeakInterrupt(ExplorationTexts.NoWeaponEquipped);
                 return;
             }
 
             var rangedWeapon = pc.pcStats.GetWeaponInstance() as ItemInstance_WeaponRanged;
             if (rangedWeapon != null && rangedWeapon.IsJammed())
             {
-                ScreenReaderManager.SpeakInterrupt("Weapon is jammed");
+                ScreenReaderManager.SpeakInterrupt(ExplorationTexts.WeaponIsJammed);
                 return;
             }
             if (rangedWeapon != null && rangedWeapon.IsEmpty())
             {
-                ScreenReaderManager.SpeakInterrupt("Out of ammo");
+                ScreenReaderManager.SpeakInterrupt(ExplorationTexts.OutOfAmmo);
                 return;
             }
 
@@ -290,15 +289,14 @@ namespace Wasteland2AccessibilityMod.States
 
                         if (sightBlocked)
                         {
-                            ScreenReaderManager.SpeakInterrupt("No line of sight to " + targetName);
+                            ScreenReaderManager.SpeakInterrupt(ExplorationTexts.NoLineOfSightTo(targetName));
                         }
                         else
                         {
                             string distStr = TileCoordinateSystem.GetDistanceText(pc.transform.position, target.transform.position);
                             string rangeStr = TileCoordinateSystem.GetRangeText(pc.stats.GetAttackRange());
                             ScreenReaderManager.SpeakInterrupt(
-                                targetName + " is out of range. Distance " + distStr +
-                                ", weapon range " + rangeStr);
+                                ExplorationTexts.IsOutOfRangeDistance(targetName, distStr, rangeStr));
                         }
                         return;
                     }
@@ -308,7 +306,7 @@ namespace Wasteland2AccessibilityMod.States
             {
                 if (!pc.TargetVisible(target))
                 {
-                    ScreenReaderManager.SpeakInterrupt("No line of sight to " + targetName);
+                    ScreenReaderManager.SpeakInterrupt(ExplorationTexts.NoLineOfSightTo(targetName));
                     return;
                 }
 
@@ -325,8 +323,7 @@ namespace Wasteland2AccessibilityMod.States
                     string distStr = TileCoordinateSystem.GetDistanceText(pc.transform.position, target.transform.position);
                     string rangeStr = TileCoordinateSystem.GetRangeText(attackRange);
                     ScreenReaderManager.SpeakInterrupt(
-                        targetName + " is out of range. Distance " + distStr +
-                        ", weapon range " + rangeStr);
+                        ExplorationTexts.IsOutOfRangeDistance(targetName, distStr, rangeStr));
                     return;
                 }
             }
@@ -359,8 +356,8 @@ namespace Wasteland2AccessibilityMod.States
             // Include hit/crit chance in the attack announcement
             string chanceInfo = ", " + AttackEstimate.For(pc, target).Chances;
 
-            string verb = willMoveAndAttack ? "Moving to attack " : "Attacking ";
-            ScreenReaderManager.SpeakInterrupt(verb + targetName + " with " + weapon + modeInfo + chanceInfo);
+            string verb = willMoveAndAttack ? ExplorationTexts.MovingToAttack : ExplorationTexts.Attacking;
+            ScreenReaderManager.SpeakInterrupt(ExplorationTexts.AttackLine(verb, targetName, weapon, modeInfo, chanceInfo));
             ModLog.Debug("[ExplorationAim] Attack command: " + verb + targetName + " with " + weapon + modeInfo + chanceInfo);
 
             // Clear attack ASI
@@ -404,9 +401,9 @@ namespace Wasteland2AccessibilityMod.States
         private string ResolveTargetableName(Targetable target)
         {
             var mob = target as Mob;
-            if (mob != null) return ObjectNames.OfMob(mob) ?? "Unknown";
+            if (mob != null) return ObjectNames.OfMob(mob) ?? CommonTexts.Unknown;
             if (target != null && target.gameObject != null) return target.gameObject.name;
-            return "target";
+            return ExplorationTexts.Target;
         }
 
     }

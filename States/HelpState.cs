@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.States
 {
@@ -41,7 +42,7 @@ namespace Wasteland2AccessibilityMod.States
         {
             base.OnActivated();
             browser.Index = 0;
-            ScreenReaderManager.SpeakInterrupt("Help, " + Lines.Count + " lines. " + Lines[0]);
+            ScreenReaderManager.SpeakInterrupt(MenuTexts.HelpLines(Lines.Count, Lines[0]));
         }
 
         public override bool HandleInput()

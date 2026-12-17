@@ -1,4 +1,5 @@
 using UnityEngine;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.Helpers
 {
@@ -35,13 +36,13 @@ namespace Wasteland2AccessibilityMod.Helpers
         /// <summary>"65% hit, 10% crit"; the critical chance is left out when it is zero.</summary>
         public string Chances
         {
-            get { return Hit + "% hit" + (Crit > 0 ? ", " + Crit + "% crit" : ""); }
+            get { return FightTexts.HitCrit(Hit, Crit); }
         }
 
         /// <summary>"12 to 18 damage", before a critical hit and after the target's armor.</summary>
         public string Damage
         {
-            get { return (MinDamage == MaxDamage ? MinDamage.ToString() : MinDamage + " to " + MaxDamage) + " damage"; }
+            get { return FightTexts.Damage(MinDamage == MaxDamage ? MinDamage.ToString() : FightTexts.MinDamageToMaxDamage(MinDamage, MaxDamage)); }
         }
     }
 }

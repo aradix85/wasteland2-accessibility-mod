@@ -1,3 +1,4 @@
+using Wasteland2AccessibilityMod.Texts;
 namespace Wasteland2AccessibilityMod.Core
 {
     /// <summary>
@@ -36,9 +37,7 @@ namespace Wasteland2AccessibilityMod.Core
         /// </summary>
         public virtual string GetHelpText()
         {
-            return "Baseline keys: Up and Down move between items, Enter activates or confirms, " +
-                   "Escape closes or goes back, Home and End jump to first and last, " +
-                   "backslash repeats the last announcement.";
+            return MenuTexts.AccessibilityHelp;
         }
     }
 }

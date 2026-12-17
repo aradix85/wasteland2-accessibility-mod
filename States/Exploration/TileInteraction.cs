@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Wasteland2AccessibilityMod.Core;
 using Wasteland2AccessibilityMod.Helpers;
 using Wasteland2AccessibilityMod.Patches;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.States
 {
@@ -35,7 +36,7 @@ namespace Wasteland2AccessibilityMod.States
 
             if (pcs.Count + objects.Count == 0)
             {
-                ScreenReaderManager.SpeakInterrupt("Nothing to interact with");
+                ScreenReaderManager.SpeakInterrupt(ExplorationTexts.NothingToInteractWith);
             }
             else if (pcs.Count == 1 && objects.Count == 0)
             {
@@ -52,14 +53,14 @@ namespace Wasteland2AccessibilityMod.States
                 {
                     PC ranger = pc;
                     string name = ObjectNames.OfMob(pc);
-                    choices.Add(name + " (party member)", () => partyInfo.Open(ranger, name));
+                    choices.Add(ExplorationTexts.PartyMember(name), () => partyInfo.Open(ranger, name));
                 }
                 foreach (InteractableNexus nexus in objects)
                 {
                     InteractableNexus target = nexus;
                     choices.Add(ObjectNames.Of(nexus), () => OpenOptions(target));
                 }
-                choices.Open(choices.Count + (pcs.Count > 0 ? " things on tile. " : " objects. ") + choices.Current);
+                choices.Open(ExplorationTexts.CountCount2ThingsOnTile(choices.Count, pcs.Count, choices.Current));
             }
         }
 
@@ -72,14 +73,14 @@ namespace Wasteland2AccessibilityMod.States
             AddMatchingItem(target);
 
             if ((target.drama != null && CanExamine(target.drama)) || (choices.Count == 0 && HasPlainDescription(target)))
-                choices.Add("Examine", () => Examine(target));
+                choices.Add(CommonTexts.Examine, () => Examine(target));
 
             if (choices.Count == 0)
                 Interact(target, null);
             else if (choices.Count == 1)
                 choices.ChooseCurrent();
             else
-                choices.Open(name + ". " + choices.Current + ". " + choices.Count + " options");
+                choices.Open(ExplorationTexts.NameCurrentCountOptions(name, choices.Current, choices.Count));
         }
 
         private void AddInteractions(InteractableNexus target)
@@ -93,7 +94,7 @@ namespace Wasteland2AccessibilityMod.States
 
             int poked;
             if (interactions.TryGetValue("Poked", out poked) && poked == 1)
-                choices.Add("Interact", () => Interact(target, null));
+                choices.Add(ExplorationTexts.Interact, () => Interact(target, null));
 
             // 1 is possible, 0 failed or used up, -1 not for this object, or for a trap nobody noticed.
             foreach (var interaction in interactions)
@@ -117,8 +118,8 @@ namespace Wasteland2AccessibilityMod.States
                     ItemInstance item = member.inventory.inventory.GetInstanceOfTemplate(acceptor.desiredItemTemplate);
                     if (item == null) continue;
 
-                    choices.Add("Use " + UITextExtractor.CleanText(
-                        Language.Localize(item.template.displayName, false, false, string.Empty)),
+                    choices.Add(ExplorationTexts.Use(UITextExtractor.CleanText(
+                        Language.Localize(item.template.displayName, false, false, string.Empty))),
                         () => UseMatchingItem(target));
                     return;
                 }
@@ -142,7 +143,7 @@ namespace Wasteland2AccessibilityMod.States
             PC pc = Rangers.Selected();
             if (pc == null)
             {
-                ScreenReaderManager.SpeakInterrupt("No party leader");
+                ScreenReaderManager.SpeakInterrupt(ExplorationTexts.NoPartyLeader);
                 return null;
             }
 
@@ -167,11 +168,11 @@ namespace Wasteland2AccessibilityMod.States
             string name = ObjectNames.Of(target);
             if (asi != null) UseASIManager.SetActiveASIName(asi);
             ScreenReaderManager.SpeakInterrupt(
-                asi == null ? "Interacting with " + name : "Using " + SkillNames.Of(asi) + " on " + name);
+                asi == null ? ExplorationTexts.InteractingWith(name) : ExplorationTexts.UsingThingOnName(SkillNames.Of(asi), name));
 
             if (target.drama.bInstigateBlocked)
             {
-                ScreenReaderManager.SpeakInterrupt("Cannot interact with " + name);
+                ScreenReaderManager.SpeakInterrupt(ExplorationTexts.CannotInteractWith(name));
                 if (asi != null) UseASIManager.SetActiveASIName(null);
                 return;
             }
@@ -193,7 +194,7 @@ namespace Wasteland2AccessibilityMod.States
                     Examine(nexus);
                     // An object without a script has a description only when the game knows its name.
                     if (nexus.drama == null && HUD_Controller_QueueTextDescription_Patch.AnnouncedCount == before)
-                        ScreenReaderManager.Speak("No description available");
+                        ScreenReaderManager.Speak(CommonTexts.NoDescriptionAvailable);
                     return;
                 }
             }
@@ -203,12 +204,12 @@ namespace Wasteland2AccessibilityMod.States
                 Drama drama = mob is NPC ? mob.GetComponent<Drama>() : null;
                 if (drama == null || !Drama.ExamineDrama(drama, Rangers.Selected(), dontExecute: true)) continue;
 
-                ScreenReaderManager.SpeakInterrupt("Examining " + ObjectNames.OfMob(mob));
+                ScreenReaderManager.SpeakInterrupt(ExplorationTexts.Examining(ObjectNames.OfMob(mob)));
                 Drama.ExamineDrama(drama, Rangers.Selected(), dontExecute: false);
                 return;
             }
 
-            ScreenReaderManager.SpeakInterrupt("Nothing to examine");
+            ScreenReaderManager.SpeakInterrupt(ExplorationTexts.NothingToExamine);
         }
 
         private static bool CanExamine(Drama drama)
@@ -231,7 +232,7 @@ namespace Wasteland2AccessibilityMod.States
             PC pc = Prepare(target);
             if (pc == null) return;
 
-            ScreenReaderManager.SpeakInterrupt("Examining " + ObjectNames.Of(target));
+            ScreenReaderManager.SpeakInterrupt(ExplorationTexts.ExaminingThing(ObjectNames.Of(target)));
             if (target.drama != null)
                 Drama.ExamineDrama(target.drama, pc, dontExecute: false);
             else
@@ -246,12 +247,12 @@ namespace Wasteland2AccessibilityMod.States
                 UseASIManager.GetActiveASIItem().template.displayName, false, false, string.Empty));
             var input = MonoBehaviourSingleton<InputManager>.GetInstance();
 
-            if (UseOnCreature("Use " + item + " on", item, mob => input.HandleUsableItemClickOnTargetable(mob))) return;
+            if (UseOnCreature(ExplorationTexts.UseOn(item), item, mob => input.HandleUsableItemClickOnTargetable(mob))) return;
 
             List<InteractableNexus> objects = contents.FindInteractables();
             if (objects.Count == 0)
             {
-                ScreenReaderManager.SpeakInterrupt("No target here");
+                ScreenReaderManager.SpeakInterrupt(ExplorationTexts.NoTargetHere);
                 return;
             }
 
@@ -267,7 +268,7 @@ namespace Wasteland2AccessibilityMod.States
             InteractableNexus first = objects[0];
             if (first.drama == null)
             {
-                ScreenReaderManager.SpeakInterrupt("Cannot use item here");
+                ScreenReaderManager.SpeakInterrupt(ExplorationTexts.CannotUseItemHere);
                 return;
             }
             SayUsing(item, ObjectNames.OfObject(first) ?? first.name);
@@ -279,7 +280,7 @@ namespace Wasteland2AccessibilityMod.States
             string skill = SkillNames.Of(asi);
             var input = MonoBehaviourSingleton<InputManager>.GetInstance();
 
-            if (UseOnCreature(skill + " on", skill, mob => input.HandleSkillClick(mob.transform, doubleClick: false)))
+            if (UseOnCreature(ExplorationTexts.On(skill), skill, mob => input.HandleSkillClick(mob.transform, doubleClick: false)))
                 return;
 
             foreach (InteractableNexus nexus in contents.FindInteractables())
@@ -290,7 +291,7 @@ namespace Wasteland2AccessibilityMod.States
                 return;
             }
 
-            ScreenReaderManager.SpeakInterrupt("No target on this tile");
+            ScreenReaderManager.SpeakInterrupt(ExplorationTexts.NoTargetOnThisTile);
         }
 
         /// <summary>Rangers first, with a choice when several share the tile, then anyone else alive. False without any.</summary>
@@ -305,7 +306,7 @@ namespace Wasteland2AccessibilityMod.States
                     PC ranger = pc;
                     choices.Add(ObjectNames.OfMob(pc), () => UseOn(ranger, what, use));
                 }
-                choices.Open(question + ". " + choices.Current + ". " + pcs.Count + " party members");
+                choices.Open(ExplorationTexts.PartyMembers(question, choices.Current, pcs.Count));
                 return true;
             }
 
@@ -326,7 +327,7 @@ namespace Wasteland2AccessibilityMod.States
 
         private static void SayUsing(string what, string target)
         {
-            ScreenReaderManager.SpeakInterrupt("Using " + what + " on " + target);
+            ScreenReaderManager.SpeakInterrupt(ExplorationTexts.UsingWhatOnTarget(what, target));
         }
     }
 }

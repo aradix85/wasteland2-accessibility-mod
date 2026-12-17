@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod
 {
@@ -38,9 +39,9 @@ namespace Wasteland2AccessibilityMod
         {
             switch (mode)
             {
-                case ScannerRevealMode.RevealAll: return "reveal all";
-                case ScannerRevealMode.RevealUnnamed: return "unrevealed names";
-                default: return "off";
+                case ScannerRevealMode.RevealAll: return ExplorationTexts.RevealAll;
+                case ScannerRevealMode.RevealUnnamed: return ExplorationTexts.UnrevealedNames;
+                default: return ExplorationTexts.Off;
             }
         }
 

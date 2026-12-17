@@ -4,6 +4,7 @@ using p6502;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
 using Wasteland2AccessibilityMod.Helpers;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.States
 {
@@ -38,10 +39,7 @@ namespace Wasteland2AccessibilityMod.States
 
         public override string GetHelpText()
         {
-            return "Snake game. Steer with W A S D. A beep beacon points to the food: " +
-                   "panned left or right for direction, higher pitch when the food is above you, " +
-                   "faster and louder as you get closer. A low buzz warns when the cell ahead is deadly. " +
-                   "Escape closes the computer.";
+            return DeviceTexts.ComputerGameHelp;
         }
 
         // Cached emulator access (resolved on activation; see RAM layout above).
@@ -92,8 +90,8 @@ namespace Wasteland2AccessibilityMod.States
                     int score = (mem[0x07] & 0xFF) * 10 + (mem[0x06] & 0xFF);
                     bool won = ScreenTextContains("CONQUER");
                     ScreenReaderManager.SpeakInterrupt(won
-                        ? $"You win. Score {score}. Press R to restart or Escape to close."
-                        : $"Game over. Score {score}. Press R to restart or Escape to close.");
+                        ? DeviceTexts.YouWinScorePressR(score)
+                        : DeviceTexts.GameOverScorePressR(score));
                 }
                 // The halted CPU ignores keys, so drive the menu's Reset button ourselves.
                 if (ended && Input.GetKeyDown(KeyCode.R))
@@ -102,7 +100,7 @@ namespace Wasteland2AccessibilityMod.States
                     if (menu != null)
                     {
                         menu.OnResetClicked();
-                        ScreenReaderManager.SpeakInterrupt("Restarting. Press any letter to begin.");
+                        ScreenReaderManager.SpeakInterrupt(DeviceTexts.RestartingPressAnyLetterTo);
                     }
                 }
                 return true;
@@ -125,7 +123,7 @@ namespace Wasteland2AccessibilityMod.States
                 lastDir = 0;
                 lastLen = mem[0x03] & 0xFF;
                 nextBeaconTime = 0f;
-                ScreenReaderManager.SpeakInterrupt("New game.");
+                ScreenReaderManager.SpeakInterrupt(DeviceTexts.NewGame);
             }
             wasPlaying = true;
 
@@ -153,8 +151,7 @@ namespace Wasteland2AccessibilityMod.States
             ResetTracking();
             ResolveEmulator();
             ScreenReaderManager.SpeakInterrupt(
-                "Snake game. Steer with W A S D. A beep beacon points to the food. " +
-                "Escape closes the computer.");
+                DeviceTexts.SnakeGameSteerWithW);
             base.OnActivated();
         }
 
@@ -262,10 +259,10 @@ namespace Wasteland2AccessibilityMod.States
         {
             switch (dir)
             {
-                case 1: return "up";
-                case 2: return "right";
-                case 4: return "down";
-                case 8: return "left";
+                case 1: return DeviceTexts.Up;
+                case 2: return DeviceTexts.Right;
+                case 4: return DeviceTexts.Down;
+                case 8: return DeviceTexts.Left;
                 default: return "";
             }
         }

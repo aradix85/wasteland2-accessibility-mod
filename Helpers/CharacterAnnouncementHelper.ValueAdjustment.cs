@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.Helpers
 {
@@ -37,7 +38,7 @@ namespace Wasteland2AccessibilityMod.Helpers
             if (after == before)
             {
                 ScreenReaderManager.SpeakInterrupt(
-                    direction < 0 ? "Minimum" : after >= highest ? "Maximum" : "Not enough points");
+                    direction < 0 ? CharacterTexts.Minimum : after >= highest ? CharacterTexts.Maximum : CharacterTexts.NotEnoughPointsPhrase);
                 return;
             }
             GlobalFxHandler sounds = MonoBehaviourSingleton<GlobalFxHandler>.GetInstance();
@@ -56,7 +57,7 @@ namespace Wasteland2AccessibilityMod.Helpers
 
             if (editor.checkboxButton != null && !editor.checkboxButton.isEnabled)
             {
-                ScreenReaderManager.SpeakInterrupt("Locked");
+                ScreenReaderManager.SpeakInterrupt(CommonTexts.LockedPhrase);
                 return;
             }
 
@@ -69,12 +70,12 @@ namespace Wasteland2AccessibilityMod.Helpers
             bool after = editor.checkbox.value;
             if (before != after)
             {
-                string state = after ? "selected" : "not selected";
+                string state = after ? CharacterTexts.Selected : CharacterTexts.NotSelected;
                 ScreenReaderManager.SpeakInterrupt(state);
             }
             else
             {
-                ScreenReaderManager.SpeakInterrupt("Cannot select");
+                ScreenReaderManager.SpeakInterrupt(CharacterTexts.CannotSelect);
             }
         }
     }

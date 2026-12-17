@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.Helpers
 {
@@ -80,21 +81,20 @@ namespace Wasteland2AccessibilityMod.Helpers
                 var names = new List<string>();
                 if (CatchesSelf) names.Add(thrower);
                 foreach (Mob friendly in Friendlies) names.Add(ObjectNames.OfMob(friendly));
-                return names.Count == 0 ? "your own side" : string.Join(", ", names.ToArray());
+                return names.Count == 0 ? FightTexts.YourOwnSide : string.Join(", ", names.ToArray());
             }
 
             /// <summary>Everything it would hit, after its radius.</summary>
             public string Describe(string thrower)
             {
-                var parts = new List<string> { "blast radius " + TileCoordinateSystem.GetRangeText(Radius) };
+                var parts = new List<string> { FightTexts.BlastRadius(TileCoordinateSystem.GetRangeText(Radius)) };
                 if (Hostiles.Count > 0)
                 {
-                    parts.Add(Hostiles.Count + (Hostiles.Count == 1 ? " enemy: " : " enemies: ") +
-                        string.Join(", ", Hostiles.ConvertAll(ObjectNames.OfMob).ToArray()));
+                    parts.Add(FightTexts.CountEnemyEnemiesList(Hostiles.Count, string.Join(", ", Hostiles.ConvertAll(ObjectNames.OfMob).ToArray())));
                 }
-                if (CatchesSelf || Friendlies.Count > 0) parts.Add("friendly fire on " + DescribeFriendlyFire(thrower));
-                if (Objects.Count > 0) parts.Add(Objects.Count + (Objects.Count == 1 ? " object" : " objects"));
-                if (parts.Count == 1) parts.Add("nothing in range");
+                if (CatchesSelf || Friendlies.Count > 0) parts.Add(FightTexts.FriendlyFireOn(DescribeFriendlyFire(thrower)));
+                if (Objects.Count > 0) parts.Add(FightTexts.CountObjectObjects(Objects.Count));
+                if (parts.Count == 1) parts.Add(FightTexts.NothingInRange);
                 return string.Join(", ", parts.ToArray());
             }
         }
@@ -174,7 +174,7 @@ namespace Wasteland2AccessibilityMod.Helpers
             var template = GetAoeTemplate(pc);
             if (template == null)
             {
-                failureReason = "No area weapon equipped";
+                failureReason = FightTexts.NoAreaWeaponEquipped;
                 return false;
             }
 
@@ -187,21 +187,19 @@ namespace Wasteland2AccessibilityMod.Helpers
                 int cost = pc.GetActionPointsToAttack();
                 if (pc.combatActionPointsRemaining < cost)
                 {
-                    failureReason = "Not enough AP, needs " + cost;
+                    failureReason = FightTexts.NotEnoughApNeeds(cost);
                     return false;
                 }
                 if (pc.combatActionState != Mob.CombatActionState.THINKING)
                 {
-                    failureReason = "Not this character's turn";
+                    failureReason = FightTexts.NotThisCharactersTurn;
                     return false;
                 }
             }
 
             if (!IsInThrowRange(pc, target))
             {
-                failureReason = "Out of range. Distance " +
-                    TileCoordinateSystem.GetDistanceText(pc.transform.position, target) +
-                    ", weapon range " + TileCoordinateSystem.GetRangeText(pc.stats.GetAttackRange());
+                failureReason = FightTexts.OutOfRangeDistanceWeapon(TileCoordinateSystem.GetDistanceText(pc.transform.position, target), TileCoordinateSystem.GetRangeText(pc.stats.GetAttackRange()));
                 return false;
             }
 
@@ -218,7 +216,7 @@ namespace Wasteland2AccessibilityMod.Helpers
             // selects the active one — so this is a guard, not an expected path.
             if (inputManager.GetFirstSelectedPlayer() != pc)
             {
-                failureReason = "Select this character before throwing";
+                failureReason = FightTexts.SelectThisCharacterBeforeThrowing;
                 return false;
             }
 

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Helpers;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.States
 {
@@ -176,7 +177,7 @@ namespace Wasteland2AccessibilityMod.States
 
         private string ResolveDestructibleName(TargetableObject obj)
         {
-            if (obj == null) return "object";
+            if (obj == null) return ExplorationTexts.Object;
 
             string name = null;
             var nexus = obj.GetComponent<InteractableNexus>();
@@ -191,7 +192,7 @@ namespace Wasteland2AccessibilityMod.States
             // but the blast also catches anyone standing next to it — worth flagging when
             // the user is choosing a target.
             if (FreeAimHelper.IsContactExplosive(obj))
-                name += ", explosive";
+                name += ExplorationTexts.Explosive;
 
             return name;
         }

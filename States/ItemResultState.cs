@@ -3,6 +3,7 @@ using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
 using Wasteland2AccessibilityMod.Helpers;
 using Wasteland2AccessibilityMod.Patches;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.States
 {
@@ -25,7 +26,7 @@ namespace Wasteland2AccessibilityMod.States
 
         public override string GetHelpText()
         {
-            return "Result popup. It lists what the character received. Press Enter or Escape to close.";
+            return ItemTexts.ItemResultHelp;
         }
 
         private PopupItemResultMenu cachedMenu;
@@ -83,7 +84,7 @@ namespace Wasteland2AccessibilityMod.States
         {
             string title = menu.titleLabel != null
                 ? UITextExtractor.CleanText(menu.titleLabel.text)
-                : "Field Strip Result";
+                : ItemTexts.FieldStripResult;
             string message = menu.messageLabel != null
                 ? UITextExtractor.CleanText(menu.messageLabel.text)
                 : string.Empty;
@@ -107,13 +108,13 @@ namespace Wasteland2AccessibilityMod.States
 
             string itemsText = itemStrings.Count > 0
                 ? string.Join(", ", itemStrings.ToArray())
-                : "nothing";
+                : ItemTexts.Nothing;
 
             string body = string.IsNullOrEmpty(message)
-                ? $"received: {itemsText}"
+                ? ItemTexts.Received(itemsText)
                 : $"{message} {itemsText}";
 
-            return $"{title}. {body}. Press Enter or Escape to close.";
+            return ItemTexts.PressEnterOrEscapeTo(title, body);
         }
     }
 }

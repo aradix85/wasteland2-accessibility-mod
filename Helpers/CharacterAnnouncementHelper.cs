@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.Helpers
 {
@@ -79,7 +80,7 @@ namespace Wasteland2AccessibilityMod.Helpers
             // Value, optionally with cap if reduced
             int maxValue = GetAttributeMaxValue(editor);
             if (maxValue > 0 && maxValue < 10)
-                parts.Add($"{name}, {value} of {maxValue}");
+                parts.Add(CharacterTexts.NameValueOfMaxValue(name, value, maxValue));
             else
                 parts.Add($"{name}, {value}");
 
@@ -94,7 +95,7 @@ namespace Wasteland2AccessibilityMod.Helpers
                     parts.Add(rating);
             }
 
-            parts.Add("attribute");
+            parts.Add(CharacterTexts.Attribute);
             return string.Join(", ", parts.ToArray());
         }
 
@@ -108,16 +109,16 @@ namespace Wasteland2AccessibilityMod.Helpers
             // Level, optionally with cap if reduced below 10
             int skillCap = GetSkillCap(editor);
             if (skillCap > 0 && skillCap < 10)
-                parts.Add($"{name}, level {value} of {skillCap}");
+                parts.Add(CharacterTexts.LevelOf(name, value, skillCap));
             else
-                parts.Add($"{name}, level {value}");
+                parts.Add(CharacterTexts.NameLevelValue(name, value));
 
             if (value == 0)
-                parts.Add("unlearned");
+                parts.Add(CharacterTexts.Unlearned);
             else
                 AppendModifierClause(parts, GetEditorPC(editor), editor.skill, editor.valueLabel);
 
-            parts.Add("skill");
+            parts.Add(CharacterTexts.Skill);
             return string.Join(", ", parts.ToArray());
         }
 
@@ -163,14 +164,14 @@ namespace Wasteland2AccessibilityMod.Helpers
         /// </summary>
         private static void AppendModifierClause(List<string> parts, PC pc, BaseStat stat, UILabel valueLabel)
         {
-            string word = valueLabel.color == GUIManager.debuffedTextColor ? "debuffed"
-                : valueLabel.color == GUIManager.buffedTextColor ? "buffed" : null;
+            string word = valueLabel.color == GUIManager.debuffedTextColor ? CharacterTexts.Debuffed
+                : valueLabel.color == GUIManager.buffedTextColor ? CharacterTexts.Buffed : null;
             if (word == null) return;
 
             // The character's own points are no modifier: leave the stat and the template out.
             List<string> sources = UITextExtractor.CleanLines(
                 stat.GetStatModifiersTooltipString(pc, 0, "", "", false, pc.pcTemplate));
-            parts.Add(sources.Count == 0 ? word : word + " by " + string.Join(", ", sources.ToArray()));
+            parts.Add(sources.Count == 0 ? word : CharacterTexts.WordByList(word, string.Join(", ", sources.ToArray())));
         }
 
         public static string GetTraitEditorAnnouncement(CHA_TraitEditor editor)
@@ -188,7 +189,7 @@ namespace Wasteland2AccessibilityMod.Helpers
             if (!string.IsNullOrEmpty(availability))
                 parts.Add(availability);
             else
-                parts.Add(isChecked ? "selected" : "not selected");
+                parts.Add(isChecked ? CharacterTexts.Selected : CharacterTexts.NotSelected);
 
             // Inline the short effects text so a quirk reads as "Name, available, +1
             // Intelligence, quirk" — the player can tell what it does without pressing I
@@ -197,7 +198,7 @@ namespace Wasteland2AccessibilityMod.Helpers
             if (!string.IsNullOrEmpty(inlineEffects))
                 parts.Add(inlineEffects);
 
-            parts.Add(trait == null || trait.IsQuirk ? "quirk" : "perk");
+            parts.Add(trait == null || trait.IsQuirk ? CharacterTexts.Quirk : CharacterTexts.Perk);
             return string.Join(", ", parts.ToArray());
         }
 
@@ -217,7 +218,7 @@ namespace Wasteland2AccessibilityMod.Helpers
             // The "no quirk" placeholder
             if (editor.nameLabel != null && !string.IsNullOrEmpty(editor.nameLabel.text) && string.IsNullOrEmpty(name))
                 name = UITextExtractor.CleanText(editor.nameLabel.text);
-            return string.IsNullOrEmpty(name) ? "Unknown trait" : name;
+            return string.IsNullOrEmpty(name) ? CharacterTexts.UnknownTrait : name;
         }
 
         /// <summary>
@@ -272,12 +273,12 @@ namespace Wasteland2AccessibilityMod.Helpers
                 return ""; // "no quirk" placeholder — no availability text
 
             if (isChecked)
-                return "purchased";
+                return CharacterTexts.Purchased;
 
             bool inCC = MonoBehaviourSingleton<HUD_Controller>.HasInstance() == false
                         && MonoBehaviourSingleton<HUD_WorldMapController>.HasInstance() == false;
             if (inCC)
-                return isLocked ? "locked" : "available";
+                return isLocked ? CommonTexts.Locked : CharacterTexts.Available;
 
             // The panel that owns this editor knows both the PC it was populated for and
             // the points left. The PC must come from the panel, not from the party leader —
@@ -286,20 +287,20 @@ namespace Wasteland2AccessibilityMod.Helpers
 
             var pc = GetTraitsPanelPC(panel);
             if (pc == null || pc.pcTemplate == null)
-                return isLocked ? "locked" : "";
+                return isLocked ? CommonTexts.Locked : "";
 
             if (pc.pcTemplate.HasTrait(trait.name))
-                return "purchased";
+                return CharacterTexts.Purchased;
 
             int pointsRemaining = panel != null ? panel.GetPointsRemaining() : -1;
 
             if (pointsRemaining == 0)
-                return "insufficient perk points";
+                return CharacterTexts.InsufficientPerkPoints;
 
             if (!pc.pcTemplate.CanAcquireTrait(trait))
-                return "requirements not met";
+                return CharacterTexts.RequirementsNotMet;
 
-            return isLocked ? "locked" : "available";
+            return isLocked ? CommonTexts.Locked : CharacterTexts.Available;
         }
 
         /// <summary>
@@ -334,7 +335,7 @@ namespace Wasteland2AccessibilityMod.Helpers
                     text = obj.name.Replace("Button", "").Replace("button", "").Trim();
                     if (string.IsNullOrEmpty(text)) text = obj.name;
                 }
-                return $"{text}, button";
+                return CharacterTexts.Button(text);
             }
 
             // Last resort: label text

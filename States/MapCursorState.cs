@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
 using Wasteland2AccessibilityMod.Helpers;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.States
 {
@@ -19,24 +20,7 @@ namespace Wasteland2AccessibilityMod.States
 
         public override string GetHelpText()
         {
-            return "Exploration. " +
-                   "Page Up and Page Down go through what is nearby, nearest first, and take the cursor along. " +
-                   "Ctrl with Page Up or Page Down chooses all, people, things, exits and places, or cover and labels. " +
-                   "Enter uses what is under the cursor, or lists what can be done with it. " +
-                   "The right bracket walks there, Backspace stops the party. " +
-                   "X examines, Tab lists skills and items to use here. " +
-                   "Z searches the area on foot until there is something to decide, and any key stops it. " +
-                   "M tells where you are: the area, the nearest place and the exits. " +
-                   "O lists everything around the cursor, Shift O and Ctrl O widen and narrow that circle. " +
-                   "Arrows move the cursor one step, Ctrl with an arrow until something is in the way, Shift with Left or Right changes the step. " +
-                   "Backslash says all about the tile, with its coordinates. " +
-                   "Home goes back to what was found last, End says how far it is, Shift Home goes to the party, Shift End says how far they are. " +
-                   "N gives the tile a name of your own, or changes it. " +
-                   "F1 to F7 choose a ranger and say how they are, G switches between the whole party and one ranger. " +
-                   "1 to 9 use the skill or item under that number, Shift with a number chooses what goes there. " +
-                   "Semicolon crouches, apostrophe stands up, Shift X swaps weapons, B changes the fire mode, R reloads. " +
-                   "I opens the inventory, L the logbook, Shift apostrophe says your scrap, period answers the radio. " +
-                   "Space pauses, F9 saves, F11 loads the last quick save, F10 locks or frees the camera, Escape opens the pause menu.";
+            return ExplorationTexts.MapCursorHelp;
         }
 
         private const int MinScanRadius = 2;
@@ -58,7 +42,7 @@ namespace Wasteland2AccessibilityMod.States
         private int scanRadius = 10;
 
         private readonly ChoiceMenu choices = new ChoiceMenu();
-        private readonly ActionMenu actions = new ActionMenu("Actions closed", repeatsChoice: false);
+        private readonly ActionMenu actions = new ActionMenu(CommonTexts.ActionsClosed, repeatsChoice: false);
         private readonly PartyInfoPanel partyInfo = new PartyInfoPanel(inCombat: false);
         private readonly TileContents contents;
         private readonly TileInteraction interaction;
@@ -176,7 +160,7 @@ namespace Wasteland2AccessibilityMod.States
             else if (Input.GetKeyDown(KeyCode.N)) LabelCurrentTile();
             else if (Input.GetKeyDown(KeyCode.M)) SayWhere();
             // In the game this waits for the mouse to click on somebody.
-            else if (Input.GetKeyDown(KeyCode.F)) ScreenReaderManager.SpeakInterrupt("Precision shots are for a fight");
+            else if (Input.GetKeyDown(KeyCode.F)) ScreenReaderManager.SpeakInterrupt(ExplorationTexts.PrecisionShotsAreForA);
             else return false;
             return true;
         }
@@ -202,7 +186,7 @@ namespace Wasteland2AccessibilityMod.States
             if (string.IsNullOrEmpty(active)) return false;
 
             UseASIManager.SetActiveASIName(null);
-            ScreenReaderManager.SpeakInterrupt(active == "useItem" ? "Item use cancelled" : SkillNames.Of(active) + " cancelled");
+            ScreenReaderManager.SpeakInterrupt(active == "useItem" ? CommonTexts.ItemUseCancelled : ExplorationTexts.Cancelled(SkillNames.Of(active)));
             return true;
         }
 
@@ -351,7 +335,7 @@ namespace Wasteland2AccessibilityMod.States
                 (gridId, worldPos) =>
                 {
                     string reason = IdentifyObstruction(worldPos);
-                    return string.IsNullOrEmpty(reason) ? "edge of map" : reason;
+                    return string.IsNullOrEmpty(reason) ? ExplorationTexts.EdgeOfMap : reason;
                 },
                 snapSingleStepToNode: false,
                 blockAtObstacles: ModConfig.CursorBlockedByTerrain,
@@ -367,7 +351,7 @@ namespace Wasteland2AccessibilityMod.States
 
             if (!result.Moved)
             {
-                ScreenReaderManager.SpeakInterrupt(result.BlockReason ?? "Blocked");
+                ScreenReaderManager.SpeakInterrupt(result.BlockReason ?? CommonTexts.Blocked);
                 return;
             }
 
@@ -457,7 +441,7 @@ namespace Wasteland2AccessibilityMod.States
             pendingLabelPosition = CursorPosition;
 
             string existing = LocationLabels.Get(CursorPosition);
-            string title = string.IsNullOrEmpty(existing) ? "Label this location" : "Edit location label";
+            string title = string.IsNullOrEmpty(existing) ? ExplorationTexts.LabelThisLocation : ExplorationTexts.EditLocationLabel;
 
             MonoBehaviourSingleton<GUIManager>.GetInstance().DisplayInputMenuOK(
                 title, string.Empty, OnLabelEntered, existing ?? string.Empty);
@@ -481,7 +465,7 @@ namespace Wasteland2AccessibilityMod.States
 
             string stored = LocationLabels.Set(pendingLabelPosition, inputMenu.input.value);
             ScreenReaderManager.SpeakInterrupt(
-                stored != null ? "Labelled " + stored : "Label removed");
+                stored != null ? ExplorationTexts.LabelledStored(stored) : ExplorationTexts.LabelRemoved);
             ModLog.Debug($"[MapCursorState] Label at {TileCoordinateSystem.GetGridId(pendingLabelPosition)}: "
                 + (stored ?? "(removed)"));
         }
@@ -508,7 +492,7 @@ namespace Wasteland2AccessibilityMod.States
             string tileLabel = LocationLabels.Get(CursorPosition);
             if (!string.IsNullOrEmpty(tileLabel))
             {
-                parts.Add("labelled " + tileLabel);
+                parts.Add(ExplorationTexts.LabelledTileLabel(tileLabel));
             }
 
             // Objects on this tile
@@ -560,7 +544,7 @@ namespace Wasteland2AccessibilityMod.States
             if (inFreeAim && aimingPC != null && AoeAimHelper.IsAoeWeapon(aimingPC))
             {
                 if (!AoeAimHelper.IsInThrowRange(aimingPC, CursorPosition))
-                    parts.Add("out of throwing range");
+                    parts.Add(CommonTexts.OutOfThrowingRange);
                 else
                     parts.Add(AoeAimHelper.SummarizeBlast(aimingPC, CursorPosition)
                         .Describe(ObjectNames.OfMob(aimingPC)));
@@ -573,7 +557,7 @@ namespace Wasteland2AccessibilityMod.States
                 List<string> destructibleNames;
                 if (contents.FindDestructibles(out destructibleNames).Count == 0 &&
                     FreeAimHelper.HasIndestructibleCoverAt(CursorPosition, FreeAimHelper.TileOverlapRadius))
-                    parts.Add("indestructible cover");
+                    parts.Add(CommonTexts.IndestructibleCover);
             }
 
             // Line of sight from the selected character to this tile (a setting).
@@ -599,14 +583,14 @@ namespace Wasteland2AccessibilityMod.States
                 if (node.linkedNeighbor != null)
                 {
                     string linkType = node.linkedNodeType == CombatAStarNode.LinkedNodeType.Door
-                        ? "Door" : "Ladder";
+                        ? CommonTexts.Door : CommonTexts.Ladder;
                     parts.Add(linkType);
                 }
 
                 if (detailed)
                 {
                     // Cover info
-                    parts.Add(GetCoverDirections(node) ?? (node.cover == null ? "No cover info" : "No cover"));
+                    parts.Add(GetCoverDirections(node) ?? (node.cover == null ? ExplorationTexts.NoCoverInfo : ExplorationTexts.NoCover));
                 }
             }
 
@@ -623,8 +607,8 @@ namespace Wasteland2AccessibilityMod.States
                         int tileDistZ = Mathf.Abs((int)CursorGridId.z - (int)partyNode.id.z);
                         int tileDist = Mathf.Max(tileDistX, tileDistZ);
                         string direction = DirectionHelper.GetDirectionDescription(pc.transform.position, CursorPosition);
-                        parts.Add(tileDist == 0 ? "at the party"
-                            : tileDist + (tileDist == 1 ? " tile " : " tiles ") + direction + " from party");
+                        parts.Add(tileDist == 0 ? ExplorationTexts.AtTheParty
+                            : ExplorationTexts.FromParty(tileDist, direction));
                     }
                 }
             }
@@ -645,7 +629,7 @@ namespace Wasteland2AccessibilityMod.States
                 if (partyLeader != null)
                 {
                     string relative = ElevationHelper.DescribeRelativeRaw(
-                        CursorPosition.y, partyLeader.transform.position.y, "party");
+                        CursorPosition.y, partyLeader.transform.position.y, CommonTexts.PartyInSentence);
                     if (relative != null)
                         parts.Add(relative);
                 }
@@ -667,8 +651,8 @@ namespace Wasteland2AccessibilityMod.States
             if (pc == null) return null;
 
             return pc.IsPositionVisible(CursorPosition, useFOWRevealer: true)
-                ? "in sight"
-                : "out of sight";
+                ? CommonTexts.InSight
+                : CommonTexts.OutOfSight;
         }
 
         // --- Move Party ---
@@ -678,7 +662,7 @@ namespace Wasteland2AccessibilityMod.States
             PC pc = Rangers.Selected();
             if (pc == null)
             {
-                ScreenReaderManager.SpeakInterrupt("No party leader");
+                ScreenReaderManager.SpeakInterrupt(ExplorationTexts.NoPartyLeader);
                 return;
             }
             PartyWalk.To(CursorPosition);
@@ -687,8 +671,8 @@ namespace Wasteland2AccessibilityMod.States
             int tileDistZ = Mathf.Abs((int)CursorGridId.z - Mathf.RoundToInt(pc.transform.position.z / TileCoordinateSystem.SquareSize));
             int tileDist = Mathf.Max(tileDistX, tileDistZ);
 
-            string subject = MonoBehaviourSingleton<InputManager>.GetInstance().isPartyGrouped ? "party" : ObjectNames.OfMob(pc);
-            ScreenReaderManager.SpeakInterrupt("Moving " + subject + ", " + tileDist + (tileDist == 1 ? " tile" : " tiles"));
+            string subject = MonoBehaviourSingleton<InputManager>.GetInstance().isPartyGrouped ? CommonTexts.PartyInSentence : ObjectNames.OfMob(pc);
+            ScreenReaderManager.SpeakInterrupt(ExplorationTexts.MovingSubjectTileDistTileTiles(subject, tileDist));
             ModLog.Debug($"[MapCursorState] Moving {subject} to cursor position {CursorPosition}");
         }
 
@@ -711,7 +695,7 @@ namespace Wasteland2AccessibilityMod.States
                 if (cursorInitialized)
                 {
                     SnapCameraToCursor();
-                    ScreenReaderManager.SpeakInterrupt("Returned to party");
+                    ScreenReaderManager.SpeakInterrupt(ExplorationTexts.ReturnedToParty);
                     AnnounceCurrentTile(detailed: false);
                 }
                 return;
@@ -792,7 +776,7 @@ namespace Wasteland2AccessibilityMod.States
             InteractableNexus selected = NavigationManager.SelectedInteractable;
             if (selected == null)
             {
-                ScreenReaderManager.SpeakInterrupt("Nothing found yet, press Page Down");
+                ScreenReaderManager.SpeakInterrupt(ExplorationTexts.NothingFoundYetPressPage);
                 return;
             }
 
@@ -815,7 +799,7 @@ namespace Wasteland2AccessibilityMod.States
             PC pc = Rangers.Selected();
             if (pc == null)
             {
-                ScreenReaderManager.SpeakInterrupt("No party leader");
+                ScreenReaderManager.SpeakInterrupt(ExplorationTexts.NoPartyLeader);
                 return;
             }
 
@@ -831,7 +815,7 @@ namespace Wasteland2AccessibilityMod.States
             PC pc = Rangers.Selected();
             if (pc == null)
             {
-                ScreenReaderManager.SpeakInterrupt("No party leader");
+                ScreenReaderManager.SpeakInterrupt(ExplorationTexts.NoPartyLeader);
                 return;
             }
 
@@ -851,8 +835,8 @@ namespace Wasteland2AccessibilityMod.States
             int tileDist = Mathf.Max(tileDistX, tileDistZ);
             string direction = DirectionHelper.GetDirectionDescription(CursorPosition, targetWorldPos);
 
-            string name = UITextExtractor.CleanText(ObjectNames.OfMob(pc)) ?? "Party";
-            string announcement = name + ", " + tileDist + (tileDist == 1 ? " tile " : " tiles ") + direction;
+            string name = UITextExtractor.CleanText(ObjectNames.OfMob(pc)) ?? CommonTexts.Party;
+            string announcement = ExplorationTexts.NameTileDistTileTilesDirection(name, tileDist, direction);
             ScreenReaderManager.SpeakInterrupt(announcement);
         }
 
@@ -862,7 +846,7 @@ namespace Wasteland2AccessibilityMod.States
         private void AdjustScanRadius(int delta)
         {
             scanRadius = Mathf.Clamp(scanRadius + delta, MinScanRadius, MaxScanRadius);
-            ScreenReaderManager.SpeakInterrupt($"Scan radius {scanRadius} tiles");
+            ScreenReaderManager.SpeakInterrupt(ExplorationTexts.ScanRadiusTiles(scanRadius));
         }
 
         /// <summary>
@@ -874,7 +858,7 @@ namespace Wasteland2AccessibilityMod.States
         {
             if (!cursorInitialized)
             {
-                ScreenReaderManager.SpeakInterrupt("Cursor not ready");
+                ScreenReaderManager.SpeakInterrupt(ExplorationTexts.CursorNotReady);
                 return;
             }
 
@@ -893,7 +877,7 @@ namespace Wasteland2AccessibilityMod.States
 
             if (within.Count == 0)
             {
-                ScreenReaderManager.SpeakInterrupt($"Nothing within {scanRadius} tiles of cursor");
+                ScreenReaderManager.SpeakInterrupt(ExplorationTexts.NothingWithinTilesOfCursor(scanRadius));
                 return;
             }
 
@@ -912,9 +896,9 @@ namespace Wasteland2AccessibilityMod.States
             if (extraGroups > 0) parts.RemoveRange(MaxScanNames, extraGroups);
 
             string body = string.Join(", ", parts.ToArray());
-            if (extraGroups > 0) body += $", and {extraGroups} more";
+            if (extraGroups > 0) body += ExplorationTexts.AndMore(extraGroups);
 
-            ScreenReaderManager.SpeakInterrupt($"{body}, within {scanRadius} tiles of cursor");
+            ScreenReaderManager.SpeakInterrupt(ExplorationTexts.WithinTilesOfCursor(body, scanRadius));
         }
 
         // --- Obstruction Detection ---
@@ -964,27 +948,27 @@ namespace Wasteland2AccessibilityMod.States
                 if (!FOWHelper.PassesScannerGate(nexus)) return null;
                 if (FOWHelper.RevealMode == ScannerRevealMode.RevealUnnamed &&
                     !FOWHelper.IsDiscoveredNormally(nexus))
-                    return "Unrevealed";
+                    return CommonTexts.Unrevealed;
             }
 
             // Categorize by layer
             if (layerName == "Wall" || layerName == "FadedWall")
             {
                 if (!string.IsNullOrEmpty(objectName))
-                    return "Wall, " + objectName;
-                return "Wall";
+                    return CommonTexts.WallObjectName(objectName);
+                return CommonTexts.Wall;
             }
 
             if (layerName == "Cover")
             {
                 if (!string.IsNullOrEmpty(objectName))
-                    return "Cover, " + objectName;
-                return "Cover";
+                    return ExplorationTexts.Cover(objectName);
+                return CommonTexts.Cover;
             }
 
             if (layerName == "Terrain")
             {
-                return "Terrain";
+                return CommonTexts.Terrain;
             }
 
             // For other layers, try to use the object name
@@ -995,7 +979,7 @@ namespace Wasteland2AccessibilityMod.States
             if (!string.IsNullOrEmpty(layerName))
                 return layerName;
 
-            return "Impassable";
+            return CommonTexts.Impassable;
         }
 
         // --- Actions Menu (Tab key) ---
@@ -1007,9 +991,9 @@ namespace Wasteland2AccessibilityMod.States
             if (pc != null) ExplorationActions.Fill(actions.Actions, pc, aim);
 
             if (actions.Actions.Count == 0)
-                ScreenReaderManager.SpeakInterrupt("No actions available");
+                ScreenReaderManager.SpeakInterrupt(CommonTexts.NoActionsAvailable);
             else
-                actions.Open("Actions for " + ObjectNames.OfMob(pc) + ", " + actions.Actions.Count + " items");
+                actions.Open(ExplorationTexts.ActionsForItems(ObjectNames.OfMob(pc), actions.Actions.Count));
         }
 
     }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.Helpers
 {
@@ -43,7 +44,7 @@ namespace Wasteland2AccessibilityMod.Helpers
             }
 
             // --- Buff / debuff ---
-            parts.Add(effect.positiveEffect ? "buff" : "debuff");
+            parts.Add(effect.positiveEffect ? NameTexts.Buff : NameTexts.Debuff);
 
             // --- Description ---
             if (!string.IsNullOrEmpty(effect.description) && effect.description != string.Empty)
@@ -60,8 +61,8 @@ namespace Wasteland2AccessibilityMod.Helpers
             // --- Duration remaining ---
             if (effect.expiresByTurns && effect.turnsRemaining > 0)
             {
-                string turnWord = effect.turnsRemaining == 1 ? "turn" : "turns";
-                parts.Add(effect.turnsRemaining + " " + turnWord + " remaining");
+                string turnWord = effect.turnsRemaining == 1 ? NameTexts.Turn : NameTexts.Turns;
+                parts.Add(NameTexts.TurnsRemainingTurnWordRemaining(effect.turnsRemaining, turnWord));
             }
             else if (effect.expires)
             {
@@ -71,17 +72,17 @@ namespace Wasteland2AccessibilityMod.Helpers
                     int secondsLeft = (int)(msRemaining / 1000);
                     if (secondsLeft > 0)
                     {
-                        string secWord = secondsLeft == 1 ? "second" : "seconds";
-                        parts.Add(secondsLeft + " " + secWord + " remaining");
+                        string secWord = secondsLeft == 1 ? NameTexts.Second : NameTexts.Seconds;
+                        parts.Add(NameTexts.SecondsLeftSecWordRemaining(secondsLeft, secWord));
                     }
                 }
             }
 
             // --- Removal info ---
             if (effect.surgeonCanRemove)
-                parts.Add("removable by surgeon or item");
+                parts.Add(NameTexts.RemovableBySurgeonOrItem);
             else if (effect.cannotBeRemoved)
-                parts.Add("cannot be removed");
+                parts.Add(NameTexts.CannotBeRemoved);
 
             return string.Join(", ", parts.ToArray());
         }

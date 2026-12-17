@@ -3,6 +3,7 @@ using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
 using Wasteland2AccessibilityMod.Helpers;
 using Wasteland2AccessibilityMod.Patches;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.States
 {
@@ -13,13 +14,7 @@ namespace Wasteland2AccessibilityMod.States
 
         public override string GetHelpText()
         {
-            return "World map. Arrows move the review cursor, Shift Left and Shift Right change the step size. " +
-                   "Page Up and Page Down cycle visible POIs, Ctrl Page Up and Ctrl Page Down cycle category. " +
-                   "Home jumps the cursor to the selected POI, Shift Home to the party, End gives distance and direction. " +
-                   "The right bracket key orders the party to the cursor, Enter interacts with a POI, Backspace stops the party. " +
-                   "Space says what is at the cursor, backslash repeats the last line, W reads water supply, Shift W estimates the water cost to the cursor, " +
-                   "R answers the radio, I opens character and inventory, Escape opens the pause menu. " +
-                   "F1 to F7 select party members.";
+            return WorldMapTexts.WorldMapHelp;
         }
 
         // Review cursor
@@ -61,9 +56,9 @@ namespace Wasteland2AccessibilityMod.States
 
         public override void OnActivated()
         {
-            string mapName = "Arizona";
+            string mapName = WorldMapTexts.Arizona;
             if (Application.loadedLevelName == "LosAngelesWorldMap")
-                mapName = "Los Angeles";
+                mapName = WorldMapTexts.LosAngeles;
 
             bool mapChanged = mapName != lastMapName;
             lastMapName = mapName;
@@ -82,7 +77,7 @@ namespace Wasteland2AccessibilityMod.States
                 WorldMapNavigationManager.Reset();
 
                 ScreenReaderManager.SpeakInterrupt(
-                    $"World map, {mapName}. Arrows to explore, Page Up Down for locations, Shift Left Right for step size, W for water, Shift W for water cost to cursor, step size {cursorKeys.StepSize}");
+                    WorldMapTexts.WorldMapArrowsToExplore(mapName, cursorKeys.StepSize));
             }
             else
             {
@@ -300,13 +295,13 @@ namespace Wasteland2AccessibilityMod.States
             }
             else
             {
-                ScreenReaderManager.SpeakInterrupt($"Blocked, {CardinalDirections.Names[directionIndex]}");
+                ScreenReaderManager.SpeakInterrupt(WorldMapTexts.Blocked(CardinalDirections.Names[directionIndex]));
             }
         }
 
         private string GetEmptyTileAnnouncement()
         {
-            if (WorldMapParty.Instance == null) return "Empty";
+            if (WorldMapParty.Instance == null) return CommonTexts.EmptyPhrase;
 
             Vector3 partyPos = WorldMapParty.Instance.transform.position;
             float distance = WorldMapMath.Vector2Distance(cursorPosition, partyPos);
@@ -317,11 +312,11 @@ namespace Wasteland2AccessibilityMod.States
             string radInfo = "";
             if (radLevel > 0)
             {
-                string severity = radLevel >= 3 ? "lethal" : radLevel == 2 ? "high" : "low";
-                radInfo = $", {severity} radiation";
+                string severity = radLevel >= 3 ? WorldMapTexts.Lethal : radLevel == 2 ? WorldMapTexts.High : WorldMapTexts.Low;
+                radInfo = WorldMapTexts.Radiation(severity);
             }
 
-            return $"{Mathf.RoundToInt(distance)} units {direction} from party{radInfo}";
+            return WorldMapTexts.UnitsFromParty(Mathf.RoundToInt(distance), direction, radInfo);
         }
 
         // --- Camera ---
@@ -338,7 +333,7 @@ namespace Wasteland2AccessibilityMod.States
         {
             if (WorldMapParty.Instance == null)
             {
-                ScreenReaderManager.SpeakInterrupt("Party not found");
+                ScreenReaderManager.SpeakInterrupt(WorldMapTexts.PartyNotFound);
                 return;
             }
 
@@ -348,7 +343,7 @@ namespace Wasteland2AccessibilityMod.States
             if (ModConfig.CameraFollowsCursor)
                 SnapCameraToCursor();
 
-            lastAnnouncement = "Cursor at party position";
+            lastAnnouncement = WorldMapTexts.CursorAtPartyPosition;
             ScreenReaderManager.SpeakInterrupt(lastAnnouncement);
             ModLog.Debug("[WorldMapState] Jumped cursor to party");
         }
@@ -358,7 +353,7 @@ namespace Wasteland2AccessibilityMod.States
             Vector3? selectedPos = WorldMapNavigationManager.GetSelectedPosition();
             if (selectedPos == null)
             {
-                ScreenReaderManager.SpeakInterrupt("No location selected");
+                ScreenReaderManager.SpeakInterrupt(WorldMapTexts.NoLocationSelected);
                 return;
             }
 
@@ -384,11 +379,11 @@ namespace Wasteland2AccessibilityMod.States
             string proximityAlert = WorldMapProximityAlert.CheckProximity(cursorPosition);
             if (!string.IsNullOrEmpty(proximityAlert))
             {
-                lastAnnouncement = $"Jumped to selection. {proximityAlert}";
+                lastAnnouncement = WorldMapTexts.JumpedToSelection(proximityAlert);
             }
             else
             {
-                lastAnnouncement = "Jumped to selection";
+                lastAnnouncement = WorldMapTexts.JumpedToSelectionPhrase;
             }
             ScreenReaderManager.SpeakInterrupt(lastAnnouncement);
 
@@ -402,7 +397,7 @@ namespace Wasteland2AccessibilityMod.States
             Vector3? selectedPos = WorldMapNavigationManager.GetSelectedPosition();
             if (selectedPos == null)
             {
-                ScreenReaderManager.SpeakInterrupt("No location selected");
+                ScreenReaderManager.SpeakInterrupt(WorldMapTexts.NoLocationSelected);
                 return;
             }
 
@@ -410,9 +405,9 @@ namespace Wasteland2AccessibilityMod.States
             string direction = DirectionHelper.GetDirectionDescription(cursorPosition, selectedPos.Value);
 
             WorldMapPOI poi = WorldMapNavigationManager.GetSelectedPOI();
-            string name = poi != null ? WorldMapNavigationManager.GetPOIName(poi) : "Selected location";
+            string name = poi != null ? WorldMapNavigationManager.GetPOIName(poi) : WorldMapTexts.SelectedLocation;
 
-            lastAnnouncement = $"{name}, {Mathf.RoundToInt(distance)} units, {direction} from cursor";
+            lastAnnouncement = WorldMapTexts.UnitsFromCursor(name, Mathf.RoundToInt(distance), direction);
             ScreenReaderManager.SpeakInterrupt(lastAnnouncement);
         }
 
@@ -420,7 +415,7 @@ namespace Wasteland2AccessibilityMod.States
         {
             if (!MonoBehaviourSingleton<Game>.HasInstance())
             {
-                ScreenReaderManager.SpeakInterrupt("Water info unavailable");
+                ScreenReaderManager.SpeakInterrupt(WorldMapTexts.WaterInfoUnavailable);
                 return;
             }
 
@@ -428,7 +423,7 @@ namespace Wasteland2AccessibilityMod.States
             int current = Mathf.FloorToInt(game.water);
             int max = Mathf.FloorToInt(game.GetMaxWater());
 
-            lastAnnouncement = $"Water, {current} of {max}";
+            lastAnnouncement = WorldMapTexts.WaterOf(current, max);
             ScreenReaderManager.SpeakInterrupt(lastAnnouncement);
         }
 
@@ -437,7 +432,7 @@ namespace Wasteland2AccessibilityMod.States
             var party = WorldMapParty.Instance;
             if (party == null)
             {
-                ScreenReaderManager.SpeakInterrupt("Party not found");
+                ScreenReaderManager.SpeakInterrupt(WorldMapTexts.PartyNotFound);
                 return;
             }
 
@@ -445,19 +440,19 @@ namespace Wasteland2AccessibilityMod.States
             float sampleDistance = party.sampleDistance;
             if (sampleDistance <= 0)
             {
-                ScreenReaderManager.SpeakInterrupt("Water cost unavailable");
+                ScreenReaderManager.SpeakInterrupt(WorldMapTexts.WaterCostUnavailable);
                 return;
             }
 
             int estimatedCost = Mathf.CeilToInt(distance / sampleDistance);
 
-            string costInfo = $"Estimated {estimatedCost} water to cursor";
+            string costInfo = WorldMapTexts.EstimatedWaterToCursor(estimatedCost);
 
             if (MonoBehaviourSingleton<Game>.HasInstance())
             {
                 int current = Mathf.FloorToInt(MonoBehaviourSingleton<Game>.GetInstance().water);
                 int remaining = current - estimatedCost;
-                costInfo += $", {current} available, {remaining} remaining";
+                costInfo += WorldMapTexts.AvailableRemaining(current, remaining);
             }
 
             lastAnnouncement = costInfo;
@@ -468,7 +463,7 @@ namespace Wasteland2AccessibilityMod.States
         {
             if (WorldMapParty.Instance == null)
             {
-                ScreenReaderManager.SpeakInterrupt("Party not found");
+                ScreenReaderManager.SpeakInterrupt(WorldMapTexts.PartyNotFound);
                 return;
             }
 
@@ -476,7 +471,7 @@ namespace Wasteland2AccessibilityMod.States
             float distance = WorldMapMath.Vector2Distance(cursorPosition, partyPos);
             string direction = DirectionHelper.GetDirectionDescription(cursorPosition, partyPos);
 
-            lastAnnouncement = $"Party, {Mathf.RoundToInt(distance)} units, {direction} from cursor";
+            lastAnnouncement = WorldMapTexts.PartyUnitsFromCursor(Mathf.RoundToInt(distance), direction);
             ScreenReaderManager.SpeakInterrupt(lastAnnouncement);
         }
 
@@ -487,7 +482,7 @@ namespace Wasteland2AccessibilityMod.States
             var party = WorldMapParty.Instance;
             if (party == null)
             {
-                ScreenReaderManager.SpeakInterrupt("Party not available");
+                ScreenReaderManager.SpeakInterrupt(WorldMapTexts.PartyNotAvailable);
                 return;
             }
 
@@ -495,7 +490,7 @@ namespace Wasteland2AccessibilityMod.States
             NavMeshHit hit;
             if (!NavMesh.SamplePosition(cursorPosition, out hit, 15f, 1))
             {
-                ScreenReaderManager.SpeakInterrupt("Cannot move to this position");
+                ScreenReaderManager.SpeakInterrupt(WorldMapTexts.CannotMoveToThisPosition);
                 return;
             }
 
@@ -503,14 +498,14 @@ namespace Wasteland2AccessibilityMod.States
             var path = new NavMeshPath();
             if (!party.navMeshAgent.CalculatePath(hit.position, path) || path.status != NavMeshPathStatus.PathComplete)
             {
-                ScreenReaderManager.SpeakInterrupt("Cannot move to this position");
+                ScreenReaderManager.SpeakInterrupt(WorldMapTexts.CannotMoveToThisPosition);
                 return;
             }
             int waterCost = party.CalculatePath(hit.position, false, null);
             string radiationWarning = path.corners.Length > 1 ? WorldMapProximityAlert.CheckPathForRadiation(path.corners) : "";
 
             // Build announcement
-            string announcement = $"Moving party, {waterCost} water";
+            string announcement = WorldMapTexts.MovingPartyWater(waterCost);
             if (!string.IsNullOrEmpty(radiationWarning))
                 announcement += $". {radiationWarning}";
 
@@ -535,12 +530,12 @@ namespace Wasteland2AccessibilityMod.States
                 // when it sees the poll-detected stop a moment later.
                 PartyStopMonitor.SuppressNextStop();
                 party.StopAndClear();
-                ScreenReaderManager.SpeakInterrupt("Party stopped");
+                ScreenReaderManager.SpeakInterrupt(CommonTexts.PartyStopped);
                 ModLog.Debug("[WorldMapState] Party stopped");
             }
             else
             {
-                ScreenReaderManager.SpeakInterrupt("Party is not moving");
+                ScreenReaderManager.SpeakInterrupt(WorldMapTexts.PartyIsNotMoving);
             }
         }
 
@@ -557,7 +552,7 @@ namespace Wasteland2AccessibilityMod.States
 
             if (pois == null || pois.Length == 0)
             {
-                ScreenReaderManager.SpeakInterrupt("No locations found");
+                ScreenReaderManager.SpeakInterrupt(WorldMapTexts.NoLocationsFound);
                 return;
             }
 
@@ -583,11 +578,11 @@ namespace Wasteland2AccessibilityMod.States
                 {
                     string name = WorldMapNavigationManager.GetPOIName(closestPOI);
                     ScreenReaderManager.SpeakInterrupt(
-                        $"{name} is {Mathf.RoundToInt(closestDistance)} units away, too far to interact");
+                        WorldMapTexts.IsUnitsAwayTooFar(name, Mathf.RoundToInt(closestDistance)));
                 }
                 else
                 {
-                    ScreenReaderManager.SpeakInterrupt("No location within reach");
+                    ScreenReaderManager.SpeakInterrupt(WorldMapTexts.NoLocationWithinReach);
                 }
                 return;
             }
@@ -604,7 +599,7 @@ namespace Wasteland2AccessibilityMod.States
                 // Party is at the POI - interact directly
                 closestPOI.OnClick();
                 closestPOI.Instigate();
-                ScreenReaderManager.SpeakInterrupt($"Entering {poiName}");
+                ScreenReaderManager.SpeakInterrupt(WorldMapTexts.Entering(poiName));
                 ModLog.Debug($"[WorldMapState] Instigating POI: {poiName}");
             }
             else
@@ -614,7 +609,7 @@ namespace Wasteland2AccessibilityMod.States
                 int waterCost = party.CalculatePath(closestPOI.transform.position, false, closestPOI);
                 party.StartMoving();
 
-                ScreenReaderManager.SpeakInterrupt($"Moving to {poiName}, {waterCost} water");
+                ScreenReaderManager.SpeakInterrupt(WorldMapTexts.MovingToWater(poiName, waterCost));
                 ModLog.Debug($"[WorldMapState] Pathing to POI: {poiName}, water: {waterCost}");
             }
         }
@@ -626,7 +621,7 @@ namespace Wasteland2AccessibilityMod.States
             var parts = new List<string>();
 
             // Step size
-            parts.Add($"Step size {cursorKeys.StepSize}");
+            parts.Add(WorldMapTexts.StepSize(cursorKeys.StepSize));
 
             // Distance from party
             if (WorldMapParty.Instance != null)
@@ -634,15 +629,15 @@ namespace Wasteland2AccessibilityMod.States
                 Vector3 partyPos = WorldMapParty.Instance.transform.position;
                 float partyDist = WorldMapMath.Vector2Distance(cursorPosition, partyPos);
                 string partyDir = DirectionHelper.GetDirectionDescription(partyPos, cursorPosition);
-                parts.Add($"{Mathf.RoundToInt(partyDist)} units {partyDir} from party");
+                parts.Add(WorldMapTexts.PartyDistUnitsPartyDirFromParty(Mathf.RoundToInt(partyDist), partyDir));
             }
 
             // Radiation at cursor
             int radLevel = WorldMapProximityAlert.GetRadiationLevelAtPoint(cursorPosition);
             if (radLevel > 0)
             {
-                string severity = radLevel >= 3 ? "lethal" : radLevel == 2 ? "high" : "low";
-                parts.Add($"In level {radLevel} {severity} radiation");
+                string severity = radLevel >= 3 ? WorldMapTexts.Lethal : radLevel == 2 ? WorldMapTexts.High : WorldMapTexts.Low;
+                parts.Add(WorldMapTexts.InLevelRadiation(radLevel, severity));
             }
 
             // Nearest POI
@@ -672,7 +667,7 @@ namespace Wasteland2AccessibilityMod.States
                 {
                     string name = WorldMapNavigationManager.GetPOIName(nearest);
                     string dir = DirectionHelper.GetDirectionDescription(cursorPosition, nearest.transform.position);
-                    parts.Add($"Nearest: {name}, {Mathf.RoundToInt(nearestDist)} units, {dir}");
+                    parts.Add(WorldMapTexts.NearestUnits(name, Mathf.RoundToInt(nearestDist), dir));
                 }
             }
 

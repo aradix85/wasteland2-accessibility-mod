@@ -4,6 +4,7 @@ using MelonLoader;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
 using Wasteland2AccessibilityMod.Helpers;
+using Wasteland2AccessibilityMod.Texts;
 using Object = UnityEngine.Object;
 
 namespace Wasteland2AccessibilityMod.States
@@ -31,7 +32,7 @@ namespace Wasteland2AccessibilityMod.States
 
         public override string GetHelpText()
         {
-            return "Game over. Up and Down choose between the options, Enter selects.";
+            return MenuTexts.GameOverHelp;
         }
 
         private GameOverScreen cachedScreen;
@@ -95,7 +96,7 @@ namespace Wasteland2AccessibilityMod.States
                     ? UITextExtractor.CleanText(cachedScreen.deathLabel.text)
                     : "";
                 ScreenReaderManager.SpeakInterrupt(
-                    string.IsNullOrEmpty(death) ? "Game over" : "Game over. " + death);
+                    string.IsNullOrEmpty(death) ? MenuTexts.GameOver : MenuTexts.GameOverDeath(death));
             }
 
             // The option buttons live inside containerObject, which only becomes active
@@ -131,7 +132,7 @@ namespace Wasteland2AccessibilityMod.States
             if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
             {
                 var opt = options[index];
-                ScreenReaderManager.SpeakInterrupt(opt.Label + " selected");
+                ScreenReaderManager.SpeakInterrupt(MenuTexts.Selected(opt.Label));
                 try { opt.Activate?.Invoke(); }
                 catch (Exception ex) { MelonLogger.Error($"[GameOverState] Option '{opt.Label}' failed: {ex.Message}"); }
                 return true;
@@ -185,15 +186,15 @@ namespace Wasteland2AccessibilityMod.States
         {
             if (options.Count == 0) return;
             index = 0;
-            string countPart = options.Count > 1 ? $", 1 of {options.Count}" : "";
+            string countPart = options.Count > 1 ? MenuTexts.Number1OfCount(options.Count) : "";
             ScreenReaderManager.SpeakInterrupt(
-                $"{options[0].Label}{countPart}. Up and Down to choose, Enter to select.");
+                MenuTexts.UpAndDownToChoose(options[0].Label, countPart));
         }
 
         private void AnnounceOption()
         {
             if (index < 0 || index >= options.Count) return;
-            string countPart = options.Count > 1 ? $", {index + 1} of {options.Count}" : "";
+            string countPart = options.Count > 1 ? MenuTexts.IndexOfCount(index, options.Count) : "";
             ScreenReaderManager.SpeakInterrupt(options[index].Label + countPart);
         }
     }

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.States
 {
@@ -13,7 +14,7 @@ namespace Wasteland2AccessibilityMod.States
         public ItemInfoPanel()
         {
             browser = new ListBrowser(() => lines.Count, () => ScreenReaderManager.SpeakInterrupt(
-                lines[browser.Index] + ", " + (browser.Index + 1) + " of " + lines.Count), sideways: false);
+                CommonTexts.LineIndexOfCount(lines[browser.Index], browser.Index + 1, lines.Count)), sideways: false);
         }
 
         public bool IsOpen { get; private set; }
@@ -23,8 +24,7 @@ namespace Wasteland2AccessibilityMod.States
             lines = itemLines;
             IsOpen = true;
             browser.Index = 0;
-            ScreenReaderManager.SpeakInterrupt("Item info: " + lines[0] + ", " + lines.Count +
-                " lines, use up and down to browse, escape to close");
+            ScreenReaderManager.SpeakInterrupt(ItemTexts.ItemInfoLinesUseUp(lines[0], lines.Count));
         }
 
         public void Reset()
@@ -38,7 +38,7 @@ namespace Wasteland2AccessibilityMod.States
             if (!Input.GetKeyDown(KeyCode.Escape) && !Input.GetKeyDown(KeyCode.I)) return;
 
             Reset();
-            ScreenReaderManager.SpeakInterrupt("Closed item info");
+            ScreenReaderManager.SpeakInterrupt(ItemTexts.ClosedItemInfo);
         }
 
         /// <summary>What the game writes about the item, apart from its numbers.</summary>
@@ -53,7 +53,7 @@ namespace Wasteland2AccessibilityMod.States
             string description = UITextExtractor.CleanText(
                 Language.Localize(item.template.description, false, false, string.Empty));
             ScreenReaderManager.SpeakInterrupt(
-                string.IsNullOrEmpty(description) ? "No description available" : description);
+                string.IsNullOrEmpty(description) ? CommonTexts.NoDescriptionAvailable : description);
         }
     }
 }

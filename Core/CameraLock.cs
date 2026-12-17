@@ -1,5 +1,6 @@
 using HarmonyLib;
 using UnityEngine;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.Core
 {
@@ -36,11 +37,11 @@ namespace Wasteland2AccessibilityMod.Core
             if (IsLocked)
             {
                 CaptureCurrentRotation();
-                ScreenReaderManager.SpeakInterrupt("Camera locked");
+                ScreenReaderManager.SpeakInterrupt(ExplorationTexts.CameraLocked);
             }
             else
             {
-                ScreenReaderManager.SpeakInterrupt("Camera unlocked");
+                ScreenReaderManager.SpeakInterrupt(ExplorationTexts.CameraUnlocked);
             }
 
             ModLog.Debug($"[CameraLock] Toggled - Locked: {IsLocked}");

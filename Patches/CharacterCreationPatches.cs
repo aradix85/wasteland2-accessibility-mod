@@ -1,5 +1,6 @@
 using HarmonyLib;
 using Wasteland2AccessibilityMod.Core;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.Patches
 {
@@ -46,14 +47,14 @@ namespace Wasteland2AccessibilityMod.Patches
                     // Announce the difficulty name and description
                     string difficultyName = difficultyLevel switch
                     {
-                        GameDifficulty.Easy => "Rookie",
-                        GameDifficulty.Normal => "Seasoned",
-                        GameDifficulty.Hard => "Ranger",
-                        GameDifficulty.VeryHard => "Legend",
-                        _ => "Unknown"
+                        GameDifficulty.Easy => CommonTexts.Rookie,
+                        GameDifficulty.Normal => CommonTexts.Seasoned,
+                        GameDifficulty.Hard => CommonTexts.Ranger,
+                        GameDifficulty.VeryHard => CommonTexts.Legend,
+                        _ => CommonTexts.Unknown
                     };
 
-                    string announcement = $"{difficultyName}, {(int)difficultyLevel + 1} of 4. {cleanedText}";
+                    string announcement = CharacterTexts.Of4(difficultyName, (int)difficultyLevel + 1, cleanedText);
                     ScreenReaderManager.SpeakInterrupt(announcement);
                 }
             }
@@ -95,7 +96,7 @@ namespace Wasteland2AccessibilityMod.Patches
                 string announcement = skillName;
                 if (!string.IsNullOrEmpty(skillLevel))
                 {
-                    announcement += $", Level {skillLevel}";
+                    announcement += CharacterTexts.LevelSkillLevel(skillLevel);
                 }
 
                 ScreenReaderManager.Speak(announcement);

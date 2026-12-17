@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
 using Wasteland2AccessibilityMod.Helpers;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.States
 {
@@ -33,10 +34,7 @@ namespace Wasteland2AccessibilityMod.States
 
         public override string GetHelpText()
         {
-            return "Companion join screen. Up and Down move through the recruit and your current followers. " +
-                   "Enter accepts the recruit, or dismisses the selected follower after a confirmation. " +
-                   "I reads the selected character's biography and stats, Tab repeats the current line, " +
-                   "C summarises party space, Escape declines and closes.";
+            return CharacterTexts.CNPCInfoHelp;
         }
 
         // One row of the screen: either the recruit being offered or a current follower.
@@ -111,7 +109,7 @@ namespace Wasteland2AccessibilityMod.States
                 if (index < 0 && rows.Count > 0) index = 0;
 
                 if (rows.Count == 0)
-                    ScreenReaderManager.SpeakInterrupt("No followers left");
+                    ScreenReaderManager.SpeakInterrupt(CharacterTexts.NoFollowersLeft);
                 else
                     AnnounceCurrent(force: true);
                 return;
@@ -184,7 +182,7 @@ namespace Wasteland2AccessibilityMod.States
             {
                 var prospectPC = EntryCompanion.Get(menu.prospectiveCNPCEntry);
                 string name = ResolveName(prospectPC);
-                if (string.IsNullOrEmpty(name) || name == "Unknown")
+                if (string.IsNullOrEmpty(name) || name == CommonTexts.Unknown)
                     name = ResolveProspectNameFromMenu(menu) ?? name;
 
                 rows.Add(new Row
@@ -224,7 +222,7 @@ namespace Wasteland2AccessibilityMod.States
 
         private string ResolveName(PC pc)
         {
-            if (pc == null || pc.pcTemplate == null) return "Unknown";
+            if (pc == null || pc.pcTemplate == null) return CommonTexts.Unknown;
             return UITextExtractor.CleanText(
                 Language.Localize(pc.pcTemplate.displayName, false, false, string.Empty));
         }
@@ -241,7 +239,7 @@ namespace Wasteland2AccessibilityMod.States
 
         private void Move(int delta)
         {
-            if (rows.Count == 0) { ScreenReaderManager.SpeakInterrupt("Nothing to select"); return; }
+            if (rows.Count == 0) { ScreenReaderManager.SpeakInterrupt(CharacterTexts.NothingToSelect); return; }
             int next = index + delta;
             if (next < 0) next = 0;
             if (next >= rows.Count) next = rows.Count - 1;
@@ -269,19 +267,17 @@ namespace Wasteland2AccessibilityMod.States
             BuildRows();
             isDirty = false;
 
-            string prospect = rows.Count > 0 && rows[0].IsProspect ? rows[0].Name : "Someone";
+            string prospect = rows.Count > 0 && rows[0].IsProspect ? rows[0].Name : CharacterTexts.Someone;
             int followers = 0;
             foreach (var row in rows) if (!row.IsProspect) followers++;
 
             bool hasRoom = HasRoomInParty();
             string space = hasRoom
-                ? "There is room in your party"
-                : "Your party is full, dismiss a follower to make room";
+                ? CharacterTexts.ThereIsRoomInYour
+                : CharacterTexts.YourPartyIsFullDismiss;
 
             ScreenReaderManager.SpeakInterrupt(
-                prospect + " would like to join your party. " + space + ". " +
-                followers + (followers == 1 ? " current follower" : " current followers") +
-                ". Up and Down to browse, Enter to accept or dismiss, I for details, Escape to decline");
+                CharacterTexts.WouldLikeToJoinYour(prospect, space, followers));
 
             if (rows.Count > 0)
             {
@@ -310,14 +306,14 @@ namespace Wasteland2AccessibilityMod.States
 
             if (row.IsProspect)
             {
-                parts.Add("wants to join");
+                parts.Add(CharacterTexts.WantsToJoin);
                 parts.Add(HasRoomInParty()
-                    ? "Enter to accept"
-                    : "party full, dismiss someone first");
+                    ? CharacterTexts.EnterToAccept
+                    : CharacterTexts.PartyFullDismissSomeoneFirst);
             }
             else
             {
-                parts.Add("current follower");
+                parts.Add(CharacterTexts.CurrentFollower);
 
                 // Rogue chance is the number this screen is really for, and vanilla buries
                 // it in a hover tooltip (INV_MainPanel.cs:143 builds the same figure).
@@ -327,12 +323,12 @@ namespace Wasteland2AccessibilityMod.States
                 // CHA_CNPCEntry disables its own Dismiss button for a downed companion
                 // (CHA_CNPCEntry.cs:69) without saying why.
                 if (row.Companion != null && row.Companion.healthState >= PC.HealthState.Unconscious)
-                    parts.Add("unconscious, can't be dismissed");
+                    parts.Add(CharacterTexts.UnconsciousCantBeDismissed);
                 else
-                    parts.Add("Enter to dismiss");
+                    parts.Add(CharacterTexts.EnterToDismiss);
             }
 
-            parts.Add((index + 1) + " of " + rows.Count);
+            parts.Add(CommonTexts.IndexOfCount(index, rows.Count));
             return string.Join(", ", parts.ToArray());
         }
 
@@ -340,7 +336,7 @@ namespace Wasteland2AccessibilityMod.States
         {
             var cnpc = pc as CNPC;
             if (cnpc == null || cnpc.cnpcTemplate == null) return null;
-            return "rogue chance " + Mathf.RoundToInt(cnpc.GetRogueChance()) + "%";
+            return CharacterTexts.RogueChance(Mathf.RoundToInt(cnpc.GetRogueChance()));
         }
 
         private void AnnouncePartySpace()
@@ -358,9 +354,7 @@ namespace Wasteland2AccessibilityMod.States
             }
 
             ScreenReaderManager.SpeakInterrupt(
-                "Party has " + size + (size == 1 ? " member" : " members") + ", " +
-                cnpcs + (cnpcs == 1 ? " companion" : " companions") + ". " +
-                (HasRoomInParty() ? "There is room for one more" : "Party is full"));
+                CharacterTexts.PartyHas(size, cnpcs, HasRoomInParty()));
         }
 
         private static bool HasRoomInParty()
@@ -384,11 +378,11 @@ namespace Wasteland2AccessibilityMod.States
                 if (!HasRoomInParty())
                 {
                     ScreenReaderManager.SpeakInterrupt(
-                        "Your party is full. Dismiss a follower first, then accept " + row.Name);
+                        CharacterTexts.YourPartyIsFullDismissA(row.Name));
                     return;
                 }
 
-                ScreenReaderManager.SpeakInterrupt(row.Name + " joins your party");
+                ScreenReaderManager.SpeakInterrupt(CharacterTexts.JoinsYourParty(row.Name));
                 ModLog.Debug("[CNPCInfoState] Accepting " + row.Name);
                 menu.OnAcceptClicked();
                 return;
@@ -401,7 +395,7 @@ namespace Wasteland2AccessibilityMod.States
         {
             if (row.Entry == null)
             {
-                ScreenReaderManager.SpeakInterrupt("Dismiss unavailable");
+                ScreenReaderManager.SpeakInterrupt(CommonTexts.DismissUnavailable);
                 return;
             }
 
@@ -410,18 +404,18 @@ namespace Wasteland2AccessibilityMod.States
             {
                 // OnDismissClicked would raise its own modal here; saying it directly is
                 // faster and the modal still follows if the click gets that far.
-                ScreenReaderManager.SpeakInterrupt("You can't dismiss a party member during combat");
+                ScreenReaderManager.SpeakInterrupt(CommonTexts.YouCantDismissAParty);
                 return;
             }
 
             if (row.Companion != null && row.Companion.healthState >= PC.HealthState.Unconscious)
             {
                 ScreenReaderManager.SpeakInterrupt(
-                    "You can't dismiss " + row.Name + " while they are unconscious");
+                    CommonTexts.YouCantDismissWhileThey(row.Name));
                 return;
             }
 
-            ScreenReaderManager.SpeakInterrupt("Dismissing " + row.Name);
+            ScreenReaderManager.SpeakInterrupt(CharacterTexts.Dismissing(row.Name));
             ModLog.Debug("[CNPCInfoState] Dismiss requested for " + row.Name);
 
             // Vanilla's own flow: raises the "Are you sure?" ModalMessageMenu (whose text
@@ -440,7 +434,7 @@ namespace Wasteland2AccessibilityMod.States
 
             var row = rows.Count > 0 && rows[0].IsProspect ? rows[0] : null;
             ScreenReaderManager.SpeakInterrupt(
-                row != null ? "Declining " + row.Name : "Closing");
+                row != null ? CharacterTexts.Declining(row.Name) : CharacterTexts.Closing);
             ModLog.Debug("[CNPCInfoState] Declining");
 
             menu.OnDeclineClicked();
@@ -454,7 +448,7 @@ namespace Wasteland2AccessibilityMod.States
             if (row == null) return;
 
             infoLines.Clear();
-            infoLines.Add(row.Name + (row.IsProspect ? ", prospective companion" : ", current follower"));
+            infoLines.Add(CharacterTexts.Companion(row.Name, row.IsProspect));
 
             if (row.Companion != null)
             {
@@ -471,17 +465,17 @@ namespace Wasteland2AccessibilityMod.States
 
                 infoLines.AddRange(
                     CharacterAnnouncementHelper.BuildPartyMemberInfoLines(row.Companion, false));
-                AddStats("Attributes: ", row.Entry.attributeList.attributeGrid);
-                AddStats("Skills: ", row.Entry.skillList.skillGrid);
+                AddStats(CharacterTexts.AttributesPhrase, row.Entry.attributeList.attributeGrid);
+                AddStats(CharacterTexts.SkillsPhrase, row.Entry.skillList.skillGrid);
             }
 
             if (infoLines.Count <= 1)
-                infoLines.Add("No further details available");
+                infoLines.Add(CharacterTexts.NoFurtherDetailsAvailable);
 
             isInfoBrowsing = true;
             infoIndex = 0;
             ScreenReaderManager.SpeakInterrupt(
-                infoLines[0] + ". Up and Down to read, Escape to go back, " + infoLines.Count + " lines");
+                CharacterTexts.UpAndDownToRead(infoLines[0], infoLines.Count));
         }
 
         private void AddStats(string header, UIGrid grid)
@@ -499,7 +493,7 @@ namespace Wasteland2AccessibilityMod.States
                 isInfoBrowsing = false;
                 infoLines.Clear();
                 infoIndex = -1;
-                ScreenReaderManager.SpeakInterrupt("Closed details");
+                ScreenReaderManager.SpeakInterrupt(CharacterTexts.ClosedDetails);
                 AnnounceCurrent(force: true, interrupt: false);
                 return true;
             }
@@ -517,7 +511,7 @@ namespace Wasteland2AccessibilityMod.States
             int next = Mathf.Clamp(infoIndex + delta, 0, infoLines.Count - 1);
             if (next == infoIndex)
             {
-                ScreenReaderManager.SpeakInterrupt(delta < 0 ? "Top" : "End");
+                ScreenReaderManager.SpeakInterrupt(delta < 0 ? CharacterTexts.Top : CharacterTexts.End);
                 return;
             }
             infoIndex = next;
@@ -528,7 +522,7 @@ namespace Wasteland2AccessibilityMod.States
         {
             if (infoIndex < 0 || infoIndex >= infoLines.Count) return;
             ScreenReaderManager.SpeakInterrupt(
-                infoLines[infoIndex] + ", " + (infoIndex + 1) + " of " + infoLines.Count);
+                CharacterTexts.InfoLineInfoIndexOfCount(infoLines[infoIndex], infoIndex, infoLines.Count));
         }
     }
 }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Wasteland2AccessibilityMod.Core;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.States
 {
@@ -66,7 +67,7 @@ namespace Wasteland2AccessibilityMod.States
             MenuAction action = Actions[browser.Index];
             if (!action.IsEnabled)
             {
-                ScreenReaderManager.SpeakInterrupt(action.Label + ", unavailable");
+                ScreenReaderManager.SpeakInterrupt(ExplorationTexts.Unavailable(action.Label));
                 return;
             }
 
@@ -80,8 +81,8 @@ namespace Wasteland2AccessibilityMod.States
             MenuAction action = Actions[browser.Index];
             string line = action.Label;
             if (!string.IsNullOrEmpty(action.Status)) line += ", " + action.Status;
-            if (!action.IsEnabled) line += ", unavailable";
-            return line + ", " + (browser.Index + 1) + " of " + Actions.Count;
+            if (!action.IsEnabled) line += ExplorationTexts.UnavailableSuffix;
+            return CommonTexts.LineIndexOfCount(line, browser.Index + 1, Actions.Count);
         }
     }
 }

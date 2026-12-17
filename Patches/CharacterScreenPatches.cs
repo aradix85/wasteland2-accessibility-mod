@@ -1,6 +1,7 @@
 using System;
 using HarmonyLib;
 using Wasteland2AccessibilityMod.States;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.Patches
 {
@@ -45,7 +46,7 @@ namespace Wasteland2AccessibilityMod.Patches
             {
                 string points = UITextExtractor.CleanText(__instance.pointsRemainingLabel.text);
                 if (!string.IsNullOrEmpty(points) && points != "0")
-                    ScreenReaderManager.Speak(points + " attribute points available");
+                    ScreenReaderManager.Speak(CharacterTexts.AttributePointsAvailable(points));
             }
         }
     }
@@ -68,7 +69,7 @@ namespace Wasteland2AccessibilityMod.Patches
                 if (__instance.apLabel != null)
                 {
                     string apText = UITextExtractor.CleanText(__instance.apLabel.text);
-                    string announcement = $"Action Points {apText}";
+                    string announcement = CharacterTexts.ActionPoints(apText);
                     ScreenReaderManager.Speak(announcement);
                 }
             }
@@ -146,7 +147,7 @@ namespace Wasteland2AccessibilityMod.Patches
             {
                 string points = UITextExtractor.CleanText(__instance.pointsRemainingLabel.text);
                 if (!string.IsNullOrEmpty(points) && points != "0")
-                    ScreenReaderManager.Speak(points + " skill points available");
+                    ScreenReaderManager.Speak(CharacterTexts.SkillPointsAvailable(points));
             }
         }
     }
@@ -188,7 +189,7 @@ namespace Wasteland2AccessibilityMod.Patches
                 if (__instance.nameLabel != null)
                 {
                     string skillName = UITextExtractor.CleanText(__instance.nameLabel.text);
-                    string announcement = $"{skillName} level {__instance.GetDisplayValue()}";
+                    string announcement = CharacterTexts.SkillNameLevelDisplayValue(skillName, __instance.GetDisplayValue());
                     ScreenReaderManager.Speak(announcement);
                 }
             }

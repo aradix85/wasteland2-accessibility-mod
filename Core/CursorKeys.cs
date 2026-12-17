@@ -1,4 +1,5 @@
 using UnityEngine;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.Core
 {
@@ -43,7 +44,7 @@ namespace Wasteland2AccessibilityMod.Core
 
             StepSize = size;
             lastStepChangeTime = Time.unscaledTime;
-            ScreenReaderManager.SpeakInterrupt("Step size " + StepSize);
+            ScreenReaderManager.SpeakInterrupt(ExplorationTexts.StepSize(StepSize));
             return true;
         }
 

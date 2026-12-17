@@ -7,6 +7,7 @@ using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
 using Wasteland2AccessibilityMod.Helpers;
 using Wasteland2AccessibilityMod.Patches;
+using Wasteland2AccessibilityMod.Texts;
 using Object = UnityEngine.Object;
 
 namespace Wasteland2AccessibilityMod.States
@@ -23,11 +24,7 @@ namespace Wasteland2AccessibilityMod.States
 
         public override string GetHelpText()
         {
-            return "Menu. Up and Down move, Enter activates, Escape closes. " +
-                   "Left and Right adjust the focused control, with Shift for a ten percent jump " +
-                   "and Control for twenty five percent. Tab says which menu this is and where you are, " +
-                   "Page Up and Page Down switch Options tabs, I explains the focused option, Delete removes the selected save. " +
-                   "In the save-name field, type a name, Enter saves, Escape cancels and restores the prior name.";
+            return MenuTexts.GenericMenuHelp;
         }
 
         // Track the last selected object to detect changes
@@ -123,7 +120,7 @@ namespace Wasteland2AccessibilityMod.States
                         cachedSaveLoadScreen.nameInput.SetSilently(editingOriginalValue);
                     }
                     ModLog.Debug("[GenericMenuState] Exited editing (Escape)");
-                    ScreenReaderManager.SpeakInterrupt("Cancelled");
+                    ScreenReaderManager.SpeakInterrupt(CommonTexts.Cancelled);
                     return true;
                 }
                 if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
@@ -136,7 +133,7 @@ namespace Wasteland2AccessibilityMod.States
                     }
                     string value = cachedSaveLoadScreen.nameInput.value;
                     ModLog.Debug($"[GenericMenuState] Exited editing (Enter), value='{value}'");
-                    ScreenReaderManager.SpeakInterrupt(!string.IsNullOrEmpty(value) ? $"Saving as {value}" : "Confirmed");
+                    ScreenReaderManager.SpeakInterrupt(!string.IsNullOrEmpty(value) ? MenuTexts.SavingAs(value) : CommonTexts.Confirmed);
 
                     // Sync nameInput.value through the public setter so OnSaveClicked reads
                     // the correct value from GetTrimmedSaveName(). The value is already in mValue
@@ -193,7 +190,7 @@ namespace Wasteland2AccessibilityMod.States
                         if (currentValue.Length > 0)
                             ScreenReaderManager.SpeakInterrupt(currentValue[currentValue.Length - 1].ToString());
                         else
-                            ScreenReaderManager.SpeakInterrupt("empty");
+                            ScreenReaderManager.SpeakInterrupt(CommonTexts.Empty);
                         ModLog.Debug($"[GenericMenuState] Save name edited: '{currentValue}'");
                     }
                 }
@@ -409,19 +406,19 @@ namespace Wasteland2AccessibilityMod.States
 
             if (cachedSaveLoadScreen != null)
             {
-                menuName = cachedSaveLoadScreen.IsLoading() ? "Load Game" : "Save Game";
-                menuName += ". Delete key to delete a save";
+                menuName = cachedSaveLoadScreen.IsLoading() ? MenuTexts.LoadGame : MenuTexts.SaveGame;
+                menuName += MenuTexts.DeleteKeyToDeleteA;
             }
             else if (cachedOptionsMenu != null)
             {
-                menuName = "Options, " + GetActiveTabName(cachedOptionsMenu);
-                menuName += ". Page Up and Page Down to switch tabs";
+                menuName = MenuTexts.Options(GetActiveTabName(cachedOptionsMenu));
+                menuName += MenuTexts.PageUpAndPageDown;
             }
             else if (cachedSkillUseMenu != null)
             {
                 menuName = cachedSkillUseMenu.titleLabel != null
                     ? UITextExtractor.CleanText(cachedSkillUseMenu.titleLabel.text)
-                    : "Select an Item To Use";
+                    : MenuTexts.SelectAnItemToUse;
             }
             else if (topScreen is PCDeathScreen pcDeathScreen)
             {
@@ -429,8 +426,8 @@ namespace Wasteland2AccessibilityMod.States
                     ? UITextExtractor.CleanText(pcDeathScreen.epitaphLabel.text)
                     : "";
                 menuName = string.IsNullOrEmpty(epitaph)
-                    ? "Character death. Press Escape or Enter to close."
-                    : $"Character death. {epitaph} Press Escape or Enter to close.";
+                    ? MenuTexts.CharacterDeathPressEscapeOr
+                    : MenuTexts.CharacterDeathEpitaphPressEscape(epitaph);
             }
             else
             {
@@ -470,11 +467,11 @@ namespace Wasteland2AccessibilityMod.States
         {
             return new[]
             {
-                new OptionsTab { Name = "Gameplay", Panel = menu.gameplayPanel, Button = menu.gameplayButton },
-                new OptionsTab { Name = "Display", Panel = menu.displayPanel, Button = menu.displayButton },
-                new OptionsTab { Name = "Controls", Panel = menu.controlsPanel, Button = menu.controlsButton },
-                new OptionsTab { Name = "Audio", Panel = menu.audioPanel, Button = menu.audioButton },
-                new OptionsTab { Name = "Modding", Panel = menu.moddingPanel, Button = menu.moddingButton }
+                new OptionsTab { Name = MenuTexts.Gameplay, Panel = menu.gameplayPanel, Button = menu.gameplayButton },
+                new OptionsTab { Name = MenuTexts.Display, Panel = menu.displayPanel, Button = menu.displayButton },
+                new OptionsTab { Name = MenuTexts.Controls, Panel = menu.controlsPanel, Button = menu.controlsButton },
+                new OptionsTab { Name = MenuTexts.Audio, Panel = menu.audioPanel, Button = menu.audioButton },
+                new OptionsTab { Name = MenuTexts.Modding, Panel = menu.moddingPanel, Button = menu.moddingButton }
             };
         }
 
@@ -503,7 +500,7 @@ namespace Wasteland2AccessibilityMod.States
 
             typeof(OptionsMenu).GetMethod($"On{tabs[tab].Name}Clicked", BindingFlags.Instance | BindingFlags.NonPublic)
                 .Invoke(cachedOptionsMenu, new object[] { null });
-            ScreenReaderManager.SpeakInterrupt($"Options, {tabs[tab].Name}");
+            ScreenReaderManager.SpeakInterrupt(MenuTexts.OptionsName(tabs[tab].Name));
 
             optionsControls = null;
             optionsControlIndex = -1;
@@ -517,7 +514,7 @@ namespace Wasteland2AccessibilityMod.States
         {
             if (optionsControls == null || optionsControlIndex < 0 || optionsControlIndex >= optionsControls.Count) return;
             var tooltip = optionsControls[optionsControlIndex].GetComponentInChildren<TextTooltipCreator>();
-            ScreenReaderManager.SpeakInterrupt(tooltip != null && tooltip.enabled ? tooltip.text : "No explanation");
+            ScreenReaderManager.SpeakInterrupt(tooltip != null && tooltip.enabled ? tooltip.text : MenuTexts.NoExplanation);
         }
 
         // ========== Initial Selection ==========
@@ -890,12 +887,12 @@ namespace Wasteland2AccessibilityMod.States
                         else
                         {
                             int percent = Mathf.RoundToInt(optScrollbar.slider.value * 100);
-                            valueText = $"{percent} percent";
+                            valueText = MenuTexts.PercentWithPercent(percent);
                         }
 
                         // Already at the end: say so rather than repeating the same number.
                         if (Mathf.Approximately(before, optScrollbar.slider.value))
-                            valueText += direction == KeyCode.LeftArrow ? ", minimum" : ", maximum";
+                            valueText += direction == KeyCode.LeftArrow ? MenuTexts.Minimum : MenuTexts.Maximum;
 
                         ScreenReaderManager.SpeakInterrupt(valueText);
                         ModLog.Debug($"[GenericMenuState] Slider adjusted: {optScrollbar.slider.value} ({stepSize})");
@@ -986,7 +983,7 @@ namespace Wasteland2AccessibilityMod.States
             // Check if the popup list is enabled
             if (!dropdown.popupList.enabled)
             {
-                ScreenReaderManager.SpeakInterrupt("unavailable");
+                ScreenReaderManager.SpeakInterrupt(MenuTexts.Unavailable);
                 return;
             }
 
@@ -1160,14 +1157,14 @@ namespace Wasteland2AccessibilityMod.States
                 if (hotkeyOpt.skill != null)
                 {
                     if (!string.IsNullOrEmpty(countText))
-                        result += $", {countText} success";
-                    result += ", skill";
+                        result += MenuTexts.Success(countText);
+                    result += MenuTexts.Skill;
                 }
                 else
                 {
                     if (!string.IsNullOrEmpty(countText))
-                        result += $", count {countText}";
-                    result += ", item";
+                        result += MenuTexts.Count(countText);
+                    result += MenuTexts.Item;
                 }
                 return result;
             }
@@ -1204,11 +1201,11 @@ namespace Wasteland2AccessibilityMod.States
 
             KeybindingDisplay binding = element.GetComponentInParent<KeybindingDisplay>();
             if (binding != null)
-                return $"{UITextExtractor.CleanText(binding.keyLabel.text)}, {UITextExtractor.CleanText(binding.bindingLabel.text)}, second key {UITextExtractor.CleanText(binding.secondaryBindingLabel.text)}";
+                return MenuTexts.TextText2SecondKeyText3(UITextExtractor.CleanText(binding.keyLabel.text), UITextExtractor.CleanText(binding.bindingLabel.text), UITextExtractor.CleanText(binding.secondaryBindingLabel.text));
 
             OPT_Input optInput = element.GetComponentInParent<OPT_Input>();
             if (optInput != null)
-                return $"{UITextExtractor.CleanText(optInput.label.text)}, {(string.IsNullOrEmpty(optInput.value) ? "empty" : optInput.value)}, text field";
+                return MenuTexts.TextField(UITextExtractor.CleanText(optInput.label.text), string.IsNullOrEmpty(optInput.value), optInput.value);
 
             string announcement = "";
             string controlType = "";
@@ -1231,9 +1228,9 @@ namespace Wasteland2AccessibilityMod.States
                 if (optDropdown.popupList != null)
                 {
                     controlValue = UITextExtractor.CleanText(optDropdown.popupList.value);
-                    controlType = "dropdown";
+                    controlType = MenuTexts.Dropdown;
                     if (!optDropdown.popupList.enabled)
-                        controlType = "unavailable";
+                        controlType = MenuTexts.Unavailable;
                 }
             }
             else if (optCheckbox != null)
@@ -1242,10 +1239,10 @@ namespace Wasteland2AccessibilityMod.States
                     announcement = UITextExtractor.CleanText(optCheckbox.label.text);
                 if (optCheckbox.checkbox != null)
                 {
-                    controlValue = optCheckbox.checkbox.value ? "checked" : "unchecked";
-                    controlType = "checkbox";
+                    controlValue = optCheckbox.checkbox.value ? MenuTexts.Checked : MenuTexts.Unchecked;
+                    controlType = MenuTexts.Checkbox;
                     if (!optCheckbox.checkbox.enabled)
-                        controlType = "unavailable";
+                        controlType = MenuTexts.Unavailable;
                 }
             }
             else if (optScrollbar != null)
@@ -1263,11 +1260,11 @@ namespace Wasteland2AccessibilityMod.States
                     else
                     {
                         int percent = Mathf.RoundToInt(optScrollbar.slider.value * 100);
-                        controlValue = $"{percent} percent";
+                        controlValue = MenuTexts.PercentWithPercent(percent);
                     }
-                    controlType = "slider";
+                    controlType = MenuTexts.Slider;
                     if (!optScrollbar.slider.enabled)
-                        controlType = "unavailable";
+                        controlType = MenuTexts.Unavailable;
                 }
             }
             else
@@ -1288,33 +1285,33 @@ namespace Wasteland2AccessibilityMod.States
 
                 if (toggle != null)
                 {
-                    controlValue = toggle.value ? "checked" : "unchecked";
-                    controlType = "checkbox";
+                    controlValue = toggle.value ? MenuTexts.Checked : MenuTexts.Unchecked;
+                    controlType = MenuTexts.Checkbox;
                 }
                 else if (slider != null)
                 {
                     int percent = Mathf.RoundToInt(slider.value * 100);
-                    controlValue = $"{percent} percent";
-                    controlType = "slider";
+                    controlValue = MenuTexts.PercentWithPercent(percent);
+                    controlType = MenuTexts.Slider;
                 }
                 else if (popupList != null)
                 {
                     controlValue = popupList.value;
-                    controlType = "dropdown";
+                    controlType = MenuTexts.Dropdown;
                 }
                 else if (input != null)
                 {
                     // Provide context for SaveLoadScreen name input
                     if (cachedSaveLoadScreen != null && input == cachedSaveLoadScreen.nameInput)
-                        announcement = "Save name";
+                        announcement = MenuTexts.SaveName;
 
                     if (!string.IsNullOrEmpty(input.value))
                         controlValue = input.value;
-                    controlType = "edit";
+                    controlType = MenuTexts.Edit;
                 }
                 else if (button != null)
                 {
-                    controlType = button.isEnabled ? "button" : "unavailable";
+                    controlType = button.isEnabled ? MenuTexts.ButtonInSentence : MenuTexts.Unavailable;
                 }
             }
 
@@ -1368,9 +1365,9 @@ namespace Wasteland2AccessibilityMod.States
 
             string location;
             if (isEquipped)
-                location = !string.IsNullOrEmpty(ownerName) ? $"equipped by {ownerName}" : "equipped";
+                location = !string.IsNullOrEmpty(ownerName) ? MenuTexts.EquippedBy(ownerName) : MenuTexts.Equipped;
             else
-                location = !string.IsNullOrEmpty(ownerName) ? $"in {ownerName}'s backpack" : "in backpack";
+                location = !string.IsNullOrEmpty(ownerName) ? MenuTexts.InSBackpack(ownerName) : MenuTexts.InBackpack;
 
             return $"{itemName}, {location}";
         }
@@ -1395,7 +1392,7 @@ namespace Wasteland2AccessibilityMod.States
                 OnSkillUseChosen.Invoke(cachedSkillUseMenu, current);
                 string name = hotkeyOpt.nameLabel != null
                     ? UITextExtractor.CleanText(hotkeyOpt.nameLabel.text) : current.name;
-                ScreenReaderManager.SpeakInterrupt($"Using {name}");
+                ScreenReaderManager.SpeakInterrupt(MenuTexts.Using(name));
                 return;
             }
 
@@ -1436,8 +1433,8 @@ namespace Wasteland2AccessibilityMod.States
                     // Start with an empty field.
                     cachedSaveLoadScreen.nameInput.SetSilently("");
                     ModLog.Debug($"[GenericMenuState] Entered editing mode for save name, original='{editingOriginalValue}'");
-                    ScreenReaderManager.SpeakInterrupt("Type a name and press Enter to save" + (string.IsNullOrEmpty(editingOriginalValue)
-                        ? string.Empty : ", or just Enter for " + editingOriginalValue) + ". Escape cancels.");
+                    ScreenReaderManager.SpeakInterrupt(MenuTexts.TypeANameAndPress(string.IsNullOrEmpty(editingOriginalValue)
+                        ? string.Empty : MenuTexts.OrJustEnterFor(editingOriginalValue)));
                     return;
                 }
                 if (cachedSaveLoadScreen.saveButton != null && current == cachedSaveLoadScreen.saveButton.gameObject)
@@ -1469,11 +1466,11 @@ namespace Wasteland2AccessibilityMod.States
             {
                 if (!optCheckbox.checkbox.enabled)
                 {
-                    ScreenReaderManager.SpeakInterrupt("unavailable");
+                    ScreenReaderManager.SpeakInterrupt(MenuTexts.Unavailable);
                     return;
                 }
                 optCheckbox.checkbox.value = !optCheckbox.checkbox.value;
-                string state = optCheckbox.checkbox.value ? "checked" : "unchecked";
+                string state = optCheckbox.checkbox.value ? MenuTexts.Checked : MenuTexts.Unchecked;
                 ScreenReaderManager.SpeakInterrupt(state);
                 ModLog.Debug($"[GenericMenuState] OPT_Checkbox toggled: {current.name} = {optCheckbox.checkbox.value}");
                 return;
@@ -1486,7 +1483,7 @@ namespace Wasteland2AccessibilityMod.States
             {
                 if (!optDropdown.popupList.enabled)
                 {
-                    ScreenReaderManager.SpeakInterrupt("unavailable");
+                    ScreenReaderManager.SpeakInterrupt(MenuTexts.Unavailable);
                     return;
                 }
                 // Cycle to next value on Enter
@@ -1502,7 +1499,7 @@ namespace Wasteland2AccessibilityMod.States
             {
                 if (!optScrollbar.slider.enabled)
                 {
-                    ScreenReaderManager.SpeakInterrupt("unavailable");
+                    ScreenReaderManager.SpeakInterrupt(MenuTexts.Unavailable);
                     return;
                 }
                 string valueText;
@@ -1511,9 +1508,9 @@ namespace Wasteland2AccessibilityMod.States
                 else
                 {
                     int percent = Mathf.RoundToInt(optScrollbar.slider.value * 100);
-                    valueText = $"{percent} percent";
+                    valueText = MenuTexts.PercentWithPercent(percent);
                 }
-                ScreenReaderManager.SpeakInterrupt($"{valueText}, use left and right to adjust");
+                ScreenReaderManager.SpeakInterrupt(MenuTexts.UseLeftAndRightTo(valueText));
                 return;
             }
 
@@ -1522,7 +1519,7 @@ namespace Wasteland2AccessibilityMod.States
             if (toggle != null)
             {
                 toggle.value = !toggle.value;
-                string state = toggle.value ? "checked" : "unchecked";
+                string state = toggle.value ? MenuTexts.Checked : MenuTexts.Unchecked;
                 ScreenReaderManager.SpeakInterrupt(state);
                 ModLog.Debug($"[GenericMenuState] Toggled: {current.name} = {toggle.value}");
                 return;
@@ -1552,7 +1549,7 @@ namespace Wasteland2AccessibilityMod.States
             UIButton button = current.GetComponent<UIButton>();
             if (button != null && !button.isEnabled)
             {
-                ScreenReaderManager.SpeakInterrupt("unavailable");
+                ScreenReaderManager.SpeakInterrupt(MenuTexts.Unavailable);
                 return;
             }
 
@@ -1583,7 +1580,7 @@ namespace Wasteland2AccessibilityMod.States
                 // Prevent the "Back" event from bleeding into the next frame and opening the pause menu
                 EventManager.ignoreNextBack = true;
                 topScreen.Close();
-                ScreenReaderManager.SpeakInterrupt("Closed");
+                ScreenReaderManager.SpeakInterrupt(MenuTexts.Closed);
                 ModLog.Debug($"[GenericMenuState] Closed: {topScreen.name}");
             }
         }

@@ -4,6 +4,7 @@ using MelonLoader;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Helpers;
 using Wasteland2AccessibilityMod.States;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.Core
 {
@@ -20,12 +21,7 @@ namespace Wasteland2AccessibilityMod.Core
 
         public override string GetHelpText()
         {
-            return "Exploration scanner. Page Up and Page Down cycle nearby interactables, " +
-                   "Ctrl Page Up and Ctrl Page Down choose the group, Enter interacts with the current item, " +
-                   "Shift apostrophe announces party scrap, " +
-                   "Backspace stops party movement. Always on: F1 to F7 select party members, F10 toggles camera lock, " +
-                   "Space toggles tactical pause, I opens character and inventory, R reloads, period answers the radio, " +
-                   "G toggles group mode, Escape opens the pause menu.";
+            return ExplorationTexts.ExplorationHelp;
         }
 
         public override bool IsActive
@@ -177,7 +173,7 @@ namespace Wasteland2AccessibilityMod.Core
 
         private static void StopPartyMovement()
         {
-            if (PartyWalk.Stop()) ScreenReaderManager.SpeakInterrupt("Party stopped");
+            if (PartyWalk.Stop()) ScreenReaderManager.SpeakInterrupt(CommonTexts.PartyStopped);
         }
 
         private static bool HandlePartySwitch()
@@ -196,7 +192,7 @@ namespace Wasteland2AccessibilityMod.Core
                 InteractableNexus nexus = NavigationManager.SelectedInteractable;
                 if (nexus == null)
                 {
-                    ScreenReaderManager.SpeakInterrupt("No object selected");
+                    ScreenReaderManager.SpeakInterrupt(ExplorationTexts.NoObjectSelected);
                     return;
                 }
 
@@ -208,7 +204,7 @@ namespace Wasteland2AccessibilityMod.Core
                 PC pc = MonoBehaviourSingleton<Game>.GetInstance().GetFirstSelectedPC();
                 if (pc == null)
                 {
-                    ScreenReaderManager.SpeakInterrupt("No ranger selected");
+                    ScreenReaderManager.SpeakInterrupt(ExplorationTexts.NoRangerSelected);
                     return;
                 }
 
@@ -239,7 +235,7 @@ namespace Wasteland2AccessibilityMod.Core
                     if (nexus.drama.bInstigateBlocked)
                     {
                         ModLog.Debug($"[ExplorationState] Interaction blocked on {nexus.name} (bInstigateBlocked=true)");
-                        ScreenReaderManager.SpeakInterrupt("Cannot interact with " + nexus.name);
+                        ScreenReaderManager.SpeakInterrupt(ExplorationTexts.CannotInteractWith(nexus.name));
                         return;
                     }
 
@@ -256,7 +252,7 @@ namespace Wasteland2AccessibilityMod.Core
                     return;
                 }
 
-                ScreenReaderManager.SpeakInterrupt("Cannot interact with this object");
+                ScreenReaderManager.SpeakInterrupt(ExplorationTexts.CannotInteractWithThisObject);
             }
             catch (Exception ex)
             {
@@ -296,7 +292,7 @@ namespace Wasteland2AccessibilityMod.Core
                     if (item != null)
                     {
                         ModLog.Debug($"[Accessibility] Using item '{item.template.displayName}' from {member.name} on {nexus.name}");
-                        ScreenReaderManager.SpeakInterrupt($"Using {item.template.displayName} on {nexus.name}");
+                        ScreenReaderManager.SpeakInterrupt(ExplorationTexts.UsingOn(item.template.displayName, nexus.name));
 
                         // Set up the use-item ASI state (this sets ASI name to "useItem")
                         UseASIManager.SetActiveASIItem(item, member);
@@ -351,7 +347,7 @@ namespace Wasteland2AccessibilityMod.Core
             {
                 string itemList = string.Join(", ", neededItems.ToArray());
                 ModLog.Debug($"[Accessibility] Object {nexus.name} requires items: {itemList}");
-                ScreenReaderManager.SpeakInterrupt($"Requires {itemList}");
+                ScreenReaderManager.SpeakInterrupt(ExplorationTexts.Requires(itemList));
             }
 
             return false;
@@ -366,9 +362,9 @@ namespace Wasteland2AccessibilityMod.Core
                 var inputManager = MonoBehaviourSingleton<InputManager>.GetInstance();
                 inputManager.TogglePartyIsGrouped();
 
-                string mode = inputManager.isPartyGrouped ? "grouped" : "ungrouped";
+                string mode = inputManager.isPartyGrouped ? ExplorationTexts.Grouped : ExplorationTexts.Ungrouped;
                 ModLog.Debug($"Toggle group mode: {mode}");
-                ScreenReaderManager.SpeakInterrupt($"Party {mode}");
+                ScreenReaderManager.SpeakInterrupt(ExplorationTexts.Party(mode));
             }
             catch (Exception ex)
             {
@@ -383,7 +379,7 @@ namespace Wasteland2AccessibilityMod.Core
                 if (!MonoBehaviourSingleton<Game>.HasInstance()) return;
 
                 int scrap = MonoBehaviourSingleton<Game>.GetInstance().partyCurrency;
-                string announcement = $"{scrap} scrap";
+                string announcement = CommonTexts.Scrap(scrap);
 
                 ModLog.Debug($"Announcing party scrap: {scrap}");
                 ScreenReaderManager.SpeakInterrupt(announcement);

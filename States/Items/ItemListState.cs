@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
 using Wasteland2AccessibilityMod.Helpers;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.States
 {
@@ -55,7 +56,7 @@ namespace Wasteland2AccessibilityMod.States
 
         protected ItemInstance CurrentItem => Current == null ? null : ItemOf(Current);
 
-        protected string Place => (browser.Index + 1) + " of " + entries.Count;
+        protected string Place => ItemTexts.IndexOfCount(browser.Index + 1, entries.Count);
 
         public override void OnActivated()
         {
@@ -127,14 +128,14 @@ namespace Wasteland2AccessibilityMod.States
             if (Input.GetKeyDown(KeyCode.I))
             {
                 ItemInstance item = CurrentItem;
-                if (item == null || item.template == null) ScreenReaderManager.SpeakInterrupt("No item selected");
+                if (item == null || item.template == null) ScreenReaderManager.SpeakInterrupt(ItemTexts.NoItemSelected);
                 else itemInfo.Open(InfoLines(item));
                 return true;
             }
 
             if (Input.GetKeyDown(KeyCode.R))
             {
-                ItemInfoPanel.SayDescription(CurrentItem, "No item selected");
+                ItemInfoPanel.SayDescription(CurrentItem, ItemTexts.NoItemSelected);
                 return true;
             }
 

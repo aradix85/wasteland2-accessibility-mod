@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
 using Wasteland2AccessibilityMod.Helpers;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.States
 {
@@ -28,7 +29,7 @@ namespace Wasteland2AccessibilityMod.States
 
         public override string GetHelpText()
         {
-            return "What to put under this number. Up and Down choose a skill or item, Enter takes it, Escape closes.";
+            return MenuTexts.HotkeySetterHelp;
         }
 
         /// <summary>A number that has nothing under it says so, and Shift with a number opens the list.</summary>
@@ -42,7 +43,7 @@ namespace Wasteland2AccessibilityMod.States
                     if (button.keyNumber != number) continue;
                     if (shift) button.OpenSetMenu();
                     else if (button.IsEmpty())
-                        ScreenReaderManager.SpeakInterrupt("Nothing under " + number + ", Shift " + number + " puts something there");
+                        ScreenReaderManager.SpeakInterrupt(MenuTexts.NothingUnderShiftPutsSomething(number));
                     return shift || button.IsEmpty();
                 }
             }
@@ -68,14 +69,14 @@ namespace Wasteland2AccessibilityMod.States
                 // The game fills its list in its own first frame.
                 options.AddRange(setter.buttonGrid.GetComponentsInChildren<HUD_HotkeyOptionButton>());
                 if (options.Count > 0)
-                    ScreenReaderManager.SpeakInterrupt("Under " + Button.Get(setter).keyNumber + ". " + Current);
+                    ScreenReaderManager.SpeakInterrupt(MenuTexts.UnderKeyNumberCurrent(Button.Get(setter).keyNumber, Current));
                 return true;
             }
 
             if (browser.HandleKeys()) return true;
             if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
             {
-                ScreenReaderManager.SpeakInterrupt(NameOf(options[browser.Index]) + " under " + Button.Get(setter).keyNumber);
+                ScreenReaderManager.SpeakInterrupt(MenuTexts.ThingUnderKeyNumber(NameOf(options[browser.Index]), Button.Get(setter).keyNumber));
                 setter.SendMessage("OnHotkeyOptionButtonClicked", options[browser.Index].gameObject);
             }
             else if (Input.GetKeyDown(KeyCode.Escape)) setter.Close();
@@ -83,7 +84,7 @@ namespace Wasteland2AccessibilityMod.States
             return true;
         }
 
-        private string Current => NameOf(options[browser.Index]) + ", " + (browser.Index + 1) + " of " + options.Count;
+        private string Current => MenuTexts.ThingIndexOfCount(NameOf(options[browser.Index]), browser.Index + 1, options.Count);
 
         private static string NameOf(HUD_HotkeyOptionButton option)
         {

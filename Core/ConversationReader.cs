@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using MelonLoader;
 using UnityEngine;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.Core
 {
@@ -129,7 +130,7 @@ namespace Wasteland2AccessibilityMod.Core
             bool waitsOnDescription = !line.Voiced && Drama.isConversationOn && !Drama.isCutsceneOn &&
                 VoiceoverHelper.HasActiveDescriptionBubbles();
             if (line.AsksForKey || waitsOnDescription)
-                ScreenReaderManager.SpeakDirect("Press Enter to continue", false);
+                ScreenReaderManager.SpeakDirect(CommonTexts.PressEnterToContinue, false);
         }
     }
 }

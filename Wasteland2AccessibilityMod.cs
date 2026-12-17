@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using HarmonyLib;
 using MelonLoader;
 using UnityEngine;
+using Wasteland2AccessibilityMod.Texts;
 using Wasteland2AccessibilityMod;
 using Wasteland2AccessibilityMod.Core;
 using Wasteland2AccessibilityMod.States;
@@ -37,8 +38,7 @@ namespace Wasteland2AccessibilityMod
             // leave a blind player to guess, so this much works in any game.
             if (typeof(PC).Assembly.GetType("ModdingOptionsPanel") == null)
             {
-                trouble = "The accessibility mod needs the Fan-Made Patch, which is not installed. " +
-                    "Get version " + PatchVersion + " or later from Nexus Mods, Wasteland 2, mod 93, and start the game again.";
+                trouble = ModTexts.TheAccessibilityModNeedsThe(PatchVersion);
                 MelonLogger.Error(trouble);
                 return;
             }
@@ -46,8 +46,7 @@ namespace Wasteland2AccessibilityMod
             int failed = ApplyHooks();
             if (failed > 0)
             {
-                trouble = failed + " parts of the accessibility mod do not fit this version of the Fan-Made Patch. " +
-                    "It was made for version " + PatchVersion + ".";
+                trouble = ModTexts.PartsOfTheAccessibilityMod(failed, PatchVersion);
                 MelonLogger.Error(trouble);
             }
             Start();

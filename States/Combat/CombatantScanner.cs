@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Helpers;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.States
 {
@@ -11,7 +12,7 @@ namespace Wasteland2AccessibilityMod.States
     public class CombatantScanner
     {
         private const int All = 0, Enemies = 1, Allies = 2, CoverSpots = 3;
-        private static readonly string[] CategoryNames = { "All", "Enemies", "Allies", "Cover" };
+        private static readonly string[] CategoryNames = { CommonTexts.All, FightTexts.Enemies, FightTexts.Allies, CommonTexts.Cover };
 
         // Cover further away than this does not matter this turn, and a big map is full of it.
         private const float CoverRange = 50 * TileCoordinateSystem.SquareSize;
@@ -51,7 +52,7 @@ namespace Wasteland2AccessibilityMod.States
             category = (category + step + CategoryNames.Length) % CategoryNames.Length;
             index = -1;
             Build();
-            ScreenReaderManager.SpeakInterrupt(CategoryNames[category] + ", " + Count + " found");
+            ScreenReaderManager.SpeakInterrupt(FightTexts.CategoryNameCountFound(CategoryNames[category], Count));
         }
 
         public void Cycle(int step)
@@ -60,7 +61,7 @@ namespace Wasteland2AccessibilityMod.States
             if (Count == 0)
             {
                 index = -1;
-                ScreenReaderManager.SpeakInterrupt("No " + CategoryNames[category].ToLowerInvariant() + " found");
+                ScreenReaderManager.SpeakInterrupt(FightTexts.NoFound(CategoryNames[category].ToLowerInvariant()));
                 return;
             }
 
@@ -99,9 +100,9 @@ namespace Wasteland2AccessibilityMod.States
         {
             string trouble = null;
             if (index < 0 || index >= Count)
-                trouble = category == CoverSpots ? "No cover selected" : "No combatant selected";
+                trouble = category == CoverSpots ? FightTexts.NoCoverSelected : FightTexts.NoCombatantSelected;
             else if (category != CoverSpots && (mobs[index] == null || mobs[index].mobState == Mob.MobState.DEAD))
-                trouble = "Selected combatant no longer valid";
+                trouble = FightTexts.SelectedCombatantNoLongerValid;
 
             if (trouble != null) ScreenReaderManager.SpeakInterrupt(trouble);
             return trouble == null;
@@ -145,7 +146,7 @@ namespace Wasteland2AccessibilityMod.States
                 .CompareTo(Vector3.Distance(origin, b.transform.position));
         }
 
-        private string Place => (index + 1) + " of " + Count;
+        private string Place => CommonTexts.IndexOfCount(index, Count);
 
         private string Describe(Mob mob)
         {
@@ -169,10 +170,8 @@ namespace Wasteland2AccessibilityMod.States
         private string Describe(Cover cover, Vector3 from)
         {
             Vector3 to = cover.transform.position;
-            return (cover.type == Cover.CoverType.Tall ? "Tall cover" : "Short cover") + ", " +
-                CombatFacts.TilesAndDirection(
-                    TileCoordinateSystem.GetGridId(from), from, TileCoordinateSystem.GetGridId(to), to) +
-                ", " + Place;
+            return FightTexts.CoverAt(cover.type == Cover.CoverType.Tall ? CommonTexts.TallCover : CommonTexts.ShortCover, CombatFacts.TilesAndDirection(
+                    TileCoordinateSystem.GetGridId(from), from, TileCoordinateSystem.GetGridId(to), to), Place);
         }
     }
 }

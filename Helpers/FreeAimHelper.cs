@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.Helpers
 {
@@ -131,8 +132,8 @@ namespace Wasteland2AccessibilityMod.Helpers
         /// </summary>
         public static bool HasIndestructibleCoverAt(Vector3 worldPos, float radius)
         {
-            int coverLayer = LayerMask.NameToLayer("Cover");
-            int wallLayer = LayerMask.NameToLayer("Wall");
+            int coverLayer = LayerMask.NameToLayer(CommonTexts.Cover);
+            int wallLayer = LayerMask.NameToLayer(CommonTexts.Wall);
             Collider[] colliders = Physics.OverlapSphere(worldPos, radius);
             foreach (var collider in colliders)
             {

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
 using Wasteland2AccessibilityMod.Helpers;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.States
 {
@@ -27,13 +28,13 @@ namespace Wasteland2AccessibilityMod.States
             lines = CharacterAnnouncementHelper.BuildPartyMemberInfoLines(ranger, inCombat);
             if (lines.Count == 0)
             {
-                ScreenReaderManager.SpeakInterrupt(name + ", no info available");
+                ScreenReaderManager.SpeakInterrupt(ExplorationTexts.NoInfoAvailable(name));
                 return;
             }
 
             pc = ranger;
             browser.Index = 0;
-            ScreenReaderManager.SpeakInterrupt(name + " info, " + lines.Count + " items. " + CurrentLine());
+            ScreenReaderManager.SpeakInterrupt(ExplorationTexts.InfoItems(name, lines.Count, CurrentLine()));
         }
 
         public void Close()
@@ -50,7 +51,7 @@ namespace Wasteland2AccessibilityMod.States
 
             Close();
             if (inCombat) EventManager.ignoreNextBack = true;
-            ScreenReaderManager.SpeakInterrupt("Info closed");
+            ScreenReaderManager.SpeakInterrupt(ExplorationTexts.InfoClosed);
         }
 
         // Read from the ranger again each time: health and statuses change while the panel is open.
@@ -58,7 +59,7 @@ namespace Wasteland2AccessibilityMod.States
         {
             lines = CharacterAnnouncementHelper.BuildPartyMemberInfoLines(pc, inCombat);
             browser.Index = Mathf.Clamp(browser.Index, 0, lines.Count - 1);
-            return lines[browser.Index] + ", " + (browser.Index + 1) + " of " + lines.Count;
+            return CommonTexts.LineIndexOfCount(lines[browser.Index], browser.Index + 1, lines.Count);
         }
     }
 }

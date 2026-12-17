@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using HarmonyLib;
 using MelonLoader;
 using UnityEngine;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.Patches
 {
@@ -70,8 +71,7 @@ namespace Wasteland2AccessibilityMod.Patches
                 }
 
                 string name = GetMobName(__instance);
-                string announcement = name + " moves from " + FormatCoords(startId)
-                    + " to " + FormatCoords(endId);
+                string announcement = FightTexts.MovesFromTo(name, FormatCoords(startId), FormatCoords(endId));
 
                 ModLog.Debug("[CombatMovement] " + announcement);
                 HUD_Controller_QueueTextDescription_Patch.CombatLog.Add(announcement);
@@ -92,13 +92,13 @@ namespace Wasteland2AccessibilityMod.Patches
             }
             if (mob.gameObject != null && !string.IsNullOrEmpty(mob.gameObject.name))
                 return mob.gameObject.name.Replace("_", " ").Replace("(Clone)", "").Trim();
-            return "Enemy";
+            return FightTexts.Enemy;
         }
 
         private static string FormatCoords(Vector3 id)
         {
             string s = (int)id.x + ", " + (int)id.z;
-            if (id.y > 0) s += ", floor " + ((int)id.y + 1);
+            if (id.y > 0) s += FightTexts.Floor((int)id.y + 1);
             return s;
         }
     }

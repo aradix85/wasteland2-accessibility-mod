@@ -1,5 +1,6 @@
 using HarmonyLib;
 using UnityEngine;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.Patches
 {
@@ -18,7 +19,7 @@ namespace Wasteland2AccessibilityMod.Patches
             {
                 case KeyCode.Escape:
                     __instance.Close();
-                    ScreenReaderManager.SpeakInterrupt("Key not changed");
+                    ScreenReaderManager.SpeakInterrupt(MenuTexts.KeyNotChanged);
                     return false;
                 case KeyCode.LeftControl:
                 case KeyCode.RightControl:
@@ -40,9 +41,7 @@ namespace Wasteland2AccessibilityMod.Patches
         {
             var change = (EventInfo_KeybindingChanged)eventInfo;
             if (change.command != ___commandName) return;
-            ScreenReaderManager.Speak(UITextExtractor.CleanText(__instance.keyLabel.text) + ", " +
-                UITextExtractor.CleanText(__instance.bindingLabel.text) + ", second key " +
-                UITextExtractor.CleanText(__instance.secondaryBindingLabel.text));
+            ScreenReaderManager.Speak(MenuTexts.SecondKey(UITextExtractor.CleanText(__instance.keyLabel.text), UITextExtractor.CleanText(__instance.bindingLabel.text), UITextExtractor.CleanText(__instance.secondaryBindingLabel.text)));
         }
     }
 }

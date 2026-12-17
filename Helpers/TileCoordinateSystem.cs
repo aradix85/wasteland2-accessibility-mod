@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.Helpers
 {
@@ -26,7 +27,7 @@ namespace Wasteland2AccessibilityMod.Helpers
         {
             if (floorLayerMask < 0)
             {
-                floorLayerMask = (1 << LayerMask.NameToLayer("Terrain"))
+                floorLayerMask = (1 << LayerMask.NameToLayer(CommonTexts.Terrain))
                                | (1 << LayerMask.NameToLayer("Floor"))
                                | (1 << LayerMask.NameToLayer("FadedFloor"));
             }
@@ -120,11 +121,11 @@ namespace Wasteland2AccessibilityMod.Helpers
             if (ModConfig.UseTileDistances && IsGridAvailable)
             {
                 int tiles = GetTileDistance(fromPos, toPos);
-                return tiles == 1 ? "1 tile" : $"{tiles} tiles";
+                return tiles == 1 ? ExplorationTexts.Number1Tile : ExplorationTexts.Tiles(tiles);
             }
 
             int meters = Mathf.RoundToInt(Vector3.Distance(fromPos, toPos));
-            return $"{meters} meters";
+            return ExplorationTexts.Meters(meters);
         }
 
         public static int MetersToTiles(float meters)
@@ -137,10 +138,10 @@ namespace Wasteland2AccessibilityMod.Helpers
             if (ModConfig.UseTileDistances && IsGridAvailable)
             {
                 int tiles = MetersToTiles(meters);
-                return tiles == 1 ? "1 tile" : $"{tiles} tiles";
+                return tiles == 1 ? ExplorationTexts.Number1Tile : ExplorationTexts.Tiles(tiles);
             }
 
-            return $"{Mathf.RoundToInt(meters)} meters";
+            return ExplorationTexts.Meters(Mathf.RoundToInt(meters));
         }
 
         private static bool TryGetFullMap(out Dictionary<Vector3, CombatAStarNode> map)

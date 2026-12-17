@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Wasteland2AccessibilityMod.Core;
 using Wasteland2AccessibilityMod.Helpers;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.States
 {
@@ -28,13 +29,13 @@ namespace Wasteland2AccessibilityMod.States
             Build();
             if (order.Count == 0)
             {
-                ScreenReaderManager.SpeakInterrupt("No initiative data available");
+                ScreenReaderManager.SpeakInterrupt(FightTexts.NoInitiativeDataAvailable);
                 return;
             }
 
             IsOpen = true;
             browser.Index = 0;
-            ScreenReaderManager.SpeakInterrupt("Initiative order, " + order.Count + " combatants. " + CurrentLine());
+            ScreenReaderManager.SpeakInterrupt(FightTexts.InitiativeOrderCombatants(order.Count, CurrentLine()));
         }
 
         public void Reset()
@@ -46,7 +47,7 @@ namespace Wasteland2AccessibilityMod.States
         public void Close()
         {
             Reset();
-            ScreenReaderManager.SpeakInterrupt("Initiative closed");
+            ScreenReaderManager.SpeakInterrupt(FightTexts.InitiativeClosed);
         }
 
         public bool HandleKeys()
@@ -111,20 +112,19 @@ namespace Wasteland2AccessibilityMod.States
         {
             string place = (browser.Index + 1) + ". ";
             Mob mob = Selected;
-            if (mob == null) return place + "Bomb, explosive";
+            if (mob == null) return FightTexts.BombExplosive(place);
 
             bool acting = mob == CombatFacts.CurrentActor();
-            var parts = new List<string> { place + ObjectNames.OfMob(mob) + (acting ? ", current turn" : "") };
-            parts.Add(mob is NPC && mob.HatesParty() ? "hostile" : "friendly");
+            var parts = new List<string> { FightTexts.PlaceWhoActingCurrentTurn(place, ObjectNames.OfMob(mob), acting) };
+            parts.Add(mob is NPC && mob.HatesParty() ? FightTexts.Hostile : FightTexts.Friendly);
 
             float maxHP = mob.stats.GetMaxHP();
             if (maxHP > 0)
             {
-                parts.Add(mob.curHP.ToString("F0") + " of " + maxHP.ToString("F0") + " HP, " +
-                    (mob.curHP / maxHP * 100f).ToString("F0") + "%");
+                parts.Add(FightTexts.OfHp(mob.curHP.ToString("F0"), maxHP.ToString("F0"), (mob.curHP / maxHP * 100f).ToString("F0")));
             }
-            if (acting) parts.Add(mob.combatActionPointsRemaining + " AP remaining");
-            parts.AddRange(CombatFacts.Posture(mob, "in "));
+            if (acting) parts.Add(FightTexts.ApRemaining(mob.combatActionPointsRemaining));
+            parts.AddRange(CombatFacts.Posture(mob, FightTexts.In));
             return string.Join(", ", parts.ToArray());
         }
     }

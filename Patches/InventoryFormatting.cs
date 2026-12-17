@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Helpers;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.Patches
 {
@@ -20,7 +21,7 @@ namespace Wasteland2AccessibilityMod.Patches
         internal static string FormatItemAnnouncement(ItemInstance item, bool detailed = false)
         {
             if (item == null || item.template == null)
-                return "Empty slot";
+                return CommonTexts.EmptySlot;
 
             string itemName = UITextExtractor.CleanText(
                 Language.Localize(item.template.displayName, false, false, string.Empty));
@@ -29,7 +30,7 @@ namespace Wasteland2AccessibilityMod.Patches
             // Add quantity if stackable and more than 1
             if (item.quantity > 1)
             {
-                announcement = $"{itemName}, quantity {item.quantity}";
+                announcement = ItemTexts.ItemNameQuantity(itemName, item.quantity);
             }
 
             if (detailed)
@@ -37,30 +38,30 @@ namespace Wasteland2AccessibilityMod.Patches
                 // Add item type information
                 if (item is ItemInstance_Weapon)
                 {
-                    announcement += ", weapon";
+                    announcement += ItemTexts.Weapon;
                 }
                 else if (item is ItemInstance_Armor)
                 {
-                    announcement += ", armor";
+                    announcement += ItemTexts.Armor;
                 }
                 else if (item is ItemInstance_Usable)
                 {
-                    announcement += ", consumable";
+                    announcement += ItemTexts.Consumable;
                 }
                 else if (item is ItemInstance_Ammo)
                 {
-                    announcement += ", ammo";
+                    announcement += ItemTexts.Ammo;
                 }
                 else if (item is ItemInstance_Component)
                 {
-                    announcement += ", crafting component";
+                    announcement += ItemTexts.CraftingComponent;
                 }
 
                 // Add weight
                 float weight = WeightOf(item);
                 if (weight > 0)
                 {
-                    announcement += $", weight {weight:0.0}";
+                    announcement += ItemTexts.Weight(weight);
                 }
 
             }
@@ -77,7 +78,7 @@ namespace Wasteland2AccessibilityMod.Patches
         internal static string FormatDetailedItemInfo(ItemInstance item, PC pc = null)
         {
             if (item == null || item.template == null)
-                return "No item selected";
+                return ItemTexts.NoItemSelected;
             return string.Join(", ", BuildItemInfoLines(item, pc).ToArray());
         }
 
@@ -90,11 +91,11 @@ namespace Wasteland2AccessibilityMod.Patches
 
             if (item == null)
             {
-                return $"{slotName} slot, empty";
+                return ItemTexts.SlotEmpty(slotName);
             }
 
             string itemInfo = FormatItemAnnouncement(item, detailed: false);
-            return $"{slotName} slot, {itemInfo}";
+            return ItemTexts.SlotNameSlotItemInfo(slotName, itemInfo);
         }
 
         /// <summary>
@@ -119,11 +120,11 @@ namespace Wasteland2AccessibilityMod.Patches
 
             lines.Add(UITextExtractor.CleanText(Language.Localize(item.template.displayName)));
             if (item.quantity > 1)
-                lines.Add($"Quantity: {item.quantity}");
+                lines.Add(ItemTexts.Quantity(item.quantity));
             if (!string.IsNullOrEmpty(equippedSlotName))
-                lines.Add($"Equipped in: {equippedSlotName}");
+                lines.Add(ItemTexts.EquippedIn(equippedSlotName));
             if (item.isNew)
-                lines.Add("New item");
+                lines.Add(ItemTexts.NewItem);
 
             lines.AddRange(GameTooltip.RequirementLines(item.template.GetItemRequirementsTooltipString(pc, false)));
             lines.AddRange(GameTooltip.ForItem(item, pc));
@@ -132,12 +133,12 @@ namespace Wasteland2AccessibilityMod.Patches
             {
                 lines.AddRange(BuildRangeLines(ranged, pc));
                 if (ranged.IsJammed())
-                    lines.Add("Currently jammed");
+                    lines.Add(ItemTexts.CurrentlyJammed);
             }
             if (item is ItemInstance_Equipment equipment)
                 lines.AddRange(BuildEmptyModSlotLines(equipment));
             if (item.template is ItemTemplate_Usable usable && usable.GetAPCost(pc) > 0)
-                lines.Add($"AP cost: {usable.GetAPCost(pc)}");
+                lines.Add(ItemTexts.ApCost(usable.GetAPCost(pc)));
 
             lines.AddRange(valueLinesOverride ?? BuildValueLines(item, pc));
             lines.AddRange(UITextExtractor.CleanLines(Language.Localize(item.template.description)));
@@ -159,9 +160,9 @@ namespace Wasteland2AccessibilityMod.Patches
 
             return new List<string>
             {
-                $"Point blank: up to {stat(DerivedStatEnum.PointBlankRange, false)}, {stat(DerivedStatEnum.PointBlankChanceToHit, true)} to hit",
-                $"Optimal: up to {stat(DerivedStatEnum.OptimalRange, false)}",
-                $"Maximum: up to {stat(DerivedStatEnum.AttackRange, false)}, {stat(DerivedStatEnum.BeyondOptimalChanceToHit, true)} to hit"
+                ItemTexts.PointBlankUpToTo(stat(DerivedStatEnum.PointBlankRange, false), stat(DerivedStatEnum.PointBlankChanceToHit, true)),
+                ItemTexts.OptimalUpTo(stat(DerivedStatEnum.OptimalRange, false)),
+                ItemTexts.MaximumUpToToHit(stat(DerivedStatEnum.AttackRange, false), stat(DerivedStatEnum.BeyondOptimalChanceToHit, true))
             };
         }
 
@@ -171,7 +172,7 @@ namespace Wasteland2AccessibilityMod.Patches
             var lines = new List<string>();
             foreach (ModSlot slot in ModSlot.modSlots)
                 if (equipment.CanUseMod(slot) && equipment.GetMod(slot) == null)
-                    lines.Add($"{UITextExtractor.CleanText(Language.Localize(slot.displayName))} slot: empty");
+                    lines.Add(ItemTexts.DisplayNameSlotEmpty(UITextExtractor.CleanText(Language.Localize(slot.displayName))));
             return lines;
         }
 
@@ -179,7 +180,7 @@ namespace Wasteland2AccessibilityMod.Patches
         {
             var lines = new List<string>();
             if (!item.noDrop && item.template.price > 0)
-                lines.Add("Value: " + FormatPrice(item, null, pc));
+                lines.Add(ItemTexts.Value(FormatPrice(item, null, pc)));
             return lines;
         }
 
@@ -193,7 +194,7 @@ namespace Wasteland2AccessibilityMod.Patches
             FontStyle style;
             string total = UITextExtractor.CleanText(item.GetTradeValueDisplayString(inventory, out style, pc));
             if (item.quantity <= 1 || !total.StartsWith("$")) return total;
-            return $"${item.GetTradeValue(inventory, pc, 1)} each, {total} total";
+            return ItemTexts.EachTotal(item.GetTradeValue(inventory, pc, 1), total);
         }
 
         private static readonly DerivedStatEnum[] ComparedStats =
@@ -228,8 +229,8 @@ namespace Wasteland2AccessibilityMod.Patches
             differences.RemoveAll(string.IsNullOrEmpty);
 
             lines.Add(differences.Count == 0
-                ? $"Same numbers as equipped {name}"
-                : $"Compared to equipped {name}:");
+                ? ItemTexts.SameNumbersAsEquipped(name)
+                : ItemTexts.ComparedToEquipped(name));
             lines.AddRange(differences);
             foreach (string effect in UITextExtractor.CleanLines(
                 equipped.GetItemEffectsTooltipString(pc, false, 0, false, false, false)))

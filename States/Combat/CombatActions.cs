@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Wasteland2AccessibilityMod.Helpers;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.States
 {
@@ -25,8 +26,8 @@ namespace Wasteland2AccessibilityMod.States
                 bool canUnjam = pc.CanUnjam() && isThinking;
                 actions.Add(new MenuAction
                 {
-                    Label = "Unjam weapon",
-                    Status = unjamAP + " AP",
+                    Label = CommonTexts.UnjamWeapon,
+                    Status = FightTexts.Ap(unjamAP),
                     IsEnabled = canUnjam,
                     Execute = () =>
                     {
@@ -43,8 +44,8 @@ namespace Wasteland2AccessibilityMod.States
                 string ammoInfo = GetAmmoInfo(pc);
                 actions.Add(new MenuAction
                 {
-                    Label = "Reload" + (string.IsNullOrEmpty(ammoInfo) ? "" : ", " + ammoInfo),
-                    Status = reloadAP + " AP",
+                    Label = FightTexts.ReloadIsNullOrEmptyAmmoInfo(string.IsNullOrEmpty(ammoInfo), ammoInfo),
+                    Status = FightTexts.ReloadAPAp(reloadAP),
                     IsEnabled = canReload,
                     Execute = () =>
                     {
@@ -60,8 +61,8 @@ namespace Wasteland2AccessibilityMod.States
                 string weaponInfo = GetSwapWeaponInfo(pc);
                 actions.Add(new MenuAction
                 {
-                    Label = "Swap weapons" + (string.IsNullOrEmpty(weaponInfo) ? "" : ", " + weaponInfo),
-                    Status = "0 AP",
+                    Label = FightTexts.SwapWeapons(string.IsNullOrEmpty(weaponInfo), weaponInfo),
+                    Status = FightTexts.Number0Ap,
                     IsEnabled = isThinking,
                     Execute = () =>
                     {
@@ -79,8 +80,8 @@ namespace Wasteland2AccessibilityMod.States
                     && !pc.IsInCover();
                 actions.Add(new MenuAction
                 {
-                    Label = isCrouching ? "Stand up" : "Crouch",
-                    Status = stanceAP + " AP" + (pc.IsInCover() ? ", in cover" : ""),
+                    Label = isCrouching ? CommonTexts.StandUp : CommonTexts.Crouch,
+                    Status = FightTexts.StanceAPApIsInCoverInCover(stanceAP, pc.IsInCover()),
                     IsEnabled = canChangeStance,
                     Execute = () =>
                     {
@@ -101,8 +102,8 @@ namespace Wasteland2AccessibilityMod.States
                     && !pc.IsJammed();
                 actions.Add(new MenuAction
                 {
-                    Label = "Ambush",
-                    Status = ambushAP + " AP",
+                    Label = FightTexts.Ambush,
+                    Status = FightTexts.AmbushAPAp(ambushAP),
                     IsEnabled = canAmbush,
                     Execute = () =>
                     {
@@ -127,8 +128,8 @@ namespace Wasteland2AccessibilityMod.States
                     var capturedPC = pc;
                     actions.Add(new MenuAction
                     {
-                        Label = "Free aim",
-                        Status = attackAP + " AP",
+                        Label = FightTexts.FreeAim,
+                        Status = FightTexts.AttackAPAp(attackAP),
                         IsEnabled = canFreeAim,
                         Execute = () =>
                         {
@@ -146,12 +147,11 @@ namespace Wasteland2AccessibilityMod.States
                     if (aoeTemplate != null)
                     {
                         var capturedPC = pc;
-                        string label = CombatAim.Verb(pc, capitalized: true) + " at tile";
+                        string label = FightTexts.AtTile(CombatAim.Verb(pc, capitalized: true));
                         actions.Add(new MenuAction
                         {
                             Label = label,
-                            Status = attackAP + " AP, blast radius "
-                                     + TileCoordinateSystem.GetRangeText(AoeAimHelper.GetBlastRadius(pc)),
+                            Status = FightTexts.ApBlastRadius(attackAP, TileCoordinateSystem.GetRangeText(AoeAimHelper.GetBlastRadius(pc))),
                             IsEnabled = isThinking && pc.combatActionPointsRemaining >= attackAP,
                             Execute = () =>
                             {
@@ -181,11 +181,11 @@ namespace Wasteland2AccessibilityMod.States
                     Language.Localize(item.template.displayName, false, false, string.Empty));
 
                 int count = pc.inventory.CountInInventory(item);
-                string label = "Use " + itemName;
+                string label = CommonTexts.Use(itemName);
                 if (count > 1)
-                    label += ", " + count + " remaining";
+                    label += CommonTexts.Remaining(count);
 
-                string status = itemAP + " AP";
+                string status = FightTexts.ItemAPAp(itemAP);
 
                 // Capture for closure
                 var capturedItem = item;
@@ -207,8 +207,8 @@ namespace Wasteland2AccessibilityMod.States
             {
                 actions.Add(new MenuAction
                 {
-                    Label = "End turn",
-                    Status = pc.combatActionPointsRemaining + " AP remaining",
+                    Label = FightTexts.EndTurn,
+                    Status = FightTexts.ApRemaining(pc.combatActionPointsRemaining),
                     IsEnabled = isThinking,
                     Execute = () =>
                     {
@@ -224,15 +224,15 @@ namespace Wasteland2AccessibilityMod.States
             if (weapon == null) return null;
             int current = weapon.GetAmmoCount();
             int clipSize = pc.pcStats.GetClipSize();
-            return current + " of " + clipSize;
+            return FightTexts.CurrentOfClipSize(current, clipSize);
         }
 
         private static string GetSwapWeaponInfo(PC pc)
         {
             var secondary = pc.pcStats.GetWeaponInstance(true);
-            if (secondary == null || secondary.template == null) return "no secondary weapon";
+            if (secondary == null || secondary.template == null) return FightTexts.NoSecondaryWeapon;
             string name = Language.Localize(secondary.template.displayName, false, false, string.Empty);
-            return "to " + UITextExtractor.CleanText(name);
+            return FightTexts.To(UITextExtractor.CleanText(name));
         }
     }
 }

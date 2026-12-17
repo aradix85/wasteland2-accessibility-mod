@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.Helpers
 {
@@ -35,7 +36,7 @@ namespace Wasteland2AccessibilityMod.Helpers
             string[] names = DerivedStatNames;
             if (pc == null || index < 0 || index >= names.Length) return;
 
-            string announcement = $"{DerivedStatDisplayName(names[index])}, {DerivedStatValueText(pc, names[index])}, {index + 1} of {names.Length}";
+            string announcement = CharacterTexts.DerivedStatLine(DerivedStatDisplayName(names[index]), DerivedStatValueText(pc, names[index]), index, names.Length);
             if (interrupt)
                 ScreenReaderManager.SpeakInterrupt(announcement);
             else
@@ -91,13 +92,13 @@ namespace Wasteland2AccessibilityMod.Helpers
                 int level = tmpl.GetLevel();
                 string rank = UITextExtractor.CleanText(
                     Language.Localize(Table_Leveling.GetRank(level), false, false, string.Empty));
-                lines.Add($"{name}, level {level}, {rank}");
+                lines.Add(CharacterTexts.NameLevelRank(name, level, rank));
             }
 
             if (pc.stats != null)
             {
                 float maxHP = pc.stats.GetMaxHP();
-                string hp = $"Health {Mathf.RoundToInt(pc.curHP)} of {Mathf.RoundToInt(maxHP)}";
+                string hp = CharacterTexts.HealthOf(Mathf.RoundToInt(pc.curHP), Mathf.RoundToInt(maxHP));
                 if (pc.healthState != PC.HealthState.Healthy)
                     hp += $", {pc.healthState}";
                 lines.Add(hp);
@@ -111,27 +112,27 @@ namespace Wasteland2AccessibilityMod.Helpers
                 if (max > 0)
                 {
                     float ratio = (float)cur / max;
-                    if (ratio >= 1f) note = ", over encumbered";
-                    else if (ratio >= 0.8f) note = ", near capacity";
+                    if (ratio >= 1f) note = CharacterTexts.OverEncumbered;
+                    else if (ratio >= 0.8f) note = CharacterTexts.NearCapacity;
                 }
-                lines.Add($"Capacity {cur} of {max} pounds{note}");
+                lines.Add(CharacterTexts.CapacityOfPounds(cur, max, note));
             }
 
             if (MonoBehaviourSingleton<Game>.HasInstance())
             {
                 var game = MonoBehaviourSingleton<Game>.GetInstance();
-                lines.Add($"Money: {game.partyCurrency} dollars");
-                lines.Add($"Water: {game.water} of {game.GetMaxWater()}");
+                lines.Add(CharacterTexts.MoneyDollars(game.partyCurrency));
+                lines.Add(CharacterTexts.WaterOf(game.water, game.GetMaxWater()));
             }
 
             if (tmpl != null)
             {
                 if (tmpl.availableAttributePoints > 0)
-                    lines.Add($"{tmpl.availableAttributePoints} attribute point{(tmpl.availableAttributePoints == 1 ? "" : "s")} available");
+                    lines.Add(CharacterTexts.AttributePointAvailable(tmpl.availableAttributePoints));
                 if (tmpl.availableSkillPoints > 0)
-                    lines.Add($"{tmpl.availableSkillPoints} skill point{(tmpl.availableSkillPoints == 1 ? "" : "s")} available");
+                    lines.Add(CharacterTexts.SkillPointAvailable(tmpl.availableSkillPoints));
                 if (tmpl.availableTraitPoints > 0)
-                    lines.Add($"{tmpl.availableTraitPoints} perk point{(tmpl.availableTraitPoints == 1 ? "" : "s")} available");
+                    lines.Add(CharacterTexts.PerkPointAvailable(tmpl.availableTraitPoints));
             }
 
             // Status effects — one line per effect, with full StatusEffectHelper detail
@@ -141,7 +142,7 @@ namespace Wasteland2AccessibilityMod.Helpers
                 {
                     string line = StatusEffectHelper.BuildEffectLine(eff);
                     if (!string.IsNullOrEmpty(line))
-                        lines.Add("Status: " + line);
+                        lines.Add(CharacterTexts.Status(line));
                 }
             }
 
@@ -160,15 +161,15 @@ namespace Wasteland2AccessibilityMod.Helpers
             {
                 case CharacterInfoMenu.InfoPanel.Attributes:
                     if (tmpl.availableAttributePoints > 0)
-                        return $"{tmpl.availableAttributePoints} attribute point{(tmpl.availableAttributePoints == 1 ? "" : "s")} available";
+                        return CharacterTexts.AttributePointAvailable(tmpl.availableAttributePoints);
                     break;
                 case CharacterInfoMenu.InfoPanel.Skills:
                     if (tmpl.availableSkillPoints > 0)
-                        return $"{tmpl.availableSkillPoints} skill point{(tmpl.availableSkillPoints == 1 ? "" : "s")} available";
+                        return CharacterTexts.SkillPointAvailable(tmpl.availableSkillPoints);
                     break;
                 case CharacterInfoMenu.InfoPanel.Traits:
                     if (tmpl.availableTraitPoints > 0)
-                        return $"{tmpl.availableTraitPoints} perk point{(tmpl.availableTraitPoints == 1 ? "" : "s")} available";
+                        return CharacterTexts.PerkPointAvailable(tmpl.availableTraitPoints);
                     break;
             }
             return "";
@@ -187,8 +188,8 @@ namespace Wasteland2AccessibilityMod.Helpers
 
             ItemInstance_Weapon weapon = pc.pcStats.GetWeaponInstance();
             if (weapon != null)
-                lines.Add("Damage: " + UITextExtractor.CleanText(
-                    weapon.GetDamageRangeTooltipString(ItemInstance.CalcType.FULL_ITEM, pc)));
+                lines.Add(CharacterTexts.Damage(UITextExtractor.CleanText(
+                    weapon.GetDamageRangeTooltipString(ItemInstance.CalcType.FULL_ITEM, pc))));
 
             lines.AddRange(BuildStatLines(pc, new[]
             {
@@ -211,7 +212,7 @@ namespace Wasteland2AccessibilityMod.Helpers
         {
             if (pc == null)
             {
-                ScreenReaderManager.SpeakInterrupt("No character selected");
+                ScreenReaderManager.SpeakInterrupt(CommonTexts.NoCharacterSelected);
                 return;
             }
 
@@ -226,7 +227,7 @@ namespace Wasteland2AccessibilityMod.Helpers
                 if (!string.IsNullOrEmpty(spec))
                     parts.Add(UITextExtractor.CleanText(spec));
 
-                parts.Add($"Level {pc.pcTemplate.level}");
+                parts.Add(CharacterTexts.Level(pc.pcTemplate.level));
             }
 
             ScreenReaderManager.SpeakInterrupt(string.Join(", ", parts.ToArray()));
@@ -248,8 +249,7 @@ namespace Wasteland2AccessibilityMod.Helpers
             // --- Health ---
             float maxHP = pc.stats.GetMaxHP();
             float hpPercent = maxHP > 0 ? (pc.curHP / maxHP) * 100f : 0;
-            string healthLine = "Health: " + Mathf.RoundToInt(pc.curHP) + " of " + Mathf.RoundToInt(maxHP)
-                + " (" + hpPercent.ToString("F0") + "%)";
+            string healthLine = CharacterTexts.HealthCurHPOfMaxHPHpPercent(Mathf.RoundToInt(pc.curHP), Mathf.RoundToInt(maxHP), hpPercent.ToString("F0"));
             if (pc.healthState != PC.HealthState.Healthy)
                 healthLine += ", " + pc.healthState.ToString();
             lines.Add(healthLine);
@@ -257,16 +257,16 @@ namespace Wasteland2AccessibilityMod.Helpers
             if (combat)
             {
                 // --- AP ---
-                lines.Add("AP: " + pc.combatActionPointsRemaining + " of " + pc.stats.GetActionPoints());
+                lines.Add(CharacterTexts.ApOf(pc.combatActionPointsRemaining, pc.stats.GetActionPoints()));
 
                 // --- Stance / Cover ---
                 var stanceParts = new List<string>();
-                if (pc.isCrouching) stanceParts.Add("crouching");
+                if (pc.isCrouching) stanceParts.Add(CommonTexts.Crouching);
                 if (pc.inCover)
-                    stanceParts.Add(pc.coverType == Cover.CoverType.Tall ? "tall cover" : "short cover");
-                if (pc.isHidden) stanceParts.Add("hidden");
+                    stanceParts.Add(pc.coverType == Cover.CoverType.Tall ? CommonTexts.TallCoverInSentence : CommonTexts.ShortCoverInSentence);
+                if (pc.isHidden) stanceParts.Add(CommonTexts.Hidden);
                 if (stanceParts.Count > 0)
-                    lines.Add("Stance: " + string.Join(", ", stanceParts.ToArray()));
+                    lines.Add(CharacterTexts.Stance(string.Join(", ", stanceParts.ToArray())));
             }
             else
             {
@@ -278,7 +278,7 @@ namespace Wasteland2AccessibilityMod.Helpers
 
             // --- Weapon ---
             string weapon = DescribeWeapon(pc);
-            if (weapon != null) lines.Add("Weapon: " + weapon + (combat && pc.IsJammed() ? ", jammed" : ""));
+            if (weapon != null) lines.Add(CharacterTexts.WeaponJammed(weapon, combat && pc.IsJammed() ? CommonTexts.Jammed : ""));
 
             // --- Status Effects ---
             if (pc.template != null && pc.template.statusEffects != null
@@ -304,7 +304,7 @@ namespace Wasteland2AccessibilityMod.Helpers
             string name = UITextExtractor.CleanText(
                 Language.Localize(weapon.template.displayName, false, false, string.Empty));
             var ranged = weapon as ItemInstance_WeaponRanged;
-            return ranged == null ? name : name + ", " + ranged.GetAmmoCount() + " of " + pc.pcStats.GetClipSize() + " ammo";
+            return ranged == null ? name : CharacterTexts.OfAmmo(name, ranged.GetAmmoCount(), pc.pcStats.GetClipSize());
         }
 
         // ========== XP ==========
@@ -318,13 +318,13 @@ namespace Wasteland2AccessibilityMod.Helpers
             int level = tmpl.GetLevel();
 
             if (tmpl.IsAtMaxLevel())
-                return $"Level {level}, max level. Experience {tmpl.GetXP()}";
+                return CharacterTexts.LevelMaxLevelExperience(level, tmpl.GetXP());
 
             int xpCur = tmpl.GetXP();
             int xpNext = tmpl.GetXPForLevel(level + 1);
-            string msg = $"Level {level}. Experience {xpCur} of {xpNext}";
+            string msg = CharacterTexts.LevelExperienceOf(level, xpCur, xpNext);
             if (pc.CanLevelUp(ignoreHealthState: true))
-                msg += ". Level up available";
+                msg += CharacterTexts.LevelUpAvailable;
             return msg;
         }
 
@@ -333,7 +333,7 @@ namespace Wasteland2AccessibilityMod.Helpers
             string msg = BuildXPAnnouncement(pc);
             if (string.IsNullOrEmpty(msg))
             {
-                ScreenReaderManager.SpeakInterrupt("No character selected");
+                ScreenReaderManager.SpeakInterrupt(CommonTexts.NoCharacterSelected);
                 return;
             }
             if (interrupt) ScreenReaderManager.SpeakInterrupt(msg);

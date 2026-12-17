@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using MelonLoader;
 using UnityEngine;
+using Wasteland2AccessibilityMod.Texts;
 using Object = UnityEngine.Object;
 
 namespace Wasteland2AccessibilityMod.Core
@@ -92,13 +93,13 @@ namespace Wasteland2AccessibilityMod.Core
         /// </summary>
         public static readonly List<CueInfo> Glossary = new List<CueInfo>
         {
-            new CueInfo(InteractableCategory.Characters, "Characters", "A person, friendly or hostile, has come into view."),
-            new CueInfo(InteractableCategory.Containers, "Containers", "A lootable container or locker is in range."),
-            new CueInfo(InteractableCategory.Loot, "Loot", "Dropped items or a loot pile on the ground."),
-            new CueInfo(InteractableCategory.Objects, "Objects", "An interactive object such as a door, switch, or computer."),
-            new CueInfo(InteractableCategory.Exits, "Exits", "A map exit or area transition."),
-            new CueInfo(InteractableCategory.Examine, "Examine", "Something you can examine for a description or clue."),
-            new CueInfo(InteractableCategory.Misc, "Miscellaneous", "Something that fits no other category, such as a dig spot or teleporter."),
+            new CueInfo(InteractableCategory.Characters, MenuTexts.Characters, MenuTexts.APersonFriendlyOrHostile),
+            new CueInfo(InteractableCategory.Containers, MenuTexts.Containers, MenuTexts.ALootableContainerOrLocker),
+            new CueInfo(InteractableCategory.Loot, CommonTexts.Loot, MenuTexts.DroppedItemsOrALoot),
+            new CueInfo(InteractableCategory.Objects, MenuTexts.Objects, MenuTexts.AnInteractiveObjectSuchAs),
+            new CueInfo(InteractableCategory.Exits, MenuTexts.Exits, MenuTexts.AMapExitOrArea),
+            new CueInfo(InteractableCategory.Examine, CommonTexts.Examine, MenuTexts.SomethingYouCanExamineFor),
+            new CueInfo(InteractableCategory.Misc, CommonTexts.Miscellaneous, MenuTexts.SomethingThatFitsNoOther),
         };
 
         private static GameObject root;

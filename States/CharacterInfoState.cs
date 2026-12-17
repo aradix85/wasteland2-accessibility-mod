@@ -4,6 +4,7 @@ using MelonLoader;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
 using Wasteland2AccessibilityMod.Helpers;
+using Wasteland2AccessibilityMod.Texts;
 using Object = UnityEngine.Object;
 
 namespace Wasteland2AccessibilityMod.States
@@ -19,15 +20,7 @@ namespace Wasteland2AccessibilityMod.States
 
         public override string GetHelpText()
         {
-            return "Character info. Tab announces the panel and position, D reads the character summary, " +
-                   "Page Up and Page Down switch tabs, F1 to F7 switch ranger, Escape closes. " +
-                   "E reads current XP, S opens the stats browser. " +
-                   "On Attributes and Skills: Up and Down move, plus and minus change the value, Enter confirms the points, " +
-                   "hold Shift for five points at a time or Control for ten, " +
-                   "I describes, P points remaining; on Skills, F cycles skill categories. " +
-                   "On Traits: Enter or Space toggles if perk points are available, I gives the perk description. " +
-                   "On Dossier: I reads the quirk description or the biography. " +
-                   "On Logbook: Enter or Right opens an entry, F next sort category, X toggles flagged, I reads the source.";
+            return CharacterTexts.CharacterInfoHelp;
         }
 
         /// <summary>
@@ -245,19 +238,19 @@ namespace Wasteland2AccessibilityMod.States
             switch (newPanel)
             {
                 case CharacterInfoMenu.InfoPanel.Attributes:
-                    hint = ". Up and Down to navigate, I for description, S for stats browser";
+                    hint = CharacterTexts.UpAndDownToNavigate;
                     break;
                 case CharacterInfoMenu.InfoPanel.Skills:
-                    hint = ". Up and Down to navigate, F to switch section, Left and Right for category";
+                    hint = CharacterTexts.UpAndDownToNavigateF;
                     break;
                 case CharacterInfoMenu.InfoPanel.Traits:
-                    hint = ". Up and Down to navigate, I for description, P for perk points";
+                    hint = CharacterTexts.UpAndDownToNavigateI;
                     break;
                 case CharacterInfoMenu.InfoPanel.Dossier:
-                    hint = ". Up and Down to browse";
+                    hint = CharacterTexts.UpAndDownToBrowse;
                     break;
                 case CharacterInfoMenu.InfoPanel.Logbook:
-                    hint = ". Up and Down to navigate entries, Enter for details, Left and Right to switch category";
+                    hint = CharacterTexts.UpAndDownToNavigateEntries;
                     break;
             }
 
@@ -274,13 +267,13 @@ namespace Wasteland2AccessibilityMod.States
         {
             switch (panel)
             {
-                case CharacterInfoMenu.InfoPanel.Attributes: return "Attributes";
-                case CharacterInfoMenu.InfoPanel.Skills: return "Skills";
-                case CharacterInfoMenu.InfoPanel.Traits: return "Perks";
-                case CharacterInfoMenu.InfoPanel.Dossier: return "Dossier";
-                case CharacterInfoMenu.InfoPanel.Logbook: return "Logbook";
-                case CharacterInfoMenu.InfoPanel.Inventory: return "Inventory";
-                default: return "Character Info";
+                case CharacterInfoMenu.InfoPanel.Attributes: return CharacterTexts.Attributes;
+                case CharacterInfoMenu.InfoPanel.Skills: return CharacterTexts.Skills;
+                case CharacterInfoMenu.InfoPanel.Traits: return CharacterTexts.Perks;
+                case CharacterInfoMenu.InfoPanel.Dossier: return CharacterTexts.Dossier;
+                case CharacterInfoMenu.InfoPanel.Logbook: return CharacterTexts.Logbook;
+                case CharacterInfoMenu.InfoPanel.Inventory: return CommonTexts.Inventory;
+                default: return CharacterTexts.CharacterInfo;
             }
         }
 
@@ -379,11 +372,11 @@ namespace Wasteland2AccessibilityMod.States
         {
             switch (currentSkillSection)
             {
-                case SkillSection.Learned: return "Learned Skills";
-                case SkillSection.Combat: return "Combat Skills";
-                case SkillSection.Knowledge: return "Knowledge Skills";
-                case SkillSection.General: return "General Skills";
-                default: return "Skills";
+                case SkillSection.Learned: return CharacterTexts.LearnedSkills;
+                case SkillSection.Combat: return CharacterTexts.CombatSkills;
+                case SkillSection.Knowledge: return CharacterTexts.KnowledgeSkills;
+                case SkillSection.General: return CharacterTexts.GeneralSkills;
+                default: return CharacterTexts.Skills;
             }
         }
 
@@ -415,18 +408,18 @@ namespace Wasteland2AccessibilityMod.States
 
             var dossier = menu.dossierPanel;
 
-            AddDossierLabel("Name", dossier.nameLabel);
-            AddDossierLabel("Age", dossier.ageLabel);
-            AddDossierLabel("Level", dossier.levelLabel);
+            AddDossierLabel(CharacterTexts.Name, dossier.nameLabel);
+            AddDossierLabel(CharacterTexts.Age, dossier.ageLabel);
+            AddDossierLabel(CharacterTexts.LevelPhrase, dossier.levelLabel);
             AddDossierXP(CurrentPC.Get(menu));
-            AddDossierLabel("Religion", dossier.religionLabel);
-            AddDossierLabel("Ethnicity", dossier.ethnicityLabel);
-            AddDossierLabel("Kills", dossier.killLabel);
-            AddDossierLabel("Damage Dealt", dossier.damageLabel);
-            AddDossierLabel("Cigarettes Smoked", dossier.smokesLabel);
-            AddDossierLabel("Radiation Protection", dossier.radSuitLabel);
-            AddDossierLabel("Water", dossier.canteenLabel);
-            AddDossierLabel("Constitution Per Level", dossier.conPerLevelLabel);
+            AddDossierLabel(CharacterTexts.Religion, dossier.religionLabel);
+            AddDossierLabel(CharacterTexts.Ethnicity, dossier.ethnicityLabel);
+            AddDossierLabel(CharacterTexts.Kills, dossier.killLabel);
+            AddDossierLabel(CharacterTexts.DamageDealt, dossier.damageLabel);
+            AddDossierLabel(CharacterTexts.CigarettesSmoked, dossier.smokesLabel);
+            AddDossierLabel(CharacterTexts.RadiationProtection, dossier.radSuitLabel);
+            AddDossierLabel(CommonTexts.Water, dossier.canteenLabel);
+            AddDossierLabel(CharacterTexts.ConstitutionPerLevel, dossier.conPerLevelLabel);
             AddDossierSkillPointsPerLevel(dossier);
 
             // Quirk/trait info
@@ -434,7 +427,7 @@ namespace Wasteland2AccessibilityMod.States
             {
                 string traitName = UITextExtractor.CleanText(dossier.traitNameLabel.text);
                 if (!string.IsNullOrEmpty(traitName))
-                    dossierLines.Add($"Quirk: {traitName}");
+                    dossierLines.Add(CharacterTexts.QuirkTraitName(traitName));
             }
 
             // Biography
@@ -442,7 +435,7 @@ namespace Wasteland2AccessibilityMod.States
             {
                 string bio = UITextExtractor.CleanText(dossier.biographyLabel.text);
                 if (!string.IsNullOrEmpty(bio))
-                    dossierLines.Add($"Biography: {bio}");
+                    dossierLines.Add(CharacterTexts.Biography(bio));
             }
 
             // Use dossierLines as the "control list" equivalent
@@ -492,12 +485,12 @@ namespace Wasteland2AccessibilityMod.States
             string state = "";
             try
             {
-                if (label.color == GUIManager.buffedTextColor) state = ", buffed";
-                else if (label.color == GUIManager.debuffedTextColor) state = ", debuffed";
+                if (label.color == GUIManager.buffedTextColor) state = CharacterTexts.BuffedSuffix;
+                else if (label.color == GUIManager.debuffedTextColor) state = CharacterTexts.DebuffedSuffix;
             }
             catch (Exception ex) { MelonLogger.Warning($"[CharacterInfoState] AddDossierSkillPointsPerLevel buff color compare failed: {ex.Message}"); }
 
-            dossierLines.Add($"Skill Points Per Level: {text}{state}");
+            dossierLines.Add(CharacterTexts.SkillPointsPerLevel(text, state));
         }
 
         private void AddDossierXP(PC pc)
@@ -507,16 +500,16 @@ namespace Wasteland2AccessibilityMod.States
 
             if (tmpl.IsAtMaxLevel())
             {
-                dossierLines.Add($"Experience: {tmpl.GetXP()}, max level");
+                dossierLines.Add(CharacterTexts.ExperienceMaxLevel(tmpl.GetXP()));
                 return;
             }
 
             int level = tmpl.GetLevel();
             int xpCur = tmpl.GetXP();
             int xpNext = tmpl.GetXPForLevel(level + 1);
-            string line = $"Experience: {xpCur} of {xpNext}";
+            string line = CharacterTexts.ExperienceOf(xpCur, xpNext);
             if (pc.CanLevelUp(ignoreHealthState: true))
-                line += ", level up available";
+                line += CharacterTexts.LevelUpAvailableSuffix;
             dossierLines.Add(line);
         }
 
@@ -587,7 +580,7 @@ namespace Wasteland2AccessibilityMod.States
                 string line = dossierLines[controlIndex];
                 lastAnnouncedText = line;
                 lastAnnouncedIndex = controlIndex;
-                ScreenReaderManager.SpeakInterrupt($"{line}, {controlIndex + 1} of {dossierLines.Count}");
+                ScreenReaderManager.SpeakInterrupt(CharacterTexts.LineControlIndexOfCount(line, controlIndex, dossierLines.Count));
             }
         }
 
@@ -616,7 +609,7 @@ namespace Wasteland2AccessibilityMod.States
                 string extra = "";
                 if (lastPanel == CharacterInfoMenu.InfoPanel.Logbook)
                     extra = $", {GetLogbookSortName()}";
-                ScreenReaderManager.SpeakInterrupt($"{panelName}{extra}, {controlIndex + 1} of {total}");
+                ScreenReaderManager.SpeakInterrupt(CharacterTexts.PanelPosition(panelName, extra, controlIndex, total));
                 return true;
             }
 
@@ -741,7 +734,7 @@ namespace Wasteland2AccessibilityMod.States
             var party = MonoBehaviourSingleton<Game>.GetInstance().party;
             if (party == null || index >= party.Count)
             {
-                ScreenReaderManager.SpeakInterrupt("No ranger in that slot");
+                ScreenReaderManager.SpeakInterrupt(CharacterTexts.NoRangerInThatSlot);
                 return;
             }
 
@@ -761,7 +754,7 @@ namespace Wasteland2AccessibilityMod.States
 
             string name = pc.pcTemplate != null
                 ? UITextExtractor.CleanText(Language.Localize(pc.pcTemplate.displayName, false, false, string.Empty))
-                : "Unknown";
+                : CommonTexts.Unknown;
             ScreenReaderManager.SpeakInterrupt(name);
             AnnounceCurrentControl(interrupt: false);
 
@@ -796,7 +789,7 @@ namespace Wasteland2AccessibilityMod.States
             bool attributes = lastPanel == CharacterInfoMenu.InfoPanel.Attributes;
             UIButton button = attributes ? menu.attributePanel.commitButton : menu.skillPanel.commitButton;
             if (!button.gameObject.activeInHierarchy || !button.isEnabled)
-                ScreenReaderManager.SpeakInterrupt("Nothing to confirm. Plus and minus change the value");
+                ScreenReaderManager.SpeakInterrupt(CharacterTexts.NothingToConfirmPlusAnd);
             else if (attributes)
                 menu.OnCommitAttributesClicked(button.gameObject);
             else
@@ -809,11 +802,11 @@ namespace Wasteland2AccessibilityMod.States
             if (pc != null && pc.pcTemplate != null)
             {
                 int points = pc.pcTemplate.availableAttributePoints;
-                ScreenReaderManager.SpeakInterrupt($"{points} attribute point{(points == 1 ? "" : "s")} remaining");
+                ScreenReaderManager.SpeakInterrupt(CharacterTexts.AttributePointRemaining(points));
             }
             else
             {
-                ScreenReaderManager.SpeakInterrupt("No points information available");
+                ScreenReaderManager.SpeakInterrupt(CharacterTexts.NoPointsInformationAvailable);
             }
         }
 
@@ -841,7 +834,7 @@ namespace Wasteland2AccessibilityMod.States
                 }
                 else
                 {
-                    ScreenReaderManager.SpeakInterrupt("Press F to switch to unlearned skills first");
+                    ScreenReaderManager.SpeakInterrupt(CharacterTexts.PressFToSwitchTo);
                 }
                 return true;
             }
@@ -890,7 +883,7 @@ namespace Wasteland2AccessibilityMod.States
                 controlIndex = 0;
 
             string sectionName = GetSkillSectionName();
-            ScreenReaderManager.SpeakInterrupt($"{sectionName}, {controlList.Count} skills");
+            ScreenReaderManager.SpeakInterrupt(CharacterTexts.SectionNameCountSkills(sectionName, controlList.Count));
             AnnounceCurrentControl(interrupt: false);
 
             ModLog.Debug($"[CharacterInfoState] Skill section: {currentSkillSection}, controls={controlList.Count}");
@@ -944,11 +937,11 @@ namespace Wasteland2AccessibilityMod.States
             if (pc != null && pc.pcTemplate != null)
             {
                 int points = pc.pcTemplate.availableSkillPoints;
-                ScreenReaderManager.SpeakInterrupt($"{points} skill point{(points == 1 ? "" : "s")} remaining");
+                ScreenReaderManager.SpeakInterrupt(CharacterTexts.SkillPointRemaining(points));
             }
             else
             {
-                ScreenReaderManager.SpeakInterrupt("No points information available");
+                ScreenReaderManager.SpeakInterrupt(CharacterTexts.NoPointsInformationAvailable);
             }
         }
 
@@ -971,11 +964,11 @@ namespace Wasteland2AccessibilityMod.States
             if (pc != null && pc.pcTemplate != null)
             {
                 int points = pc.pcTemplate.availableTraitPoints;
-                ScreenReaderManager.SpeakInterrupt($"{points} perk point{(points == 1 ? "" : "s")} remaining");
+                ScreenReaderManager.SpeakInterrupt(CharacterTexts.PerkPointRemaining(points));
             }
             else
             {
-                ScreenReaderManager.SpeakInterrupt("No points information available");
+                ScreenReaderManager.SpeakInterrupt(CharacterTexts.NoPointsInformationAvailable);
             }
         }
 
@@ -1007,7 +1000,7 @@ namespace Wasteland2AccessibilityMod.States
                     if (quirk != null)
                         OpenInfoBrowser(menu, InfoMode.TraitDescription, trait: quirk);
                     else
-                        ScreenReaderManager.SpeakInterrupt("No quirk description available");
+                        ScreenReaderManager.SpeakInterrupt(CharacterTexts.NoQuirkDescriptionAvailable);
                     return true;
                 }
 
@@ -1019,7 +1012,7 @@ namespace Wasteland2AccessibilityMod.States
                         return true;
                     }
                 }
-                ScreenReaderManager.SpeakInterrupt("No biography available");
+                ScreenReaderManager.SpeakInterrupt(CharacterTexts.NoBiographyAvailable);
                 return true;
             }
 
@@ -1108,7 +1101,7 @@ namespace Wasteland2AccessibilityMod.States
             if (Input.GetKeyDown(KeyCode.Tab))
             {
                 if (logbookDetailIndex >= 0 && logbookDetailIndex < logbookDetailLines.Count)
-                    ScreenReaderManager.SpeakInterrupt($"Detail {logbookDetailIndex + 1} of {logbookDetailLines.Count}");
+                    ScreenReaderManager.SpeakInterrupt(CharacterTexts.DetailOf(logbookDetailIndex, logbookDetailLines.Count));
                 return true;
             }
 
@@ -1157,19 +1150,19 @@ namespace Wasteland2AccessibilityMod.States
 
                 // Check if this is a completed objective (not the last/current one)
                 bool isComplete = i < numDetails - 1;
-                string prefix = isComplete ? "Complete: " : "";
+                string prefix = isComplete ? CharacterTexts.Complete : "";
 
                 string note = entryInstance.GetDetailNote(i);
                 string noteSuffix = "";
                 if (!string.IsNullOrEmpty(note))
-                    noteSuffix = $". Note: {note}";
+                    noteSuffix = CharacterTexts.Note(note);
 
                 logbookDetailLines.Add($"{prefix}{cleanDetail}{noteSuffix}");
             }
 
             if (logbookDetailLines.Count == 0)
             {
-                ScreenReaderManager.SpeakInterrupt("No details available");
+                ScreenReaderManager.SpeakInterrupt(CharacterTexts.NoDetailsAvailable);
                 return;
             }
 
@@ -1179,7 +1172,7 @@ namespace Wasteland2AccessibilityMod.States
             string entryName = UITextExtractor.CleanText(
                 Language.Localize(entryInstance.GetDescription(), false, false, string.Empty));
             ScreenReaderManager.SpeakInterrupt(
-                $"{entryName}, {logbookDetailLines.Count} detail{(logbookDetailLines.Count == 1 ? "" : "s")}. Up and Down to navigate, Escape to go back");
+                CharacterTexts.DetailUpAndDownTo(entryName, logbookDetailLines.Count));
             AnnounceLogbookDetail(interrupt: false);
             ModLog.Debug($"[CharacterInfoState] Logbook details opened for {currentLogbookEntryName}, {logbookDetailLines.Count} details");
         }
@@ -1192,7 +1185,7 @@ namespace Wasteland2AccessibilityMod.States
             currentLogbookEntryName = null;
             EventManager.ignoreNextBack = true;
             lastAnnouncedText = null;
-            ScreenReaderManager.SpeakInterrupt("Back to entries");
+            ScreenReaderManager.SpeakInterrupt(CharacterTexts.BackToEntries);
             AnnounceCurrentControl(interrupt: false);
             ModLog.Debug("[CharacterInfoState] Logbook details closed");
         }
@@ -1231,11 +1224,11 @@ namespace Wasteland2AccessibilityMod.States
                 if (entryInstance != null)
                 {
                     if (entryInstance.updated)
-                        status = ", new";
+                        status = CharacterTexts.New;
                     if (entryInstance.edited)
-                        status += ", flagged";
+                        status += CharacterTexts.Flagged;
                     if (entryInstance.resolved)
-                        status += ", resolved";
+                        status += CharacterTexts.Resolved;
                 }
             }
 
@@ -1266,19 +1259,19 @@ namespace Wasteland2AccessibilityMod.States
 
             string info = "";
             if (!string.IsNullOrEmpty(location))
-                info += $"Location: {UITextExtractor.CleanText(location)}";
+                info += CharacterTexts.Location(UITextExtractor.CleanText(location));
             if (!string.IsNullOrEmpty(originator))
             {
                 if (!string.IsNullOrEmpty(info)) info += ". ";
-                info += $"From: {UITextExtractor.CleanText(originator)}";
+                info += CharacterTexts.From(UITextExtractor.CleanText(originator));
             }
 
             int numDetails = entryInstance.GetNumVisibleDetails();
             if (!string.IsNullOrEmpty(info)) info += ". ";
-            info += $"{numDetails} objective{(numDetails == 1 ? "" : "s")}";
+            info += CharacterTexts.Objective(numDetails);
 
             if (string.IsNullOrEmpty(info))
-                info = "No additional information";
+                info = CharacterTexts.NoAdditionalInformation;
 
             ScreenReaderManager.SpeakInterrupt(info);
         }
@@ -1323,7 +1316,7 @@ namespace Wasteland2AccessibilityMod.States
                 controlIndex = 0;
 
             string sortName = GetLogbookSortName();
-            ScreenReaderManager.SpeakInterrupt($"{sortName}, {controlList.Count} entr{(controlList.Count == 1 ? "y" : "ies")}");
+            ScreenReaderManager.SpeakInterrupt(CharacterTexts.SortNameCountEntrCountY(sortName, controlList.Count));
             AnnounceCurrentControl(interrupt: false);
 
             ModLog.Debug($"[CharacterInfoState] Logbook category: {currentLogbookSort}, entries={controlList.Count}");
@@ -1344,7 +1337,7 @@ namespace Wasteland2AccessibilityMod.States
                 var entryInstance = MonoBehaviourSingleton<JournalManager>.GetInstance().GetEntry(journalEntry.entryName);
                 if (entryInstance != null)
                 {
-                    string state = entryInstance.edited ? "Flagged" : "Unflagged";
+                    string state = entryInstance.edited ? CharacterTexts.FlaggedPhrase : CharacterTexts.Unflagged;
                     ScreenReaderManager.SpeakInterrupt(state);
                 }
             }
@@ -1354,10 +1347,10 @@ namespace Wasteland2AccessibilityMod.States
         {
             switch (currentLogbookSort)
             {
-                case JournalManager.EntrySortType.Flagged: return "Flagged";
-                case JournalManager.EntrySortType.Ongoing: return "Ongoing";
-                case JournalManager.EntrySortType.Resolved: return "Resolved";
-                default: return "Logbook";
+                case JournalManager.EntrySortType.Flagged: return CharacterTexts.FlaggedPhrase;
+                case JournalManager.EntrySortType.Ongoing: return CharacterTexts.Ongoing;
+                case JournalManager.EntrySortType.Resolved: return CharacterTexts.ResolvedPhrase;
+                default: return CharacterTexts.Logbook;
             }
         }
 
@@ -1376,7 +1369,7 @@ namespace Wasteland2AccessibilityMod.States
 
             if (infoLines == null || infoLines.Count == 0)
             {
-                ScreenReaderManager.SpeakInterrupt("No information available");
+                ScreenReaderManager.SpeakInterrupt(CharacterTexts.NoInformationAvailable);
                 return;
             }
 
@@ -1385,7 +1378,7 @@ namespace Wasteland2AccessibilityMod.States
 
             string title = GetStatsSectionTitle(section);
             ScreenReaderManager.SpeakInterrupt(
-                $"{title}, {infoLines.Count} items. Up and Down to navigate, Left and Right for sections, I for description, Escape to close");
+                CharacterTexts.ItemsUpAndDownTo(title, infoLines.Count));
             AnnounceInfoLine(interrupt: false);
             ModLog.Debug($"[CharacterInfoState] Stats browser opened: {section}, {infoLines.Count} lines");
         }
@@ -1406,11 +1399,11 @@ namespace Wasteland2AccessibilityMod.States
             string title = GetStatsSectionTitle(currentStatsSection);
             if (infoLines.Count == 0)
             {
-                ScreenReaderManager.SpeakInterrupt($"{title}, no information");
+                ScreenReaderManager.SpeakInterrupt(CharacterTexts.NoInformation(title));
             }
             else
             {
-                ScreenReaderManager.SpeakInterrupt($"{title}, {infoLines.Count} items");
+                ScreenReaderManager.SpeakInterrupt(CharacterTexts.TitleCountItems(title, infoLines.Count));
                 AnnounceInfoLine(interrupt: false);
             }
             ModLog.Debug($"[CharacterInfoState] Stats section switched: {currentStatsSection}, {infoLines.Count} lines");
@@ -1431,10 +1424,10 @@ namespace Wasteland2AccessibilityMod.States
         {
             switch (section)
             {
-                case StatsSection.Header:  return "Character info";
-                case StatsSection.Combat:  return "Combat stats";
-                case StatsSection.Derived: return "Derived stats";
-                default: return "Stats";
+                case StatsSection.Header:  return CharacterTexts.CharacterInfoPhrase;
+                case StatsSection.Combat:  return CharacterTexts.CombatStats;
+                case StatsSection.Derived: return CharacterTexts.DerivedStats;
+                default: return CharacterTexts.Stats;
             }
         }
 
@@ -1448,7 +1441,7 @@ namespace Wasteland2AccessibilityMod.States
 
             if (infoLines == null || infoLines.Count == 0)
             {
-                ScreenReaderManager.SpeakInterrupt("No information available");
+                ScreenReaderManager.SpeakInterrupt(CharacterTexts.NoInformationAvailable);
                 return;
             }
 
@@ -1457,7 +1450,7 @@ namespace Wasteland2AccessibilityMod.States
 
             string title = GetInfoBrowserTitle(mode);
             ScreenReaderManager.SpeakInterrupt(
-                $"{title}, {infoLines.Count} items. Up and Down to navigate, Escape to close");
+                CharacterTexts.TitleCountItemsUpAnd(title, infoLines.Count));
             AnnounceInfoLine(interrupt: false);
             ModLog.Debug($"[CharacterInfoState] Info browser opened: {mode}, {infoLines.Count} lines");
         }
@@ -1479,21 +1472,21 @@ namespace Wasteland2AccessibilityMod.States
         {
             switch (mode)
             {
-                case InfoMode.StatDescription: return "Details";
-                case InfoMode.TraitDescription: return "Perk details";
-                default: return "Info";
+                case InfoMode.StatDescription: return CharacterTexts.Details;
+                case InfoMode.TraitDescription: return CharacterTexts.PerkDetails;
+                default: return CharacterTexts.Info;
             }
         }
 
         private void CloseInfoBrowser()
         {
             var prev = infoMode;
-            string title = prev == InfoMode.Stats ? "Stats" : GetInfoBrowserTitle(prev);
+            string title = prev == InfoMode.Stats ? CharacterTexts.Stats : GetInfoBrowserTitle(prev);
             infoMode = InfoMode.None;
             infoIndex = -1;
             infoLines.Clear();
             EventManager.ignoreNextBack = true;
-            ScreenReaderManager.SpeakInterrupt(title + " closed");
+            ScreenReaderManager.SpeakInterrupt(CharacterTexts.Closed(title));
             lastAnnouncedText = null;
             AnnounceCurrentControl(interrupt: false);
             ModLog.Debug($"[CharacterInfoState] Info browser closed: {prev}");
@@ -1503,7 +1496,7 @@ namespace Wasteland2AccessibilityMod.States
         {
             if (infoIndex < 0 || infoIndex >= infoLines.Count) return;
             string line = infoLines[infoIndex];
-            string msg = $"{line}, {infoIndex + 1} of {infoLines.Count}";
+            string msg = CharacterTexts.LineInfoIndexOfCount(line, infoIndex, infoLines.Count);
             if (interrupt) ScreenReaderManager.SpeakInterrupt(msg);
             else ScreenReaderManager.Speak(msg);
         }
@@ -1570,7 +1563,7 @@ namespace Wasteland2AccessibilityMod.States
                     }
                     else
                     {
-                        ScreenReaderManager.SpeakInterrupt("No description available");
+                        ScreenReaderManager.SpeakInterrupt(CommonTexts.NoDescriptionAvailable);
                     }
                     return true;
                 }

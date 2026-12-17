@@ -4,6 +4,7 @@ using MelonLoader;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
 using Wasteland2AccessibilityMod.Helpers;
+using Wasteland2AccessibilityMod.Texts;
 using Object = UnityEngine.Object;
 
 namespace Wasteland2AccessibilityMod.States
@@ -20,12 +21,7 @@ namespace Wasteland2AccessibilityMod.States
 
         public override string GetHelpText()
         {
-            return "Modal dialog. For Yes or No and OK or Cancel, Left or Up is previous, " +
-                   "Right or Down is next, Enter activates. " +
-                   "Difficulty selection: Left and Right change difficulty, Up and Down switch Play and Back. " +
-                   "Quantity prompt: Left and Right change by one, Page Down and Page Up by ten, " +
-                   "Home for the minimum, End for the maximum, Up and Down switch OK and Cancel. " +
-                   "Tutorial popups: Enter continues. Tab reads the question or the text again.";
+            return MenuTexts.DialogHelp;
         }
 
         private int selectedButtonIndex;
@@ -33,7 +29,7 @@ namespace Wasteland2AccessibilityMod.States
         private string currentDialogId = "";
         private DifficultySelectionMenu currentDifficultyMenu;
         private int difficultyIndex;
-        private static readonly string[] DifficultyNames = { "Rookie", "Seasoned", "Ranger", "Legend" };
+        private static readonly string[] DifficultyNames = { CommonTexts.Rookie, CommonTexts.Seasoned, CommonTexts.Ranger, CommonTexts.Legend };
         private AskQuantityMenu currentQuantityMenu;
         private int lastAnnouncedQuantity = -1;
 
@@ -345,12 +341,12 @@ namespace Wasteland2AccessibilityMod.States
                     lastAnnouncedQuantity = -1;
                 }
 
-                string dialogId = "modal_" + (modal.titleLabel != null ? modal.titleLabel.text : "unknown");
+                string dialogId = "modal_" + (modal.titleLabel != null ? modal.titleLabel.text : MenuTexts.Unknown);
 
                 // Yes button
                 if (modal.yesButton != null && modal.yesButton.gameObject.activeSelf)
                 {
-                    string yesText = "OK";
+                    string yesText = MenuTexts.Ok;
                     if (modal.yesLabel != null && !string.IsNullOrEmpty(modal.yesLabel.text))
                     {
                         yesText = UITextExtractor.CleanText(modal.yesLabel.text);
@@ -366,7 +362,7 @@ namespace Wasteland2AccessibilityMod.States
                 // No button
                 if (modal.noButton != null && modal.noButton.gameObject.activeSelf)
                 {
-                    string noText = "Cancel";
+                    string noText = MenuTexts.Cancel;
                     if (modal.noLabel != null && !string.IsNullOrEmpty(modal.noLabel.text))
                     {
                         noText = UITextExtractor.CleanText(modal.noLabel.text);
@@ -393,9 +389,9 @@ namespace Wasteland2AccessibilityMod.States
             var tutorialPopupMenu = Object.FindObjectOfType<TutorialPopupMenu>();
             if (tutorialPopupMenu != null && tutorialPopupMenu.gameObject.activeInHierarchy)
             {
-                string dialogId = "tutmenu_" + (tutorialPopupMenu.titleLabel != null ? tutorialPopupMenu.titleLabel.text : "unknown");
+                string dialogId = "tutmenu_" + (tutorialPopupMenu.titleLabel != null ? tutorialPopupMenu.titleLabel.text : MenuTexts.Unknown);
 
-                string continueText = "Continue";
+                string continueText = MenuTexts.Continue;
                 if (tutorialPopupMenu.clickToContinueLabel != null && !string.IsNullOrEmpty(tutorialPopupMenu.clickToContinueLabel.text))
                 {
                     continueText = UITextExtractor.CleanText(tutorialPopupMenu.clickToContinueLabel.text);
@@ -423,13 +419,13 @@ namespace Wasteland2AccessibilityMod.States
                 var tutScreen = MonoBehaviourSingleton<TutorialScreen>.GetInstance();
                 if (tutScreen.popup != null)
                 {
-                    string dialogId = "tutorial_" + (tutScreen.popup.titleLabel != null ? tutScreen.popup.titleLabel.text : "unknown");
+                    string dialogId = "tutorial_" + (tutScreen.popup.titleLabel != null ? tutScreen.popup.titleLabel.text : MenuTexts.Unknown);
 
                     // OK/Next button
                     if (tutScreen.popup.okayButtonLabel != null)
                     {
                         string okText = UITextExtractor.CleanText(tutScreen.popup.okayButtonLabel.text);
-                        if (string.IsNullOrEmpty(okText)) okText = "OK";
+                        if (string.IsNullOrEmpty(okText)) okText = MenuTexts.Ok;
 
                         buttons.Add(new DialogButton
                         {
@@ -451,14 +447,14 @@ namespace Wasteland2AccessibilityMod.States
             var poiPanel = Object.FindObjectOfType<HUD_POIPanel>();
             if (poiPanel != null && poiPanel.gameObject.activeInHierarchy && !poiPanel.isClosing)
             {
-                string dialogId = "poi_" + (poiPanel.titleLabel != null ? poiPanel.titleLabel.text : "unknown");
+                string dialogId = "poi_" + (poiPanel.titleLabel != null ? poiPanel.titleLabel.text : MenuTexts.Unknown);
 
                 // Encounter buttons (Attack/Run or Investigate/Skip)
                 if (poiPanel.encounterButtonContainer != null && poiPanel.encounterButtonContainer.activeSelf)
                 {
                     if (poiPanel.attackButton != null && poiPanel.attackButton.gameObject.activeSelf)
                     {
-                        string label = poiPanel.attackLabel != null ? UITextExtractor.CleanText(poiPanel.attackLabel.text) : "Attack";
+                        string label = poiPanel.attackLabel != null ? UITextExtractor.CleanText(poiPanel.attackLabel.text) : MenuTexts.Attack;
                         buttons.Add(new DialogButton
                         {
                             Label = label,
@@ -467,7 +463,7 @@ namespace Wasteland2AccessibilityMod.States
                     }
                     if (poiPanel.runButton != null && poiPanel.runButton.gameObject.activeSelf)
                     {
-                        string label = poiPanel.runLabel != null ? UITextExtractor.CleanText(poiPanel.runLabel.text) : "Run";
+                        string label = poiPanel.runLabel != null ? UITextExtractor.CleanText(poiPanel.runLabel.text) : MenuTexts.Run;
                         buttons.Add(new DialogButton
                         {
                             Label = label,
@@ -503,7 +499,7 @@ namespace Wasteland2AccessibilityMod.States
                 {
                     if (poiPanel.confirmButton != null && poiPanel.confirmButton.gameObject.activeSelf)
                     {
-                        string label = poiPanel.confirmLabel != null ? UITextExtractor.CleanText(poiPanel.confirmLabel.text) : "Confirm";
+                        string label = poiPanel.confirmLabel != null ? UITextExtractor.CleanText(poiPanel.confirmLabel.text) : MenuTexts.Confirm;
                         buttons.Add(new DialogButton
                         {
                             Label = label,
@@ -512,7 +508,7 @@ namespace Wasteland2AccessibilityMod.States
                     }
                     if (poiPanel.cancelButton != null && poiPanel.cancelButton.gameObject.activeSelf)
                     {
-                        string label = poiPanel.cancelLabel != null ? UITextExtractor.CleanText(poiPanel.cancelLabel.text) : "Cancel";
+                        string label = poiPanel.cancelLabel != null ? UITextExtractor.CleanText(poiPanel.cancelLabel.text) : MenuTexts.Cancel;
                         buttons.Add(new DialogButton
                         {
                             Label = label,
@@ -556,12 +552,12 @@ namespace Wasteland2AccessibilityMod.States
                         description = UITextExtractor.CleanText(currentDifficultyMenu.descriptionLabel.text);
                     }
 
-                    string announcement = $"Difficulty Selection. {diffName}, {difficultyIndex + 1} of 4";
+                    string announcement = MenuTexts.DifficultySelectionOf4(diffName, difficultyIndex);
                     if (!string.IsNullOrEmpty(description))
                     {
                         announcement += ". " + description;
                     }
-                    announcement += ". Left and Right to change difficulty, Up and Down for Play or Back";
+                    announcement += MenuTexts.LeftAndRightToChange;
 
                     ScreenReaderManager.SpeakInterrupt(announcement);
                     return;
@@ -584,7 +580,7 @@ namespace Wasteland2AccessibilityMod.States
                     string qtyAnnouncement = "";
                     if (!string.IsNullOrEmpty(qtyTitle)) qtyAnnouncement += qtyTitle + ". ";
                     if (!string.IsNullOrEmpty(qtyMessage)) qtyAnnouncement += qtyMessage + ". ";
-                    qtyAnnouncement += $"{current} of {max}";
+                    qtyAnnouncement += MenuTexts.CurrentOfMax(current, max);
 
                     // Include unit price and total if available (vendor quantity dialogs)
                     int unitValue = UnitPrice.Get(currentQuantityMenu);
@@ -592,10 +588,10 @@ namespace Wasteland2AccessibilityMod.States
                     {
                         int unitPrice = Mathf.CeilToInt(unitValue);
                         int totalPrice = Mathf.CeilToInt(current * unitValue);
-                        qtyAnnouncement += $", ${unitPrice} each, ${totalPrice} total";
+                        qtyAnnouncement += MenuTexts.EachTotal(unitPrice, totalPrice);
                     }
 
-                    qtyAnnouncement += ". Left and Right to adjust, Page Up and Page Down by 10, Home for minimum, End for maximum. Up and Down for OK or Cancel";
+                    qtyAnnouncement += MenuTexts.LeftAndRightToAdjust;
 
                     ScreenReaderManager.SpeakInterrupt(qtyAnnouncement);
                     return;
@@ -620,14 +616,14 @@ namespace Wasteland2AccessibilityMod.States
 
                 if (modal is RebindPopupMenu)
                 {
-                    announcement2 += "Escape cancels";
+                    announcement2 += MenuTexts.EscapeCancels;
                 }
                 else if (buttons.Count > 0)
                 {
-                    announcement2 += $"Button: {buttons[0].Label}";
+                    announcement2 += MenuTexts.Button(buttons[0].Label);
                     if (buttons.Count > 1)
                     {
-                        announcement2 += $", 1 of {buttons.Count}";
+                        announcement2 += MenuTexts.Number1OfCount(buttons.Count);
                     }
                 }
 
@@ -648,9 +644,9 @@ namespace Wasteland2AccessibilityMod.States
 
                 if (buttons.Count > 0)
                 {
-                    announcement += $"Button: {buttons[0].Label}";
+                    announcement += MenuTexts.Button(buttons[0].Label);
                     if (buttons.Count > 1)
-                        announcement += $", 1 of {buttons.Count}";
+                        announcement += MenuTexts.Number1OfCount(buttons.Count);
                 }
 
                 ScreenReaderManager.SpeakInterrupt(announcement);
@@ -674,10 +670,10 @@ namespace Wasteland2AccessibilityMod.States
                     message = UITextExtractor.CleanText(tutorialPopupMenu.tutorialLabel.text);
                 }
 
-                string announcement = "Tutorial. ";
+                string announcement = MenuTexts.TutorialPhrase;
                 if (!string.IsNullOrEmpty(title)) announcement += title + ". ";
                 if (!string.IsNullOrEmpty(message)) announcement += message + ". ";
-                announcement += "Press Enter to continue";
+                announcement += CommonTexts.PressEnterToContinue;
 
                 ScreenReaderManager.SpeakInterrupt(announcement);
                 return;
@@ -702,7 +698,7 @@ namespace Wasteland2AccessibilityMod.States
                         message = UITextExtractor.CleanText(tutScreen.popup.messageLabel.text);
                     }
 
-                    string announcement = "Tutorial. ";
+                    string announcement = MenuTexts.TutorialPhrase;
                     if (!string.IsNullOrEmpty(title)) announcement += title + ". ";
                     if (!string.IsNullOrEmpty(message)) announcement += message;
 
@@ -718,7 +714,7 @@ namespace Wasteland2AccessibilityMod.States
             string announcement = buttons[selectedButtonIndex].Label;
             if (buttons.Count > 1)
             {
-                announcement += $", {selectedButtonIndex + 1} of {buttons.Count}";
+                announcement += MenuTexts.SelectedButtonIndexOfCount(selectedButtonIndex, buttons.Count);
             }
 
             ScreenReaderManager.SpeakInterrupt(announcement);
@@ -730,7 +726,7 @@ namespace Wasteland2AccessibilityMod.States
 
             var btn = buttons[selectedButtonIndex];
 
-            ScreenReaderManager.SpeakInterrupt($"{btn.Label} pressed");
+            ScreenReaderManager.SpeakInterrupt(MenuTexts.Pressed(btn.Label));
 
             ModLog.Debug($"[DialogState] Pressed: {btn.Label}");
 
@@ -793,11 +789,11 @@ namespace Wasteland2AccessibilityMod.States
                 if (unitValue > 0f)
                 {
                     int totalPrice = Mathf.CeilToInt(value * unitValue);
-                    ScreenReaderManager.SpeakInterrupt($"{value} of {max}, ${totalPrice}");
+                    ScreenReaderManager.SpeakInterrupt(MenuTexts.ValueOfMaxTotalPrice(value, max, totalPrice));
                 }
                 else
                 {
-                    ScreenReaderManager.SpeakInterrupt($"{value} of {max}");
+                    ScreenReaderManager.SpeakInterrupt(MenuTexts.ValueOfMax(value, max));
                 }
             }
         }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Helpers;
+using Wasteland2AccessibilityMod.Texts;
 using Object = UnityEngine.Object;
 
 namespace Wasteland2AccessibilityMod
@@ -36,11 +37,11 @@ namespace Wasteland2AccessibilityMod
 
         private enum Group { All, People, Things, WaysAndPlaces, CoverAndLabels }
 
-        private static readonly string[] GroupNames = { "All", "People", "Things", "Exits and places", "Cover and labels" };
+        private static readonly string[] GroupNames = { CommonTexts.All, ExplorationTexts.People, ExplorationTexts.Things, ExplorationTexts.ExitsAndPlaces, ExplorationTexts.CoverAndLabels };
         private static readonly string[] NothingInGroup =
         {
-            "Nothing in sight", "Nobody in sight", "Nothing in sight", "No exits or places known yet",
-            "No cover in sight and no labels here"
+            ExplorationTexts.NothingInSight, ExplorationTexts.NobodyInSight, ExplorationTexts.NothingInSight, ExplorationTexts.NoExitsOrPlacesKnown,
+            ExplorationTexts.NoCoverInSightAnd
         };
 
         private static readonly List<ScanItem> items = new List<ScanItem>();
@@ -79,7 +80,7 @@ namespace Wasteland2AccessibilityMod
             group = (Group)(((int)group + step + GroupNames.Length) % GroupNames.Length);
             index = -1;
             Scan();
-            ScreenReaderManager.SpeakInterrupt(GroupNames[(int)group] + ", " + items.Count + " found");
+            ScreenReaderManager.SpeakInterrupt(ExplorationTexts.GroupNameCountFound(GroupNames[(int)group], items.Count));
         }
 
         public static void Cycle(int step)
@@ -116,7 +117,7 @@ namespace Wasteland2AccessibilityMod
         private static bool IsReady()
         {
             if (FOWHelper.IsFOWReady()) return true;
-            ScreenReaderManager.SpeakInterrupt("Still loading, try again");
+            ScreenReaderManager.SpeakInterrupt(ExplorationTexts.StillLoadingTryAgain);
             return false;
         }
 
@@ -129,9 +130,7 @@ namespace Wasteland2AccessibilityMod
             // the cursor lands and where the player wrote the label. GetNexusPosition is where the ranger
             // stands to use it, often another tile.
             string label = LocationLabels.Get(nexus.transform.position);
-            return ObjectNames.Of(nexus) + (string.IsNullOrEmpty(label) ? string.Empty : ", labelled " + label) +
-                ", " + TileCoordinateSystem.GetDistanceText(from, nexus.InstigatePoint) +
-                ", " + DirectionHelper.GetDirectionDescription(from, nexus.InstigatePoint);
+            return ExplorationTexts.ThingAt(ObjectNames.Of(nexus), string.IsNullOrEmpty(label) ? string.Empty : ExplorationTexts.Labelled(label), TileCoordinateSystem.GetDistanceText(from, nexus.InstigatePoint), DirectionHelper.GetDirectionDescription(from, nexus.InstigatePoint));
         }
 
         public static float DistanceTo(InteractableNexus nexus)
@@ -233,7 +232,7 @@ namespace Wasteland2AccessibilityMod
                 Vector3 pos = cover.transform.position;
                 if (!FOWHelper.IsVisibleThroughFOW(pos)) continue;
 
-                string label = cover.type == Cover.CoverType.Tall ? "Tall cover" : "Short cover";
+                string label = cover.type == Cover.CoverType.Tall ? CommonTexts.TallCover : CommonTexts.ShortCover;
                 items.Add(new ScanItem { Place = pos, Label = label });
             }
         }
@@ -612,12 +611,12 @@ namespace Wasteland2AccessibilityMod
 
             if (parts.Count == 0)
             {
-                return pickup.items.Count > 0 ? "Loot pile" : "Empty loot pile";
+                return pickup.items.Count > 0 ? ExplorationTexts.LootPile : ExplorationTexts.EmptyLootPile;
             }
 
             string body = string.Join(", ", parts.ToArray());
-            if (extraStacks > 0) body += $", +{extraStacks} more";
-            return "Loot: " + body;
+            if (extraStacks > 0) body += ExplorationTexts.More(extraStacks);
+            return ExplorationTexts.Loot(body);
         }
 
     }

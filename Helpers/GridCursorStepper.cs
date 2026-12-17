@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.Helpers
 {
@@ -151,7 +152,7 @@ namespace Wasteland2AccessibilityMod.Helpers
         /// <summary>Builds the "N tile(s)[, reason]" prefix announced for multi-tile moves.</summary>
         public static string BuildMovePrefix(int actualSteps, string blockReason)
         {
-            string prefix = actualSteps + (actualSteps == 1 ? " tile" : " tiles");
+            string prefix = ExplorationTexts.ActualStepsTileTiles(actualSteps);
             if (!string.IsNullOrEmpty(blockReason))
                 prefix += ", " + blockReason;
             return prefix;

@@ -2,6 +2,7 @@ using HarmonyLib;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
 using Wasteland2AccessibilityMod.Helpers;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.States
 {
@@ -22,8 +23,7 @@ namespace Wasteland2AccessibilityMod.States
 
         public override string GetHelpText()
         {
-            return "The end of the story. Enter goes on to the next page, Tab or backslash reads this one again, " +
-                   "Shift with backslash reads back earlier ones. Escape twice skips the rest.";
+            return ConversationTexts.EpilogueHelp;
         }
 
         internal static void ShowTitle(string text)
@@ -64,7 +64,7 @@ namespace Wasteland2AccessibilityMod.States
             else if (Input.GetKeyDown(KeyCode.Escape) && !askedToSkip)
             {
                 askedToSkip = true;
-                ScreenReaderManager.SpeakInterrupt("Escape again skips the rest of the ending. Enter goes on");
+                ScreenReaderManager.SpeakInterrupt(ConversationTexts.EscapeAgainSkipsTheRest);
             }
             else if (Input.GetKeyDown(KeyCode.Escape))
             {

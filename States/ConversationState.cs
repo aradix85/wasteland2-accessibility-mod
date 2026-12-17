@@ -4,6 +4,7 @@ using MelonLoader;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
 using Wasteland2AccessibilityMod.Helpers;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.States
 {
@@ -19,10 +20,7 @@ namespace Wasteland2AccessibilityMod.States
 
         public override string GetHelpText()
         {
-            return "Conversation. Up and Down move through the options, Tab repeats the current one, Enter selects. " +
-                   "While the speaker is still talking, Enter skips the voiceover instead of selecting. " +
-                   "Skill-check options announce the required level and whether you pass; " +
-                   "goodbye options announce as ends conversation.";
+            return ConversationTexts.ConversationHelp;
         }
 
         private int selectedIndex = -1;
@@ -204,7 +202,7 @@ namespace Wasteland2AccessibilityMod.States
                     Input.GetKeyDown(KeyCode.Home) || Input.GetKeyDown(KeyCode.End) ||
                     Input.GetKeyDown(KeyCode.Tab))
                 {
-                    SpeakHintThrottled("Press Enter to continue");
+                    SpeakHintThrottled(CommonTexts.PressEnterToContinue);
                     InputSuppressor.ShouldSuppressUINavigation = true;
                     return true;
                 }
@@ -248,15 +246,15 @@ namespace Wasteland2AccessibilityMod.States
                     if (awaitingAdvance || barkPlaying)
                         SkipCurrentDialogue();
                     else
-                        SpeakHintThrottled("Loading, please wait");
+                        SpeakHintThrottled(ConversationTexts.LoadingPleaseWait);
                     InputSuppressor.ShouldSuppressGameInput = true;
                     InputSuppressor.ShouldSuppressUINavigation = true;
                     return true;
                 }
 
-                SpeakHintThrottled(awaitingAdvance ? "Press Enter to continue"
-                    : barkPlaying ? "Press Enter to skip"
-                    : "Loading, please wait");
+                SpeakHintThrottled(awaitingAdvance ? CommonTexts.PressEnterToContinue
+                    : barkPlaying ? ConversationTexts.PressEnterToSkip
+                    : ConversationTexts.LoadingPleaseWait);
                 InputSuppressor.ShouldSuppressGameInput = true;
                 InputSuppressor.ShouldSuppressUINavigation = true;
                 return true;
@@ -399,11 +397,11 @@ namespace Wasteland2AccessibilityMod.States
                     {
                         if (player >= required)
                         {
-                            option.SkillInfo = $"{skillName} level {required}";
+                            option.SkillInfo = ConversationTexts.SkillNameLevelRequired(skillName, required);
                         }
                         else
                         {
-                            option.SkillInfo = $"{skillName} level {required} required, unavailable";
+                            option.SkillInfo = ConversationTexts.LevelRequiredUnavailable(skillName, required);
                             option.IsUnavailable = true;
                         }
                     }
@@ -418,7 +416,7 @@ namespace Wasteland2AccessibilityMod.States
             List<ConversationOption> goodbyes = currentOptions.FindAll(option => option.IsGoodbye);
             currentOptions.RemoveAll(option => option.IsGoodbye);
             if (IsManualKeywordInputAvailable(hud))
-                currentOptions.Add(new ConversationOption { DisplayText = "Enter a keyword or password", IsKeywordEntry = true });
+                currentOptions.Add(new ConversationOption { DisplayText = ConversationTexts.EnterAKeywordOrPassword, IsKeywordEntry = true });
             currentOptions.AddRange(goodbyes);
 
             // Clamp selected index to valid range
@@ -479,7 +477,7 @@ namespace Wasteland2AccessibilityMod.States
                 // Cancel any pending voiceover-wait read for the line we're skipping, so it
                 // doesn't speak late over the next line on multi-step dialogue.
                 ConversationReader.Cancel();
-                ScreenReaderManager.SpeakInterrupt("Skipped");
+                ScreenReaderManager.SpeakInterrupt(ConversationTexts.Skipped);
                 ModLog.Debug("[ConversationState] Skipped current dialogue");
             }
         }
@@ -529,10 +527,10 @@ namespace Wasteland2AccessibilityMod.States
             // Add goodbye context
             if (opt.IsGoodbye)
             {
-                announcement += ", ends conversation";
+                announcement += ConversationTexts.EndsConversation;
             }
 
-            announcement += $", {selectedIndex + 1} of {currentOptions.Count}";
+            announcement += ConversationTexts.SelectedIndexOfCount(selectedIndex, currentOptions.Count);
             return announcement;
         }
 
@@ -558,9 +556,9 @@ namespace Wasteland2AccessibilityMod.States
         private void OpenKeywordEntry(ConversationHUD hud)
         {
             if (hud == null) return;
-            ScreenReaderManager.SpeakInterrupt("Enter a keyword or password");
+            ScreenReaderManager.SpeakInterrupt(ConversationTexts.EnterAKeywordOrPassword);
             MonoBehaviourSingleton<GUIManager>.GetInstance().DisplayInputMenuOK(
-                "Enter keyword or password", "", hud.OnCustomKeywordEntered, "");
+                ConversationTexts.EnterKeywordOrPassword, "", hud.OnCustomKeywordEntered, "");
         }
 
         private void SelectCurrentOption()
@@ -577,7 +575,7 @@ namespace Wasteland2AccessibilityMod.States
 
             if (opt.IsUnavailable)
             {
-                ScreenReaderManager.SpeakInterrupt("This option is unavailable");
+                ScreenReaderManager.SpeakInterrupt(ConversationTexts.ThisOptionIsUnavailable);
                 return;
             }
 

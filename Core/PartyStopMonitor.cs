@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using MelonLoader;
 using UnityEngine;
 using Wasteland2AccessibilityMod.States;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.Core
 {
@@ -128,7 +129,7 @@ namespace Wasteland2AccessibilityMod.Core
                 worldMapStopPendingSince = -1f;
                 if (!Suppressed())
                 {
-                    ScreenReaderManager.Speak("Party stopped");
+                    ScreenReaderManager.Speak(CommonTexts.PartyStopped);
                     ModLog.Debug("[PartyStopMonitor] World-map party stopped");
                 }
             }
@@ -179,7 +180,7 @@ namespace Wasteland2AccessibilityMod.Core
                     // has come to rest (nothing left moving or pending a debounced stop).
                     if (wasMoving.Count == 0)
                     {
-                        ScreenReaderManager.Speak("Party stopped");
+                        ScreenReaderManager.Speak(CommonTexts.PartyStopped);
                         ModLog.Debug("[PartyStopMonitor] Grouped party stopped");
                     }
                 }
@@ -189,7 +190,7 @@ namespace Wasteland2AccessibilityMod.Core
                     for (int i = 0; i < stoppedThisFrame.Count; i++)
                     {
                         string name = GetName(stoppedThisFrame[i]);
-                        ScreenReaderManager.Speak($"{name} stopped");
+                        ScreenReaderManager.Speak(ExplorationTexts.Stopped(name));
                         ModLog.Debug($"[PartyStopMonitor] Member stopped: {name}");
                     }
                 }
@@ -208,7 +209,7 @@ namespace Wasteland2AccessibilityMod.Core
             catch (Exception ex)
             {
                 MelonLogger.Warning($"[PartyStopMonitor] Could not resolve PC name: {ex.Message}");
-                return "Ranger";
+                return CommonTexts.Ranger;
             }
         }
 

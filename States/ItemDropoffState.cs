@@ -4,6 +4,7 @@ using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
 using Wasteland2AccessibilityMod.Helpers;
 using Wasteland2AccessibilityMod.Patches;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.States
 {
@@ -29,10 +30,7 @@ namespace Wasteland2AccessibilityMod.States
 
         public override string GetHelpText()
         {
-            return "Give items. Left and Right switch between Your inventory and Items to give. " +
-                   "Up and Down move within a list, Tab says which, Enter moves the selected item across. " +
-                   "G gives the staged items, I opens item info, R reads the description, " +
-                   "Escape cancels. If the NPC needs specific items they are announced when the screen opens.";
+            return ItemTexts.ItemDropoffHelp;
         }
 
         private enum Zone { Inventory, Give }
@@ -108,11 +106,11 @@ namespace Wasteland2AccessibilityMod.States
             string requirements = BuildRequirementsText();
 
             string announcement = string.IsNullOrEmpty(vendorName)
-                ? "Give items."
-                : $"Give items to {vendorName}.";
+                ? ItemTexts.GiveItems
+                : ItemTexts.GiveItemsTo(vendorName);
             if (!string.IsNullOrEmpty(requirements))
                 announcement += $" {requirements}.";
-            announcement += $" Your inventory, {entries.Count} items.";
+            announcement += ItemTexts.YourInventoryItems(entries.Count);
 
             ScreenReaderManager.SpeakInterrupt(announcement);
             if (entries.Count > 0)
@@ -177,7 +175,7 @@ namespace Wasteland2AccessibilityMod.States
         private void SayZone()
         {
             ScreenReaderManager.SpeakInterrupt(
-                (currentZone == Zone.Inventory ? "Your inventory, " : "Items to give, ") + CountItems() + " items");
+                ItemTexts.YourInventoryCountItemsItems(currentZone == Zone.Inventory ? ItemTexts.YourInventory : ItemTexts.ItemsToGive, CountItems()));
         }
 
         private int CountItems()
@@ -189,7 +187,7 @@ namespace Wasteland2AccessibilityMod.States
         }
 
         protected override string EmptyMessage =>
-            currentZone == Zone.Inventory ? "Your inventory is empty" : "No items staged to give";
+            currentZone == Zone.Inventory ? CommonTexts.YourInventoryIsEmpty : ItemTexts.NoItemsStagedToGive;
 
         #endregion
 
@@ -207,7 +205,7 @@ namespace Wasteland2AccessibilityMod.States
 
             if (!(current is Entry entry) || entry.Item == null || entry.Item.template == null)
             {
-                ScreenReaderManager.SpeakInterrupt("Cannot act on this");
+                ScreenReaderManager.SpeakInterrupt(CommonTexts.CannotActOnThis);
                 return;
             }
 
@@ -218,7 +216,7 @@ namespace Wasteland2AccessibilityMod.States
             // OnItemDoubleClicked would silently no-op, so say so instead.
             if (entry.Item.isOriginalProperty)
             {
-                ScreenReaderManager.SpeakInterrupt("Cannot give this item");
+                ScreenReaderManager.SpeakInterrupt(ItemTexts.CannotGiveThisItem);
                 return;
             }
 
@@ -226,7 +224,7 @@ namespace Wasteland2AccessibilityMod.States
             VND_DragDropItem dragItem = FindGridItem(entry.Item, grid);
             if (dragItem == null)
             {
-                ScreenReaderManager.SpeakInterrupt("Cannot select this item");
+                ScreenReaderManager.SpeakInterrupt(ItemTexts.CannotSelectThisItem);
                 ModLog.Debug($"[ItemDropoffState] No grid drag item for {ItemName(entry.Item)} in zone {currentZone}");
                 return;
             }
@@ -240,11 +238,11 @@ namespace Wasteland2AccessibilityMod.States
             isDirty = true;
 
             if (willPromptQuantity)
-                ScreenReaderManager.SpeakInterrupt($"{name}, select quantity");
+                ScreenReaderManager.SpeakInterrupt(ItemTexts.SelectQuantity(name));
             else if (entry.IsGive)
-                ScreenReaderManager.SpeakInterrupt($"Removed {name} from give");
+                ScreenReaderManager.SpeakInterrupt(ItemTexts.RemovedFromGive(name));
             else
-                ScreenReaderManager.SpeakInterrupt($"Added {name} to give");
+                ScreenReaderManager.SpeakInterrupt(ItemTexts.AddedToGive(name));
 
             ModLog.Debug($"[ItemDropoffState] Moved {name} (wasGive={entry.IsGive})");
         }
@@ -256,7 +254,7 @@ namespace Wasteland2AccessibilityMod.States
 
             if (!AnyStagedItems())
             {
-                ScreenReaderManager.SpeakInterrupt("Nothing to give. Move items into the give list first.");
+                ScreenReaderManager.SpeakInterrupt(ItemTexts.NothingToGiveMoveItems);
                 return;
             }
 
@@ -271,7 +269,7 @@ namespace Wasteland2AccessibilityMod.States
             if (menu.playerEscrowContainer != null) menu.playerEscrowContainer.Refresh();
 
             isDirty = true;
-            ScreenReaderManager.SpeakInterrupt("Items given");
+            ScreenReaderManager.SpeakInterrupt(ItemTexts.ItemsGiven);
             ModLog.Debug("[ItemDropoffState] Finalized give");
         }
 
@@ -281,7 +279,7 @@ namespace Wasteland2AccessibilityMod.States
             if (menu == null) return;
             // "Back" maps to OnCloseClicked: cancels escrow (items return) and closes.
             menu.OnButtonDown("Back");
-            ScreenReaderManager.SpeakInterrupt("Cancelled");
+            ScreenReaderManager.SpeakInterrupt(CommonTexts.Cancelled);
             ModLog.Debug("[ItemDropoffState] Closed dropoff menu");
         }
 
@@ -293,7 +291,7 @@ namespace Wasteland2AccessibilityMod.States
             var party = MonoBehaviourSingleton<Game>.GetInstance().party;
             if (party == null || index >= party.Count)
             {
-                ScreenReaderManager.SpeakInterrupt($"No party member {index + 1}");
+                ScreenReaderManager.SpeakInterrupt(CommonTexts.NoPartyMember(index));
                 return;
             }
 
@@ -307,7 +305,7 @@ namespace Wasteland2AccessibilityMod.States
             {
                 string name = UITextExtractor.CleanText(
                     Language.Localize(pc.pcTemplate.displayName, false, false, string.Empty));
-                ScreenReaderManager.SpeakInterrupt($"Selected {name}");
+                ScreenReaderManager.SpeakInterrupt(CommonTexts.Selected(name));
             }
             ModLog.Debug($"[ItemDropoffState] Switched to party member {index + 1}");
         }
@@ -329,10 +327,10 @@ namespace Wasteland2AccessibilityMod.States
 
         protected override string Describe(object entry)
         {
-            if (!(entry is Entry line)) return "Give these items, press Enter to hand them over";
+            if (!(entry is Entry line)) return ItemTexts.GiveTheseItemsPressEnter;
 
             string text = InventoryFormatting.FormatItemAnnouncement(line.Item, detailed: true);
-            return line.IsGive ? text + ", staged to give" : text;
+            return line.IsGive ? ItemTexts.StagedToGive(text) : text;
         }
 
         private string BuildRequirementsText()
@@ -357,7 +355,7 @@ namespace Wasteland2AccessibilityMod.States
             }
 
             if (parts.Count == 0) return null;
-            return "Wants: " + string.Join(", ", parts.ToArray());
+            return ItemTexts.Wants(string.Join(", ", parts.ToArray()));
         }
 
         #endregion
@@ -428,7 +426,7 @@ namespace Wasteland2AccessibilityMod.States
 
         private static string ItemName(ItemInstance item)
         {
-            if (item == null || item.template == null) return "item";
+            if (item == null || item.template == null) return CommonTexts.Item;
             return UITextExtractor.CleanText(
                 Language.Localize(item.template.displayName, false, false, string.Empty));
         }

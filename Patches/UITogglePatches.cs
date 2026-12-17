@@ -1,5 +1,6 @@
 using HarmonyLib;
 using UnityEngine;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.Patches
 {
@@ -42,7 +43,7 @@ namespace Wasteland2AccessibilityMod.Patches
             }
 
             // Announce the toggle state
-            string stateText = state ? "On" : "Off";
+            string stateText = state ? MenuTexts.On : MenuTexts.Off;
             string announcement = $"{labelText}: {stateText}";
 
             ScreenReaderManager.Speak(announcement);

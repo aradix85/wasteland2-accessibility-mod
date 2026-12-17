@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Helpers;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod
 {
@@ -204,7 +205,7 @@ namespace Wasteland2AccessibilityMod
                 }
 
                 ModLog.Info($"[LocationLabels] Loaded {entries.Count} location labels"
-                    + (malformed > 0 ? $" ({malformed} malformed lines skipped)" : ""));
+                    + (malformed > 0 ? ExplorationTexts.MalformedLinesSkipped(malformed) : ""));
             }
             catch (Exception ex)
             {

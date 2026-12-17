@@ -1,4 +1,5 @@
 using UnityEngine;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.Helpers
 {
@@ -65,8 +66,8 @@ namespace Wasteland2AccessibilityMod.Helpers
         {
             switch (size)
             {
-                case StepSize.Medium: return "medium step";
-                case StepSize.Large: return "large step";
+                case StepSize.Medium: return ExplorationTexts.MediumStep;
+                case StepSize.Large: return ExplorationTexts.LargeStep;
                 default: return null;
             }
         }

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Wasteland2AccessibilityMod.Helpers;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.States
 {
@@ -26,14 +27,14 @@ namespace Wasteland2AccessibilityMod.States
                 actions.Add(new MenuAction
                 {
                     Label = displayName,
-                    Status = "level " + level,
+                    Status = ExplorationTexts.Level(level),
                     IsEnabled = true,
                     Execute = () =>
                     {
                         UseASIManager.SetActiveASIName(capturedSkillName);
                         string targetHint = UseASIManager.IsSkillItemASI(capturedSkillName)
-                            ? " active. Target a party member with Enter"
-                            : " active. Target an object with Enter";
+                            ? ExplorationTexts.ActiveTargetAPartyMember
+                            : ExplorationTexts.ActiveTargetAnObjectWith;
                         ScreenReaderManager.SpeakInterrupt(displayName + targetHint);
                         ModLog.Debug("[ExplorationActions] Skill activated: " + capturedSkillName);
                     }
@@ -55,9 +56,9 @@ namespace Wasteland2AccessibilityMod.States
                     Language.Localize(item.template.displayName, false, false, string.Empty));
 
                 int count = pc.inventory.CountInInventory(item);
-                string label = "Use " + itemName;
+                string label = CommonTexts.Use(itemName);
                 if (count > 1)
-                    label += ", " + count + " remaining";
+                    label += CommonTexts.Remaining(count);
 
                 var capturedItem = item;
                 var capturedPC = pc;
@@ -65,13 +66,13 @@ namespace Wasteland2AccessibilityMod.States
                 actions.Add(new MenuAction
                 {
                     Label = label,
-                    Status = "item",
+                    Status = CommonTexts.Item,
                     IsEnabled = true,
                     Execute = () =>
                     {
                         UseASIManager.SetActiveASIItem(capturedItem, capturedPC);
                         UseASIManager.SetActiveASIName("useItem");
-                        ScreenReaderManager.SpeakInterrupt(itemName + " ready. Target a party member or object with Enter");
+                        ScreenReaderManager.SpeakInterrupt(ExplorationTexts.ReadyTargetAPartyMember(itemName));
                         ModLog.Debug("[ExplorationActions] Item activated: " + itemName);
                     }
                 });
@@ -81,18 +82,18 @@ namespace Wasteland2AccessibilityMod.States
             var secondary = pc.pcStats.GetWeaponInstance(true);
             string swapInfo = "";
             if (secondary != null && secondary.template != null)
-                swapInfo = ", to " + UITextExtractor.CleanText(
-                    Language.Localize(secondary.template.displayName, false, false, string.Empty));
+                swapInfo = ExplorationTexts.To(UITextExtractor.CleanText(
+                    Language.Localize(secondary.template.displayName, false, false, string.Empty)));
 
             actions.Add(new MenuAction
             {
-                Label = "Swap weapons" + swapInfo,
+                Label = ExplorationTexts.SwapWeapons(swapInfo),
                 Status = "",
                 IsEnabled = true,
                 Execute = () =>
                 {
                     MonoBehaviourSingleton<InputManager>.GetInstance().OnSwapWeaponsClicked(pc);
-                    ScreenReaderManager.SpeakInterrupt("Weapons swapped");
+                    ScreenReaderManager.SpeakInterrupt(ExplorationTexts.WeaponsSwapped);
                 }
             });
 
@@ -102,8 +103,8 @@ namespace Wasteland2AccessibilityMod.States
 
             actions.Add(new MenuAction
             {
-                Label = isCrouching ? "Stand up" : "Crouch",
-                Status = pc.IsInCover() ? "in cover" : "",
+                Label = isCrouching ? CommonTexts.StandUp : CommonTexts.Crouch,
+                Status = pc.IsInCover() ? ExplorationTexts.InCover : "",
                 IsEnabled = canChangeStance,
                 Execute = () =>
                 {
@@ -111,7 +112,7 @@ namespace Wasteland2AccessibilityMod.States
                     evt.pc = pc;
                     evt.crouch = !pc.isCrouching;
                     MonoBehaviourSingleton<EventManager>.GetInstance().Publish(evt);
-                    ScreenReaderManager.SpeakInterrupt(evt.crouch ? "Crouching" : "Standing");
+                    ScreenReaderManager.SpeakInterrupt(evt.crouch ? CommonTexts.CrouchingPhrase : ExplorationTexts.Standing);
                 }
             });
 
@@ -124,7 +125,7 @@ namespace Wasteland2AccessibilityMod.States
                 {
                     actions.Add(new MenuAction
                     {
-                        Label = "Unjam weapon",
+                        Label = CommonTexts.UnjamWeapon,
                         Status = "",
                         IsEnabled = pc.CanUnjam(),
                         Execute = () =>
@@ -132,7 +133,7 @@ namespace Wasteland2AccessibilityMod.States
                             var evt = ObjectPool.Get<EventInfo_CommandUnjam>();
                             evt.mob = pc;
                             MonoBehaviourSingleton<EventManager>.GetInstance().Publish(evt);
-                            ScreenReaderManager.SpeakInterrupt("Unjamming weapon");
+                            ScreenReaderManager.SpeakInterrupt(ExplorationTexts.UnjammingWeapon);
                         }
                     });
                 }
@@ -141,11 +142,11 @@ namespace Wasteland2AccessibilityMod.States
                     int currentAmmo = rangedWeapon.GetAmmoCount();
                     int clipSize = pc.pcStats.GetClipSize();
                     bool canReload = pc.CanReload();
-                    string ammoStatus = currentAmmo + " of " + clipSize;
+                    string ammoStatus = ExplorationTexts.CurrentAmmoOfClipSize(currentAmmo, clipSize);
 
                     actions.Add(new MenuAction
                     {
-                        Label = "Reload",
+                        Label = ExplorationTexts.Reload,
                         Status = ammoStatus,
                         IsEnabled = canReload,
                         Execute = () =>
@@ -153,7 +154,7 @@ namespace Wasteland2AccessibilityMod.States
                             var evt = ObjectPool.Get<EventInfo_CommandReload>();
                             evt.mob = pc;
                             MonoBehaviourSingleton<EventManager>.GetInstance().Publish(evt);
-                            ScreenReaderManager.SpeakInterrupt("Reloading");
+                            ScreenReaderManager.SpeakInterrupt(ExplorationTexts.Reloading);
                         }
                     });
                 }
@@ -184,13 +185,13 @@ namespace Wasteland2AccessibilityMod.States
                             int currentAmmo = rangedWeapon.GetAmmoCount();
                             bool hasAmmo = currentAmmo >= ammoCost;
                             bool isJammed = rangedWeapon.IsJammed();
-                            string status = weaponName + ", " + currentAmmo + " ammo";
-                            if (isJammed) status += ", jammed";
-                            else if (!hasAmmo) status += ", not enough ammo";
+                            string status = ExplorationTexts.WeaponNameCurrentAmmoAmmo(weaponName, currentAmmo);
+                            if (isJammed) status += CommonTexts.Jammed;
+                            else if (!hasAmmo) status += CommonTexts.NotEnoughAmmo;
 
                             actions.Add(new MenuAction
                             {
-                                Label = "Free Aim, " + modeName,
+                                Label = ExplorationTexts.FreeAim(modeName),
                                 Status = status,
                                 IsEnabled = hasAmmo && !isJammed,
                                 Execute = () =>
@@ -199,8 +200,7 @@ namespace Wasteland2AccessibilityMod.States
                                     UseASIManager.SetActiveASIName(asiName);
                                     aim.ForgetConfirmations();
                                     ScreenReaderManager.SpeakInterrupt(
-                                        "Free aim, " + modeName + " with " + weaponName +
-                                        ". Move to target and press Enter to attack");
+                                        ExplorationTexts.FreeAimWithMoveTo(modeName, weaponName));
                                     ModLog.Debug("[ExplorationActions] Free aim activated: " +
                                         modeName + " with " + weaponName);
                                 }
@@ -213,20 +213,19 @@ namespace Wasteland2AccessibilityMod.States
                     // Area weapon (grenade / rocket) — aims at a tile, not a target.
                     string radiusText = TileCoordinateSystem.GetRangeText(AoeAimHelper.GetBlastRadius(pc));
                     string label = weaponTemplate.weaponType == WeaponType.RPG
-                        ? "Fire at tile" : "Throw at tile";
+                        ? ExplorationTexts.FireAtTile : ExplorationTexts.ThrowAtTile;
 
                     actions.Add(new MenuAction
                     {
                         Label = label,
-                        Status = weaponName + ", blast radius " + radiusText,
+                        Status = ExplorationTexts.BlastRadius(weaponName, radiusText),
                         IsEnabled = true,
                         Execute = () =>
                         {
                             UseASIManager.SetActiveASIName("aoeattack");
                             aim.ForgetConfirmations();
                             ScreenReaderManager.SpeakInterrupt(
-                                "Area attack with " + weaponName + ", blast radius " + radiusText +
-                                ". Move to the tile to hit and press Enter, or Escape to cancel");
+                                ExplorationTexts.AreaAttackWithBlastRadius(weaponName, radiusText));
                             ModLog.Debug("[ExplorationActions] AoE aim activated: " + weaponName +
                                          " radius " + radiusText);
                         }
@@ -237,7 +236,7 @@ namespace Wasteland2AccessibilityMod.States
                     // Melee or other weapon — single attack action
                     actions.Add(new MenuAction
                     {
-                        Label = "Free Aim",
+                        Label = ExplorationTexts.FreeAimPhrase,
                         Status = weaponName,
                         IsEnabled = true,
                         Execute = () =>
@@ -245,8 +244,7 @@ namespace Wasteland2AccessibilityMod.States
                             UseASIManager.SetActiveASIName("attack");
                             aim.ForgetConfirmations();
                             ScreenReaderManager.SpeakInterrupt(
-                                "Free aim with " + weaponName +
-                                ". Move to target and press Enter to attack");
+                                ExplorationTexts.FreeAimWithWeaponNameMove(weaponName));
                             ModLog.Debug("[ExplorationActions] Free aim activated: " + weaponName);
                         }
                     });

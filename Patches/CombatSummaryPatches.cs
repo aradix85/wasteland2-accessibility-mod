@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using HarmonyLib;
 using MelonLoader;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.Patches
 {
@@ -25,18 +26,18 @@ namespace Wasteland2AccessibilityMod.Patches
                 if (killList == null || killList.Count == 0) return;
 
                 var parts = new List<string>();
-                parts.Add("Combat summary");
+                parts.Add(FightTexts.CombatSummary);
 
                 int totalXP = 0;
                 foreach (var kill in killList)
                 {
                     string name = UITextExtractor.CleanText(
                         Language.Localize(kill.name, false, false, string.Empty));
-                    parts.Add(name + ", " + kill.xp + " XP");
+                    parts.Add(FightTexts.NameXp(name, kill.xp));
                     totalXP += kill.xp;
                 }
 
-                parts.Add("Total: " + totalXP + " XP");
+                parts.Add(FightTexts.TotalXp(totalXP));
 
                 string announcement = string.Join(". ", parts.ToArray());
                 ModLog.Debug("[CombatSummary] " + announcement);

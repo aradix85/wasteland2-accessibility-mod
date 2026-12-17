@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Wasteland2AccessibilityMod.Helpers;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.States
 {
@@ -9,7 +10,7 @@ namespace Wasteland2AccessibilityMod.States
         public static string Describe()
         {
             Mob actor = CombatFacts.CurrentActor();
-            if (actor == null) return "Nobody's turn";
+            if (actor == null) return FightTexts.NobodysTurn;
 
             var enemies = new List<string>();
             var others = new List<string>();
@@ -28,11 +29,10 @@ namespace Wasteland2AccessibilityMod.States
                     hurt.Add(Rangers.Condition(pc));
             }
 
-            string text = ObjectNames.OfMob(actor) + "'s turn, " + actor.combatActionPointsRemaining + " AP. " +
-                (enemies.Count == 1 ? "1 enemy" : enemies.Count + " enemies");
+            string text = FightTexts.STurnAp(ObjectNames.OfMob(actor), actor.combatActionPointsRemaining, enemies.Count);
             if (enemies.Count > 0) text += ": " + string.Join("; ", enemies.ToArray());
-            if (others.Count > 0) text += ". Friendly: " + string.Join("; ", others.ToArray());
-            return text + (hurt.Count > 0 ? ". Hurt: " + string.Join("; ", hurt.ToArray()) : ". No ranger hurt");
+            if (others.Count > 0) text += FightTexts.FriendlyList(string.Join("; ", others.ToArray()));
+            return FightTexts.TextHurt(text, hurt.Count > 0 ? FightTexts.Hurt(string.Join("; ", hurt.ToArray())) : FightTexts.NoRangerHurt);
         }
     }
 }

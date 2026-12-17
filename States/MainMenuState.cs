@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.States
 {
@@ -17,7 +18,7 @@ namespace Wasteland2AccessibilityMod.States
 
         public override string GetHelpText()
         {
-            return "Main menu. Up and Down move between entries, Enter activates the focused entry.";
+            return MenuTexts.MainMenuHelp;
         }
 
         // The version is said once, where the player first arrives, so that anyone who reports
@@ -64,11 +65,11 @@ namespace Wasteland2AccessibilityMod.States
             selected = null;
             firstEntrySaid = false;
 
-            string intro = "Main Menu. Use Up and Down arrows to navigate, Enter to select.";
+            string intro = MenuTexts.MainMenuUseUpAnd;
             if (!announcedVersion)
             {
                 announcedVersion = true;
-                intro = $"Accessibility mod for the Fan-Made Patch, version {BuildInfo.Version}. " + intro;
+                intro = MenuTexts.AccessibilityModForTheFan(BuildInfo.Version, intro);
             }
             ScreenReaderManager.SpeakInterrupt(intro);
         }
@@ -145,7 +146,7 @@ namespace Wasteland2AccessibilityMod.States
             UICamera.selectedObject = selected;
             selected.SendMessage("OnHover", true, SendMessageOptions.DontRequireReceiver);
 
-            string text = entry.Name + ", " + (browser.Index + 1) + " of " + entries.Count;
+            string text = MenuTexts.NameIndexOfCount(entry.Name, browser.Index + 1, entries.Count);
             if (interrupt) ScreenReaderManager.SpeakInterrupt(text);
             else ScreenReaderManager.Speak(text);
         }

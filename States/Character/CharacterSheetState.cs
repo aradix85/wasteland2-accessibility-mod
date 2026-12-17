@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
 using Wasteland2AccessibilityMod.Helpers;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.States
 {
@@ -132,7 +133,7 @@ namespace Wasteland2AccessibilityMod.States
 
             Trait trait = CharacterAnnouncementHelper.GetTraitFromEditor(editor);
             if (trait != null) OpenTraitDescription(trait);
-            else ScreenReaderManager.SpeakInterrupt("No description available");
+            else ScreenReaderManager.SpeakInterrupt(CommonTexts.NoDescriptionAvailable);
             return true;
         }
 

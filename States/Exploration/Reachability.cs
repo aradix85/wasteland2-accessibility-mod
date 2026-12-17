@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Helpers;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.States
 {
@@ -44,7 +45,7 @@ namespace Wasteland2AccessibilityMod.States
                 + $"regionGap={probe.RegionGap:F2} separate={probe.SeparateRegion} "
                 + $"complete={probe.Complete} inconclusive={probe.Inconclusive}");
 
-            if (!probe.ApproachFound) return "nothing walkable nearby";
+            if (!probe.ApproachFound) return ExplorationTexts.NothingWalkableNearby;
 
             // No query could be run at all (agent off the navmesh and the positional
             // fallback failed too). Say nothing rather than assert a route that was never
@@ -55,10 +56,10 @@ namespace Wasteland2AccessibilityMod.States
             // is earned. Same rule: say nothing rather than guess.
             if (probe.Inconclusive) return null;
 
-            if (probe.Complete) return "reachable";
+            if (probe.Complete) return ExplorationTexts.Reachable;
 
             return ObstacleOf(probe, target) ??
-                (probe.SeparateRegion ? "separate area, no way there on foot" : "no route");
+                (probe.SeparateRegion ? ExplorationTexts.SeparateAreaNoWayThere : ExplorationTexts.NoRoute);
         }
 
         /// <summary>"behind Cell door, closed, locked, 6 tiles, west" or "through Ladder, 12 tiles, north"; null when nothing known shuts it off.</summary>
@@ -80,7 +81,7 @@ namespace Wasteland2AccessibilityMod.States
 
             if (door != null)
             {
-                return "behind " + NavigationManager.Describe(door);
+                return ExplorationTexts.Behind(NavigationManager.Describe(door));
             }
 
             // Both ends of the break are far apart, so there is no obstacle between them to
@@ -92,7 +93,7 @@ namespace Wasteland2AccessibilityMod.States
             {
                 InteractableNexus portal = FindTeleporterInto(probe.Approach, probe.AreaMask);
                 if (portal != null)
-                    return "through " + NavigationManager.Describe(portal);
+                    return ExplorationTexts.Through(NavigationManager.Describe(portal));
             }
 
             return null;

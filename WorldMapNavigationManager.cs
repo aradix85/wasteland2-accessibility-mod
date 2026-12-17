@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Helpers;
+using Wasteland2AccessibilityMod.Texts;
 using Object = UnityEngine.Object;
 
 namespace Wasteland2AccessibilityMod
@@ -50,7 +51,7 @@ namespace Wasteland2AccessibilityMod
             UpdateFilteredList(relativeTo);
             string categoryName = GetCategoryDisplayName(currentCategory);
             int count = filteredItems.Count;
-            ScreenReaderManager.SpeakInterrupt($"{categoryName}, {count} found");
+            ScreenReaderManager.SpeakInterrupt(WorldMapTexts.CategoryNameCountFound(categoryName, count));
 
             ModLog.Debug($"[WorldMapNav] Category changed to: {categoryName} ({count} items)");
         }
@@ -68,7 +69,7 @@ namespace Wasteland2AccessibilityMod
             UpdateFilteredList(relativeTo);
             string categoryName = GetCategoryDisplayName(currentCategory);
             int count = filteredItems.Count;
-            ScreenReaderManager.SpeakInterrupt($"{categoryName}, {count} found");
+            ScreenReaderManager.SpeakInterrupt(WorldMapTexts.CategoryNameCountFound(categoryName, count));
 
             ModLog.Debug($"[WorldMapNav] Category changed to: {categoryName} ({count} items)");
         }
@@ -82,7 +83,7 @@ namespace Wasteland2AccessibilityMod
             if (filteredItems.Count == 0)
             {
                 string categoryName = GetCategoryDisplayName(currentCategory);
-                ScreenReaderManager.SpeakInterrupt($"No {categoryName.ToLowerInvariant()} found");
+                ScreenReaderManager.SpeakInterrupt(WorldMapTexts.NoFound(categoryName.ToLowerInvariant()));
                 currentIndex = -1;
                 return;
             }
@@ -98,7 +99,7 @@ namespace Wasteland2AccessibilityMod
             if (filteredItems.Count == 0)
             {
                 string categoryName = GetCategoryDisplayName(currentCategory);
-                ScreenReaderManager.SpeakInterrupt($"No {categoryName.ToLowerInvariant()} found");
+                ScreenReaderManager.SpeakInterrupt(WorldMapTexts.NoFound(categoryName.ToLowerInvariant()));
                 currentIndex = -1;
                 return;
             }
@@ -112,7 +113,7 @@ namespace Wasteland2AccessibilityMod
         {
             if (string.IsNullOrEmpty(lastAnnouncement))
             {
-                ScreenReaderManager.SpeakInterrupt("No location selected");
+                ScreenReaderManager.SpeakInterrupt(WorldMapTexts.NoLocationSelected);
                 return;
             }
             ScreenReaderManager.SpeakInterrupt(lastAnnouncement);
@@ -167,7 +168,7 @@ namespace Wasteland2AccessibilityMod
             string typeName = GetPOITypeName(poi.type);
             Vector3 poiPos = poi.transform.position;
             float distance = WorldMapMath.Vector2Distance(relativeTo, poiPos);
-            string distanceStr = $"{Mathf.RoundToInt(distance)} units";
+            string distanceStr = WorldMapTexts.Units(Mathf.RoundToInt(distance));
             string direction = DirectionHelper.GetDirectionDescription(relativeTo, poiPos);
 
             // Calculate water cost if party is available
@@ -178,7 +179,7 @@ namespace Wasteland2AccessibilityMod
                 float partyDistance = WorldMapMath.Vector2Distance(partyPos, poiPos);
                 int waterCost = EstimateWaterCost(partyDistance);
                 if (waterCost > 0)
-                    waterInfo = $", {waterCost} water from party";
+                    waterInfo = WorldMapTexts.WaterFromParty(waterCost);
             }
 
             lastAnnouncement = $"{name}, {typeName}, {distanceStr}, {direction}{waterInfo}";
@@ -190,12 +191,12 @@ namespace Wasteland2AccessibilityMod
         {
             Vector3 cloudPos = cloud.transform.position;
             float distance = WorldMapMath.Vector2Distance(relativeTo, cloudPos);
-            string distanceStr = $"{Mathf.RoundToInt(distance)} units";
+            string distanceStr = WorldMapTexts.Units(Mathf.RoundToInt(distance));
             string direction = DirectionHelper.GetDirectionDescription(relativeTo, cloudPos);
             int level = cloud.radiationLevel;
-            string severity = level >= 3 ? "lethal" : level == 2 ? "high" : "low";
+            string severity = level >= 3 ? WorldMapTexts.Lethal : level == 2 ? WorldMapTexts.High : WorldMapTexts.Low;
 
-            lastAnnouncement = $"Radiation cloud, level {level} {severity}, {distanceStr}, {direction}";
+            lastAnnouncement = WorldMapTexts.RadiationCloudLevel(level, severity, distanceStr, direction);
             ModLog.Debug($"[WorldMapNav] Announcing: {lastAnnouncement}");
             ScreenReaderManager.SpeakInterrupt(lastAnnouncement);
         }
@@ -310,7 +311,7 @@ namespace Wasteland2AccessibilityMod
 
         public static string GetPOIName(WorldMapPOI poi)
         {
-            if (poi == null) return "Unknown";
+            if (poi == null) return CommonTexts.Unknown;
 
             // Try localized label first
             if (!string.IsNullOrEmpty(poi.label))
@@ -322,7 +323,7 @@ namespace Wasteland2AccessibilityMod
 
             // Fall back to cleaned GameObject name
             string name = poi.name;
-            if (string.IsNullOrEmpty(name)) return "Unknown location";
+            if (string.IsNullOrEmpty(name)) return WorldMapTexts.UnknownLocation;
 
             name = name.Replace("(Clone)", "");
             name = Regex.Replace(name, @"_\d+$", "");
@@ -334,13 +335,13 @@ namespace Wasteland2AccessibilityMod
         {
             switch (type)
             {
-                case POIType.Location: return "settlement";
-                case POIType.Combat: return "combat site";
-                case POIType.Info: return "site";
-                case POIType.Water: return "oasis";
-                case POIType.Cache: return "cache";
-                case POIType.Shrine: return "shrine";
-                default: return "location";
+                case POIType.Location: return WorldMapTexts.Settlement;
+                case POIType.Combat: return WorldMapTexts.CombatSite;
+                case POIType.Info: return WorldMapTexts.Site;
+                case POIType.Water: return WorldMapTexts.Oasis;
+                case POIType.Cache: return WorldMapTexts.Cache;
+                case POIType.Shrine: return WorldMapTexts.Shrine;
+                default: return WorldMapTexts.Location;
             }
         }
 
@@ -348,14 +349,14 @@ namespace Wasteland2AccessibilityMod
         {
             switch (category)
             {
-                case WorldMapCategory.All: return "All";
-                case WorldMapCategory.Settlements: return "Settlements";
-                case WorldMapCategory.Sites: return "Sites";
-                case WorldMapCategory.Caches: return "Caches";
-                case WorldMapCategory.Water: return "Water";
-                case WorldMapCategory.Shrines: return "Shrines";
-                case WorldMapCategory.RadiationClouds: return "Radiation Clouds";
-                default: return "Unknown";
+                case WorldMapCategory.All: return CommonTexts.All;
+                case WorldMapCategory.Settlements: return WorldMapTexts.Settlements;
+                case WorldMapCategory.Sites: return WorldMapTexts.Sites;
+                case WorldMapCategory.Caches: return WorldMapTexts.Caches;
+                case WorldMapCategory.Water: return CommonTexts.Water;
+                case WorldMapCategory.Shrines: return WorldMapTexts.Shrines;
+                case WorldMapCategory.RadiationClouds: return WorldMapTexts.RadiationClouds;
+                default: return CommonTexts.Unknown;
             }
         }
 

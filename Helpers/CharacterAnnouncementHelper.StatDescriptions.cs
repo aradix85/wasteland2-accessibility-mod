@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.Helpers
 {
@@ -41,7 +42,7 @@ namespace Wasteland2AccessibilityMod.Helpers
 
             lines.Add($"{UITextExtractor.CleanText(editor.nameLabel.text)}, {value}, {UITextExtractor.CleanText(editor.descriptionLabel.text)}");
             AppendDescription(lines, attribute);
-            AppendSection(lines, $"At level {value}", attribute.GetValueDescriptionTooltipString(
+            AppendSection(lines, CharacterTexts.AtLevel(value), attribute.GetValueDescriptionTooltipString(
                 pc, 0, false, 0, ValueAvailability.Purchased, BaseStat.TooltipDisplayTraitModifiers.ALL, false));
 
             int next = editor.GetAdjustedBaseValue() + 1;
@@ -61,11 +62,11 @@ namespace Wasteland2AccessibilityMod.Helpers
             Skill skill = editor.skill;
             int value = editor.GetDisplayValue();
 
-            lines.Add($"{UITextExtractor.CleanText(editor.nameLabel.text)}, level {value}");
+            lines.Add(CharacterTexts.TextLevelValue(UITextExtractor.CleanText(editor.nameLabel.text), value));
             if (skill.IsUnknown) return;
 
             AppendDescription(lines, skill);
-            AppendSection(lines, $"At level {value}", skill.GetValueDescriptionTooltipString(
+            AppendSection(lines, CharacterTexts.AtLevel(value), skill.GetValueDescriptionTooltipString(
                 pc, 0, false, 0, ValueAvailability.Purchased, BaseStat.TooltipDisplayTraitModifiers.ALL, false, true));
 
             int next = editor.GetAdjustedBaseValue() + 1;
@@ -82,7 +83,7 @@ namespace Wasteland2AccessibilityMod.Helpers
         /// <summary>The game shows a level you cannot pay for in red; say it.</summary>
         private static string NextLevelTitle(int level, ValueAvailability availability)
         {
-            return $"Next level {level}" + (availability == ValueAvailability.Unavailable_LackingPoints ? ", not enough points" : "");
+            return CharacterTexts.NextLevel(level, availability == ValueAvailability.Unavailable_LackingPoints ? CharacterTexts.NotEnoughPoints : "");
         }
 
         /// <summary>The prose per sentence; the lists of strengths and weaknesses per line.</summary>

@@ -5,6 +5,7 @@ using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
 using Wasteland2AccessibilityMod.Helpers;
 using Wasteland2AccessibilityMod.Patches;
+using Wasteland2AccessibilityMod.Texts;
 using Object = UnityEngine.Object;
 
 namespace Wasteland2AccessibilityMod.States
@@ -22,14 +23,7 @@ namespace Wasteland2AccessibilityMod.States
 
         public override string GetHelpText()
         {
-            return "Inventory. Up and Down move within a zone, Left and Right switch Equipment and Backpack, " +
-                   "or switch container when looting. Enter opens the item menu, E quick-equips or unequips. " +
-                   "Tab says where you are, I opens the item info, R reads the flavor description, " +
-                   "F cycles the filter, Shift plus D dismisses a companion. " +
-                   "When looting: T takes all, G distributes across the party, F1 to F7 choose the destination ranger. " +
-                   "At a Ranger Locker, Left and Right also reach your own backpack at the end of the cycle, " +
-                   "where Enter stores the item into the locker. " +
-                   "Page Up and Page Down switch character-info tabs.";
+            return ItemTexts.InventoryHelp;
         }
 
         /// <summary>
@@ -210,8 +204,8 @@ namespace Wasteland2AccessibilityMod.States
             RebuildFromTop();
 
             // Only a Ranger Locker also takes things.
-            ScreenReaderManager.SpeakInterrupt(!loot ? "Inventory" : GetDropoffMenu() == null ? "Loot"
-                : "Ranger Locker. Left or Right switches between the locker and your backpack, Enter moves the item across");
+            ScreenReaderManager.SpeakInterrupt(!loot ? CommonTexts.Inventory : GetDropoffMenu() == null ? CommonTexts.Loot
+                : ItemTexts.RangerLockerLeftOrRight);
 
             // The first item at once, so that no key is needed to know what is there. The window of a
             // container may still be filling; HandleInput says its first item when it is there.
@@ -519,7 +513,7 @@ namespace Wasteland2AccessibilityMod.States
             // outside; the user's own take/store/equip already announced its result.
             if (announceExternalChange && previousItem != null && currentZone != NavigationZone.Equipment)
             {
-                ScreenReaderManager.SpeakInterrupt(entries.Count == 0 ? EmptyMessage : "Item gone");
+                ScreenReaderManager.SpeakInterrupt(entries.Count == 0 ? EmptyMessage : ItemTexts.ItemGone);
                 AnnounceCurrent(interrupt: false);
             }
         }
@@ -534,14 +528,14 @@ namespace Wasteland2AccessibilityMod.States
             {
                 currentZone = NavigationZone.Backpack;
                 RebuildFromTop();
-                string announcement = $"Backpack, {entries.Count} items";
+                string announcement = ItemTexts.BackpackItems(entries.Count);
                 ScreenReaderManager.SpeakInterrupt(announcement);
             }
             else
             {
                 currentZone = NavigationZone.Equipment;
                 RebuildFromTop();
-                ScreenReaderManager.SpeakInterrupt("Equipment slots");
+                ScreenReaderManager.SpeakInterrupt(ItemTexts.EquipmentSlots);
             }
 
             if (entries.Count > 0)
@@ -570,7 +564,7 @@ namespace Wasteland2AccessibilityMod.States
 
             if (stopCount <= 1)
             {
-                ScreenReaderManager.SpeakInterrupt("Only one container");
+                ScreenReaderManager.SpeakInterrupt(ItemTexts.OnlyOneContainer);
                 return;
             }
 
@@ -610,7 +604,7 @@ namespace Wasteland2AccessibilityMod.States
             popupInv.SelectContainer(containerButtons[newIdx]);
             currentZone = NavigationZone.ContainerItems;
             RebuildFromTop();
-            AnnounceZoneChange("Container: " + GetContainerName());
+            AnnounceZoneChange(ItemTexts.Container(GetContainerName()));
         }
 
         /// <summary>"Ali's backpack" for the ranger whose inventory the locker is showing.</summary>
@@ -621,9 +615,9 @@ namespace Wasteland2AccessibilityMod.States
             {
                 string name = UITextExtractor.CleanText(
                     Language.Localize(pc.pcTemplate.displayName, false, false, string.Empty));
-                if (!string.IsNullOrEmpty(name)) return name + "'s backpack";
+                if (!string.IsNullOrEmpty(name)) return ItemTexts.SBackpack(name);
             }
-            return "Your backpack";
+            return ItemTexts.YourBackpack;
         }
 
         private void AnnounceZoneChange(string zoneLabel)
@@ -633,8 +627,7 @@ namespace Wasteland2AccessibilityMod.States
                 ScreenReaderManager.SpeakInterrupt(zoneLabel + ", " + EmptyMessage);
                 return;
             }
-            ScreenReaderManager.SpeakInterrupt(zoneLabel + ", " + entries.Count +
-                                               (entries.Count == 1 ? " item" : " items"));
+            ScreenReaderManager.SpeakInterrupt(ItemTexts.ZoneLabelCountItemItems(zoneLabel, entries.Count));
             AnnounceCurrent(interrupt: false);
         }
 
@@ -647,7 +640,7 @@ namespace Wasteland2AccessibilityMod.States
             var dragDropItem = DragDropItemOf(Current);
             if (dragDropItem == null)
             {
-                ScreenReaderManager.SpeakInterrupt("No item selected");
+                ScreenReaderManager.SpeakInterrupt(ItemTexts.NoItemSelected);
                 return;
             }
 
@@ -661,7 +654,7 @@ namespace Wasteland2AccessibilityMod.States
                 var item = DragDropItemOf(Current);
                 if (item == null)
                 {
-                    ScreenReaderManager.SpeakInterrupt("No item selected");
+                    ScreenReaderManager.SpeakInterrupt(ItemTexts.NoItemSelected);
                     return;
                 }
                 item.AttemptToEquip(false);
@@ -682,7 +675,7 @@ namespace Wasteland2AccessibilityMod.States
                 }
                 else
                 {
-                    ScreenReaderManager.SpeakInterrupt("Slot is empty");
+                    ScreenReaderManager.SpeakInterrupt(ItemTexts.SlotIsEmpty);
                 }
             }
         }
@@ -692,7 +685,7 @@ namespace Wasteland2AccessibilityMod.States
             var dragDropItem = DragDropItemOf(Current);
             if (dragDropItem == null)
             {
-                ScreenReaderManager.SpeakInterrupt("No item selected");
+                ScreenReaderManager.SpeakInterrupt(ItemTexts.NoItemSelected);
                 return;
             }
 
@@ -702,7 +695,7 @@ namespace Wasteland2AccessibilityMod.States
             ItemInstance item = dragDropItem.GetItem();
             string itemName = item != null
                 ? UITextExtractor.CleanText(Language.Localize(item.template.displayName, false, false, string.Empty))
-                : "Item";
+                : ItemTexts.Item;
 
             // Depositing: the backpack zone only exists on a Ranger Locker, and the deposit
             // action is a different handler from the take one — PopupLootDropoffMenu's
@@ -712,7 +705,7 @@ namespace Wasteland2AccessibilityMod.States
                 var dropoff = GetDropoffMenu();
                 if (dropoff == null)
                 {
-                    ScreenReaderManager.SpeakInterrupt("This container doesn't accept items");
+                    ScreenReaderManager.SpeakInterrupt(ItemTexts.ThisContainerDoesntAcceptItems);
                     return;
                 }
 
@@ -721,13 +714,13 @@ namespace Wasteland2AccessibilityMod.States
                 if (item != null && item.isOriginalProperty)
                 {
                     ScreenReaderManager.SpeakInterrupt(
-                        itemName + " belongs to someone else and can't be stored");
+                        ItemTexts.BelongsToSomeoneElseAnd(itemName));
                     return;
                 }
 
                 dropoff.OnPlayerItemDoubleClicked(dragDropItem.gameObject);
                 isDirty = true;
-                ScreenReaderManager.SpeakInterrupt($"Stored {itemName}");
+                ScreenReaderManager.SpeakInterrupt(ItemTexts.Stored(itemName));
                 ModLog.Debug($"[InventoryState] Stored item in locker: {itemName}");
                 return;
             }
@@ -736,7 +729,7 @@ namespace Wasteland2AccessibilityMod.States
             popupInv.OnItemDoubleClicked(dragDropItem.gameObject);
             isDirty = true;
 
-            ScreenReaderManager.SpeakInterrupt($"Took {itemName}");
+            ScreenReaderManager.SpeakInterrupt(ItemTexts.Took(itemName));
             ModLog.Debug($"[InventoryState] Took item: {itemName}");
         }
 
@@ -747,7 +740,7 @@ namespace Wasteland2AccessibilityMod.States
 
             popupInv.OnTakeAllClicked();
             isDirty = true;
-            ScreenReaderManager.SpeakInterrupt("Taking all items");
+            ScreenReaderManager.SpeakInterrupt(ItemTexts.TakingAllItems);
         }
 
         private void DistributeAll()
@@ -757,7 +750,7 @@ namespace Wasteland2AccessibilityMod.States
 
             popupInv.OnDistributeAllClicked();
             isDirty = true;
-            ScreenReaderManager.SpeakInterrupt("Distributing all items");
+            ScreenReaderManager.SpeakInterrupt(ItemTexts.DistributingAllItems);
         }
 
         private void CloseInventory()
@@ -817,13 +810,13 @@ namespace Wasteland2AccessibilityMod.States
             var party = MonoBehaviourSingleton<Game>.GetInstance().party;
             if (party == null || party.Count == 0)
             {
-                ScreenReaderManager.SpeakInterrupt("No party members available");
+                ScreenReaderManager.SpeakInterrupt(ItemTexts.NoPartyMembersAvailable);
                 return;
             }
 
             if (index >= party.Count)
             {
-                ScreenReaderManager.SpeakInterrupt($"No party member at position {index + 1}, {party.Count} available");
+                ScreenReaderManager.SpeakInterrupt(CommonTexts.NoPartyMemberAtPosition(index, party.Count));
                 return;
             }
 
@@ -839,7 +832,7 @@ namespace Wasteland2AccessibilityMod.States
 
             string pcName = UITextExtractor.CleanText(
                 Language.Localize(pc.pcTemplate.displayName, false, false, string.Empty));
-            ScreenReaderManager.SpeakInterrupt($"Selected {pcName}");
+            ScreenReaderManager.SpeakInterrupt(ItemTexts.Selected(pcName));
             ModLog.Debug($"[InventoryState] Switched to party member {index + 1}: {pcName}");
         }
 
@@ -852,13 +845,13 @@ namespace Wasteland2AccessibilityMod.States
             var party = MonoBehaviourSingleton<Game>.GetInstance().party;
             if (party == null || party.Count == 0)
             {
-                ScreenReaderManager.SpeakInterrupt("No party members available");
+                ScreenReaderManager.SpeakInterrupt(ItemTexts.NoPartyMembersAvailable);
                 return;
             }
 
             if (index >= party.Count)
             {
-                ScreenReaderManager.SpeakInterrupt($"No party member at position {index + 1}, {party.Count} available");
+                ScreenReaderManager.SpeakInterrupt(CommonTexts.NoPartyMemberAtPosition(index, party.Count));
                 return;
             }
 
@@ -879,12 +872,12 @@ namespace Wasteland2AccessibilityMod.States
                 : null;
             string requestedName = requested != null && requested.pcTemplate != null
                 ? UITextExtractor.CleanText(Language.Localize(requested.pcTemplate.displayName, false, false, string.Empty))
-                : $"Party member {index + 1}";
+                : ItemTexts.PartyMember(index);
 
             if (actual != null && requested != null && actual != requested)
             {
                 ScreenReaderManager.SpeakInterrupt(
-                    $"Can't switch to {requestedName} right now, still {actualName}");
+                    ItemTexts.CantSwitchToRightNow(requestedName, actualName));
                 ModLog.Debug($"[InventoryState] Popup party switch refused: wanted {requestedName}, got {actualName}");
                 return;
             }
@@ -892,8 +885,8 @@ namespace Wasteland2AccessibilityMod.States
             string spoken = actualName ?? requestedName;
             ScreenReaderManager.SpeakInterrupt(
                 currentZone == NavigationZone.PlayerItems
-                    ? $"Selected {spoken}, showing their backpack"
-                    : $"Selected {spoken}");
+                    ? ItemTexts.SelectedShowingTheirBackpack(spoken)
+                    : ItemTexts.SelectedSpoken(spoken));
             ModLog.Debug($"[InventoryState] Popup party switch to {index + 1}: {spoken}");
         }
 
@@ -902,7 +895,7 @@ namespace Wasteland2AccessibilityMod.States
             InventoryContainer container = GetActiveInventoryContainer();
             if (container == null)
             {
-                ScreenReaderManager.SpeakInterrupt("No filter available");
+                ScreenReaderManager.SpeakInterrupt(ItemTexts.NoFilterAvailable);
                 return;
             }
 
@@ -927,7 +920,7 @@ namespace Wasteland2AccessibilityMod.States
 
             SetFilter.Invoke(container, newFilter);
             isDirty = true;
-            ScreenReaderManager.SpeakInterrupt($"Filter: {GetFilterName(newFilter)}");
+            ScreenReaderManager.SpeakInterrupt(CommonTexts.Filter(GetFilterName(newFilter)));
         }
 
         #endregion
@@ -969,9 +962,9 @@ namespace Wasteland2AccessibilityMod.States
             var pc = GetCurrentPC();
             string pcName = pc != null && pc.pcTemplate != null
                 ? UITextExtractor.CleanText(Language.Localize(pc.pcTemplate.displayName, false, false, string.Empty))
-                : "Unknown";
+                : CommonTexts.Unknown;
 
-            string zoneName = currentZone == NavigationZone.Equipment ? "Equipment" : "Backpack";
+            string zoneName = currentZone == NavigationZone.Equipment ? ItemTexts.Equipment : ItemTexts.Backpack;
             string info = $"{pcName}, {zoneName}, {Place}";
 
             // Add current filter
@@ -979,7 +972,7 @@ namespace Wasteland2AccessibilityMod.States
             if (container != null)
             {
                 string filterName = GetFilterName(container.GetFilter());
-                info += $", filter: {filterName}";
+                info += ItemTexts.Filter(filterName);
             }
 
             ScreenReaderManager.SpeakInterrupt(info);
@@ -990,7 +983,7 @@ namespace Wasteland2AccessibilityMod.States
             var pc = GetCurrentPC();
             string pcName = pc != null && pc.pcTemplate != null
                 ? UITextExtractor.CleanText(Language.Localize(pc.pcTemplate.displayName, false, false, string.Empty))
-                : "Unknown";
+                : CommonTexts.Unknown;
 
             // On a Ranger Locker the direction of a transfer depends on which side of the
             // Left/Right cycle you are on, and the two sides sound identical otherwise —
@@ -998,14 +991,13 @@ namespace Wasteland2AccessibilityMod.States
             if (currentZone == NavigationZone.PlayerItems)
             {
                 ScreenReaderManager.SpeakInterrupt(
-                    $"{GetPlayerBackpackLabel()}, {Place}, " +
-                    $"Enter stores into {GetContainerName()}");
+                    ItemTexts.EnterStoresInto(GetPlayerBackpackLabel(), Place, GetContainerName()));
                 return;
             }
 
-            string info = $"{GetContainerName()}, {Place}, goes to {pcName}";
+            string info = ItemTexts.GoesTo(GetContainerName(), Place, pcName);
             if (GetDropoffMenu() != null)
-                info += ", Left or Right for " + GetPlayerBackpackLabel() + " to store items";
+                info += ItemTexts.LeftOrRightForTo(GetPlayerBackpackLabel());
             ScreenReaderManager.SpeakInterrupt(info);
         }
 
@@ -1023,7 +1015,7 @@ namespace Wasteland2AccessibilityMod.States
                         return $"{GetSlotName(slot.equipmentSlot)}: {itemAnnouncement}";
                     }
                 }
-                return $"{GetSlotName(slot.equipmentSlot)}: empty";
+                return ItemTexts.Empty(GetSlotName(slot.equipmentSlot));
             }
 
             if (current is INV_DragDropItem dragDropItem)
@@ -1033,7 +1025,7 @@ namespace Wasteland2AccessibilityMod.States
                 {
                     return InventoryFormatting.FormatItemAnnouncement(item, detailed: true);
                 }
-                return "Empty item";
+                return ItemTexts.EmptyItem;
             }
 
             return null;
@@ -1073,33 +1065,33 @@ namespace Wasteland2AccessibilityMod.States
             var pc = GetCurrentPC();
             if (pc == null)
             {
-                ScreenReaderManager.SpeakInterrupt("No character selected");
+                ScreenReaderManager.SpeakInterrupt(CommonTexts.NoCharacterSelected);
                 return;
             }
 
             string name = pc.pcTemplate != null
                 ? UITextExtractor.CleanText(Language.Localize(pc.pcTemplate.displayName, false, false, string.Empty))
-                : "This character";
+                : ItemTexts.ThisCharacter;
 
             // Only companions can be dismissed — CharacterInfoMenu.OnDismissConfirmed just
             // logs a warning and does nothing for a created ranger (CharacterInfoMenu.cs:608).
             if (!pc.isCNPC)
             {
                 ScreenReaderManager.SpeakInterrupt(
-                    name + " is one of your own rangers and can't be dismissed. Only companions can leave the party");
+                    ItemTexts.IsOneOfYourOwn(name));
                 return;
             }
 
             if (MonoBehaviourSingleton<CombatManager>.HasInstance() &&
                 MonoBehaviourSingleton<CombatManager>.GetInstance().inCombat)
             {
-                ScreenReaderManager.SpeakInterrupt("You can't dismiss a party member during combat");
+                ScreenReaderManager.SpeakInterrupt(CommonTexts.YouCantDismissAParty);
                 return;
             }
 
             if (pc.healthState >= PC.HealthState.Unconscious)
             {
-                ScreenReaderManager.SpeakInterrupt("You can't dismiss " + name + " while they are unconscious");
+                ScreenReaderManager.SpeakInterrupt(CommonTexts.YouCantDismissWhileThey(name));
                 return;
             }
 
@@ -1108,14 +1100,14 @@ namespace Wasteland2AccessibilityMod.States
             if (MonoBehaviourSingleton<HUD_WorldMapController>.HasInstance())
             {
                 ScreenReaderManager.SpeakInterrupt(
-                    "You can't dismiss " + name + " on the world map. Travel to a location first");
+                    ItemTexts.YouCantDismissOnThe(name));
                 return;
             }
 
             var charInfoMenu = Object.FindObjectOfType<CharacterInfoMenu>();
             if (charInfoMenu == null)
             {
-                ScreenReaderManager.SpeakInterrupt("Dismiss unavailable");
+                ScreenReaderManager.SpeakInterrupt(CommonTexts.DismissUnavailable);
                 return;
             }
 
@@ -1123,7 +1115,7 @@ namespace Wasteland2AccessibilityMod.States
             // transfer (CHA_CNPCEntry's does), so state the consequence before the modal
             // takes over the announcement.
             ScreenReaderManager.SpeakInterrupt(
-                "Dismissing " + name + ". Their inventory transfers to the party");
+                ItemTexts.DismissingTheirInventoryTransfersTo(name));
             ModLog.Debug("[InventoryState] Dismiss requested for " + name);
 
             try
@@ -1133,7 +1125,7 @@ namespace Wasteland2AccessibilityMod.States
             catch (Exception ex)
             {
                 MelonLogger.Warning("[InventoryState] OnDismissClicked failed: " + ex.Message);
-                ScreenReaderManager.SpeakInterrupt("Dismiss failed");
+                ScreenReaderManager.SpeakInterrupt(ItemTexts.DismissFailed);
             }
         }
 
@@ -1199,12 +1191,12 @@ namespace Wasteland2AccessibilityMod.States
         private string GetContainerName()
         {
             var popupInv = Object.FindObjectOfType<PopupInventoryMenu>();
-            if (popupInv == null) return "Unknown";
+            if (popupInv == null) return CommonTexts.Unknown;
 
             if (popupInv.sourceLabel != null && !string.IsNullOrEmpty(popupInv.sourceLabel.text))
                 return UITextExtractor.CleanText(popupInv.sourceLabel.text);
 
-            return "Container";
+            return ItemTexts.ContainerPhrase;
         }
 
         protected override string EmptyMessage
@@ -1213,9 +1205,9 @@ namespace Wasteland2AccessibilityMod.States
             {
                 switch (currentZone)
                 {
-                    case NavigationZone.Equipment: return "No equipment slots available";
-                    case NavigationZone.ContainerItems: return "Container is empty";
-                    default: return "Backpack is empty";
+                    case NavigationZone.Equipment: return ItemTexts.NoEquipmentSlotsAvailable;
+                    case NavigationZone.ContainerItems: return ItemTexts.ContainerIsEmpty;
+                    default: return ItemTexts.BackpackIsEmpty;
                 }
             }
         }
@@ -1224,20 +1216,20 @@ namespace Wasteland2AccessibilityMod.States
         {
             switch (slot)
             {
-                case EquipmentSlot.Head: return "Head";
-                case EquipmentSlot.Torso: return "Torso";
-                case EquipmentSlot.Legs: return "Legs";
-                case EquipmentSlot.Shoulders: return "Shoulders";
-                case EquipmentSlot.WeaponR: return "Primary weapon";
-                case EquipmentSlot.WeaponL: return "Secondary weapon";
-                case EquipmentSlot.Trinket1: return "Trinket 1";
-                case EquipmentSlot.Trinket2: return "Trinket 2";
-                case EquipmentSlot.Trinket3: return "Trinket 3";
-                case EquipmentSlot.UnderArmor: return "Armor";
-                case EquipmentSlot.GasMask: return "Gas mask";
-                case EquipmentSlot.RadSuit: return "Radiation suit";
-                case EquipmentSlot.Canteen: return "Canteen";
-                case EquipmentSlot.Packs: return "Backpack";
+                case EquipmentSlot.Head: return CommonTexts.Head;
+                case EquipmentSlot.Torso: return CommonTexts.Torso;
+                case EquipmentSlot.Legs: return CommonTexts.Legs;
+                case EquipmentSlot.Shoulders: return ItemTexts.Shoulders;
+                case EquipmentSlot.WeaponR: return ItemTexts.PrimaryWeapon;
+                case EquipmentSlot.WeaponL: return ItemTexts.SecondaryWeapon;
+                case EquipmentSlot.Trinket1: return ItemTexts.Trinket1;
+                case EquipmentSlot.Trinket2: return ItemTexts.Trinket2;
+                case EquipmentSlot.Trinket3: return ItemTexts.Trinket3;
+                case EquipmentSlot.UnderArmor: return CommonTexts.Armor;
+                case EquipmentSlot.GasMask: return ItemTexts.GasMask;
+                case EquipmentSlot.RadSuit: return ItemTexts.RadiationSuit;
+                case EquipmentSlot.Canteen: return ItemTexts.Canteen;
+                case EquipmentSlot.Packs: return ItemTexts.Backpack;
                 default: return slot.ToString();
             }
         }
@@ -1246,17 +1238,17 @@ namespace Wasteland2AccessibilityMod.States
         {
             switch (filter)
             {
-                case InventoryFilter.AllWithJunk: return "All items";
-                case InventoryFilter.All: return "All except junk";
-                case InventoryFilter.Weapon: return "Weapons";
-                case InventoryFilter.Armor: return "Armor";
-                case InventoryFilter.Ammo: return "Ammo";
-                case InventoryFilter.Trinket: return "Trinkets";
-                case InventoryFilter.Crafting: return "Crafting";
-                case InventoryFilter.Misc: return "Miscellaneous";
-                case InventoryFilter.Favorites: return "Favorites";
-                case InventoryFilter.Junk: return "Junk";
-                case InventoryFilter.Consumables: return "Consumables";
+                case InventoryFilter.AllWithJunk: return ItemTexts.AllItems;
+                case InventoryFilter.All: return ItemTexts.AllExceptJunk;
+                case InventoryFilter.Weapon: return CommonTexts.Weapons;
+                case InventoryFilter.Armor: return CommonTexts.Armor;
+                case InventoryFilter.Ammo: return CommonTexts.Ammo;
+                case InventoryFilter.Trinket: return ItemTexts.Trinkets;
+                case InventoryFilter.Crafting: return ItemTexts.Crafting;
+                case InventoryFilter.Misc: return CommonTexts.Miscellaneous;
+                case InventoryFilter.Favorites: return CommonTexts.Favorites;
+                case InventoryFilter.Junk: return CommonTexts.Junk;
+                case InventoryFilter.Consumables: return CommonTexts.Consumables;
                 default: return filter.ToString();
             }
         }

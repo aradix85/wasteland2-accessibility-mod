@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Wasteland2AccessibilityMod.Helpers;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.States
 {
@@ -7,7 +8,7 @@ namespace Wasteland2AccessibilityMod.States
     public static class TargetActions
     {
         /// <summary>What the actions that aim at one part of the body start with.</summary>
-        public const string Precision = "Precision strike";
+        public const string Precision = FightTexts.PrecisionStrike;
 
         public static void Fill(List<MenuAction> actions, Mob target, CombatAim aim)
         {
@@ -49,10 +50,8 @@ namespace Wasteland2AccessibilityMod.States
 
                 actions.Add(new MenuAction
                 {
-                    Label = CombatAim.Verb(pc, capitalized: true) + " " + weaponName
-                            + " at " + ObjectNames.OfMob(target),
-                    Status = apCost + " AP, blast radius "
-                             + TileCoordinateSystem.GetRangeText(AoeAimHelper.GetBlastRadius(pc)),
+                    Label = FightTexts.VerbWeaponNameAtWho(CombatAim.Verb(pc, capitalized: true), weaponName, ObjectNames.OfMob(target)),
+                    Status = FightTexts.ApCostApBlastRadiusRangeText(apCost, TileCoordinateSystem.GetRangeText(AoeAimHelper.GetBlastRadius(pc))),
                     IsEnabled = isThinking && pc.combatActionPointsRemaining >= apCost,
                     Execute = () => aim.Enter(pc, target)
                 });
@@ -67,12 +66,12 @@ namespace Wasteland2AccessibilityMod.States
             {
                 // Melee: single attack option
                 int apCost = pc.GetActionPointsToAttack();
-                string info = apCost + " AP, " + BuildAttackInfo(pc, target);
+                string info = FightTexts.ApCostApAttackInfo(apCost, BuildAttackInfo(pc, target));
                 bool canAttack = isThinking && CanPerformAttack(pc, target);
 
                 actions.Add(new MenuAction
                 {
-                    Label = "Attack with " + weaponName + ", " + info,
+                    Label = FightTexts.AttackWith(weaponName, info),
                     Status = attackStatus,
                     IsEnabled = canAttack,
                     Execute = () => ExecuteAttack(pc, target, -1)
@@ -102,17 +101,17 @@ namespace Wasteland2AccessibilityMod.States
                     bool canDo = hasEnoughAP && hasEnoughAmmo && !pc.IsJammed()
                                  && !pc.IsOutOfAmmo() && CanPerformAttack(pc, target);
 
-                    string status = apCost + " AP, " + ammoCost + " ammo";
+                    string status = FightTexts.ApAmmo(apCost, ammoCost);
                     if (!hasEnoughAP)
-                        status += ", not enough AP";
+                        status += FightTexts.NotEnoughAp;
                     else if (!hasEnoughAmmo)
-                        status += ", not enough ammo";
+                        status += CommonTexts.NotEnoughAmmo;
                     else if (pc.IsJammed())
-                        status += ", jammed";
+                        status += CommonTexts.Jammed;
 
                     actions.Add(new MenuAction
                     {
-                        Label = friendlyMode + " with " + weaponName + ", " + info,
+                        Label = FightTexts.ModeWithWeapon(friendlyMode, weaponName, info),
                         Status = status,
                         IsEnabled = canDo,
                         Execute = () => ExecuteAttack(pc, target, modeIndex)
@@ -145,10 +144,10 @@ namespace Wasteland2AccessibilityMod.States
 
             var zones = new[]
             {
-                new { Zone = PrecisionShotZone.Head,  Name = "Head",  Effect = "stuns or confuses" },
-                new { Zone = PrecisionShotZone.Torso, Name = "Torso", Effect = "reduces armor" },
-                new { Zone = PrecisionShotZone.Arms,  Name = "Arms",  Effect = "reduces chance to hit" },
-                new { Zone = PrecisionShotZone.Legs,  Name = "Legs",  Effect = "reduces speed" },
+                new { Zone = PrecisionShotZone.Head,  Name = CommonTexts.Head,  Effect = FightTexts.StunsOrConfuses },
+                new { Zone = PrecisionShotZone.Torso, Name = CommonTexts.Torso, Effect = FightTexts.ReducesArmor },
+                new { Zone = PrecisionShotZone.Arms,  Name = FightTexts.Arms,  Effect = FightTexts.ReducesChanceToHit },
+                new { Zone = PrecisionShotZone.Legs,  Name = CommonTexts.Legs,  Effect = FightTexts.ReducesSpeed },
             };
 
             foreach (var z in zones)
@@ -201,18 +200,18 @@ namespace Wasteland2AccessibilityMod.States
                 // Damage multiplier info
                 string dmgInfo = "";
                 if (precisionAttack.damageMultiplier != 1f)
-                    dmgInfo = ", " + precisionAttack.damageMultiplier.ToString("0.##") + "x damage";
+                    dmgInfo = FightTexts.XDamage(precisionAttack.damageMultiplier.ToString("0.##"));
 
                 bool canDo = isThinking && weaponReady && zoneAllowed && weaponCompatible
                     && pc.combatActionPointsRemaining >= totalAP && npc != null;
 
-                string status = totalAP + " AP";
+                string status = FightTexts.TotalAPAp(totalAP);
                 if (!weaponCompatible)
-                    status += ", weapon incompatible";
+                    status += FightTexts.WeaponIncompatible;
                 else if (!zoneAllowed)
-                    status += ", zone blocked";
+                    status += FightTexts.ZoneBlocked;
                 else if (pc.combatActionPointsRemaining < totalAP)
-                    status += ", not enough AP";
+                    status += FightTexts.NotEnoughAp;
 
                 PrecisionShotZone capturedZone = z.Zone;
                 actions.Add(new MenuAction
@@ -281,16 +280,16 @@ namespace Wasteland2AccessibilityMod.States
 
         private static string GetWeaponDisplayName(ItemInstance_Weapon weapon)
         {
-            if (weapon == null || weapon.template == null) return "fists";
+            if (weapon == null || weapon.template == null) return FightTexts.Fists;
             return UITextExtractor.CleanText(
                 Language.Localize(weapon.template.displayName, false, false, string.Empty));
         }
 
         private static string GetAttackStatus(PC pc, bool isThinking)
         {
-            if (!isThinking) return "not your action";
-            if (pc.IsJammed()) return "weapon jammed";
-            if (pc.IsOutOfAmmo()) return "out of ammo";
+            if (!isThinking) return FightTexts.NotYourAction;
+            if (pc.IsJammed()) return FightTexts.WeaponJammed;
+            if (pc.IsOutOfAmmo()) return FightTexts.OutOfAmmo;
             return "";
         }
 

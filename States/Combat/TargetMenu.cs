@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
 using Wasteland2AccessibilityMod.Helpers;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.States
 {
@@ -9,7 +10,7 @@ namespace Wasteland2AccessibilityMod.States
     public class TargetMenu
     {
         private readonly CombatAim aim;
-        private readonly ActionMenu actions = new ActionMenu("Target menu closed", repeatsChoice: true, sideways: false);
+        private readonly ActionMenu actions = new ActionMenu(FightTexts.TargetMenuClosed, repeatsChoice: true, sideways: false);
         private readonly ListBrowser infoBrowser;
         private List<string> info = new List<string>();
         private bool showsInfo;
@@ -34,13 +35,13 @@ namespace Wasteland2AccessibilityMod.States
             string name = ObjectNames.OfMob(enemy);
             if (actions.Actions.Count == 0)
             {
-                ScreenReaderManager.SpeakInterrupt("No actions available against " + name);
+                ScreenReaderManager.SpeakInterrupt(FightTexts.NoActionsAvailableAgainst(name));
                 return;
             }
 
             string ammo = GetAmmoStats(CombatFacts.CurrentActor() as PC);
             if (!string.IsNullOrEmpty(ammo)) name += ", " + ammo;
-            actions.Open(name + ", Actions tab, " + actions.Actions.Count + " actions, left or right for Info", startsWith);
+            actions.Open(FightTexts.ActionsTabActionsLeftOr(name, actions.Actions.Count), startsWith);
         }
 
         public void Reset()
@@ -75,12 +76,12 @@ namespace Wasteland2AccessibilityMod.States
             showsInfo = !showsInfo;
             if (!showsInfo)
             {
-                actions.Open("Actions, " + actions.Actions.Count + " items");
+                actions.Open(FightTexts.ActionsItems(actions.Actions.Count));
                 return;
             }
             infoBrowser.Index = 0;
             string first = CurrentInfo();
-            ScreenReaderManager.SpeakInterrupt("Info, " + info.Count + " items. " + first);
+            ScreenReaderManager.SpeakInterrupt(FightTexts.InfoItems(info.Count, first));
         }
 
         // Read from the enemy again each time: health and cover change while the menu is open.
@@ -88,7 +89,7 @@ namespace Wasteland2AccessibilityMod.States
         {
             info = InfoLines(target);
             infoBrowser.Index = Mathf.Clamp(infoBrowser.Index, 0, info.Count - 1);
-            return info[infoBrowser.Index] + ", " + (infoBrowser.Index + 1) + " of " + info.Count;
+            return FightTexts.InfoIndexOfCount(info[infoBrowser.Index], infoBrowser.Index + 1, info.Count);
         }
 
         /// <summary>
@@ -105,11 +106,11 @@ namespace Wasteland2AccessibilityMod.States
 
             var parts = new List<string>();
             if (ammoTemplate.armorPenetration > 0)
-                parts.Add(ammoTemplate.armorPenetration + " penetration");
+                parts.Add(FightTexts.Penetration(ammoTemplate.armorPenetration));
             if (ammoTemplate.piercedArmorMultiplier != 1f)
-                parts.Add("x" + (ammoTemplate.piercedArmorMultiplier * 100f).ToString("0") + "% when armor is pierced");
+                parts.Add(FightTexts.XWhenArmorIsPierced((ammoTemplate.piercedArmorMultiplier * 100f).ToString("0")));
             if (ammoTemplate.armorReduction > 0)
-                parts.Add(ammoTemplate.armorReduction + " armor reduction");
+                parts.Add(FightTexts.ArmorReduction(ammoTemplate.armorReduction));
 
             if (parts.Count == 0) return null;
             return string.Join(", ", parts.ToArray());
@@ -125,16 +126,16 @@ namespace Wasteland2AccessibilityMod.States
             if (target.template != null)
             {
                 var mt = target.template.mobType;
-                if (mt == MobTemplate.MobType.Human) mobType = "human";
-                else if (mt == MobTemplate.MobType.Animal) mobType = "animal";
-                else if (mt == MobTemplate.MobType.Synth) mobType = "synth";
+                if (mt == MobTemplate.MobType.Human) mobType = FightTexts.Human;
+                else if (mt == MobTemplate.MobType.Animal) mobType = FightTexts.Animal;
+                else if (mt == MobTemplate.MobType.Synth) mobType = FightTexts.Synth;
                 else mobType = mt.ToString().ToLowerInvariant();
             }
             string nameEntry = name;
             if (!string.IsNullOrEmpty(mobType))
                 nameEntry += ", " + mobType;
             if (target is NPC && (target as NPC).isPartyFollower)
-                nameEntry += ", party follower";
+                nameEntry += FightTexts.PartyFollower;
             lines.Add(nameEntry);
 
             // HP
@@ -143,19 +144,18 @@ namespace Wasteland2AccessibilityMod.States
             if (maxHP > 0)
             {
                 float pct = (curHP / maxHP) * 100f;
-                lines.Add("Health: " + curHP.ToString("F0") + " of "
-                    + maxHP.ToString("F0") + ", " + pct.ToString("F0") + "%");
+                lines.Add(FightTexts.HealthOf(curHP.ToString("F0"), maxHP.ToString("F0"), pct.ToString("F0")));
             }
 
             // Armor and evasion
             int armor = Mathf.Max(target.stats.GetArmor(), 0);
             int evasion = Mathf.Clamp(target.stats.GetChanceToEvade(), 0, 100);
-            lines.Add("Armor: " + armor);
-            lines.Add("Evasion: " + evasion + "%");
+            lines.Add(FightTexts.Armor(armor));
+            lines.Add(FightTexts.Evasion(evasion));
 
             // Conductive (takes extra electrical damage)
             if (target.template is NPCTemplate npcTemplate && npcTemplate.conductive)
-                lines.Add("Conductive: takes extra electrical damage");
+                lines.Add(FightTexts.ConductiveTakesExtraElectricalDamage);
 
             // Enemy weapon
             var weaponTemplate = target.stats.GetWeaponTemplate();
@@ -164,34 +164,33 @@ namespace Wasteland2AccessibilityMod.States
                 string weapName = UITextExtractor.CleanText(
                     Language.Localize(weaponTemplate.displayName, false, false, string.Empty));
                 string rangeCategory = target.stats.GetAttackRangeString();
-                lines.Add("Weapon: " + weapName + ", " + weaponTemplate.minDamage
-                    + " to " + weaponTemplate.maxDamage + " damage, " + rangeCategory + " range");
+                lines.Add(FightTexts.WeaponToDamageRange(weapName, weaponTemplate.minDamage, weaponTemplate.maxDamage, rangeCategory));
             }
 
             // AP and initiative
             int ap = target.stats.GetActionPoints();
-            lines.Add("Action points: " + ap);
+            lines.Add(FightTexts.ActionPoints(ap));
             if (MonoBehaviourSingleton<CombatManager>.GetInstance().inCombat)
-                lines.Add("AP remaining this turn: " + target.combatActionPointsRemaining);
+                lines.Add(FightTexts.ApRemainingThisTurn(target.combatActionPointsRemaining));
 
-            lines.Add("Combat initiative: " + target.stats.GetInitiative());
+            lines.Add(FightTexts.CombatInitiative(target.stats.GetInitiative()));
 
             // Cover state
             if (target.inCover)
             {
-                string coverType = target.coverType == Cover.CoverType.Tall ? "tall" : "short";
-                lines.Add("In " + coverType + " cover");
+                string coverType = target.coverType == Cover.CoverType.Tall ? FightTexts.Tall : FightTexts.Short;
+                lines.Add(FightTexts.InCover(coverType));
             }
 
             if (target.isCrouching)
-                lines.Add("Crouching");
+                lines.Add(CommonTexts.CrouchingPhrase);
 
             // Distance from current actor
             Mob actor = CombatFacts.CurrentActor();
             if (actor != null)
             {
                 string distStr = TileCoordinateSystem.GetDistanceText(actor.transform.position, target.transform.position);
-                lines.Add("Distance: " + distStr);
+                lines.Add(FightTexts.Distance(distStr));
 
                 // Height advantage — the exact +25/-15 hit bonus the active character
                 // gets firing at this target (Mob.GetChanceToHitEnvironmentBonus).
@@ -208,7 +207,7 @@ namespace Wasteland2AccessibilityMod.States
                 {
                     string line = StatusEffectHelper.BuildEffectLine(effect);
                     if (!string.IsNullOrEmpty(line))
-                        lines.Add("Effect: " + line);
+                        lines.Add(FightTexts.Effect(line));
                 }
             }
             return lines;

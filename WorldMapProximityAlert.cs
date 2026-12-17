@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Helpers;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod
 {
@@ -92,8 +93,8 @@ namespace Wasteland2AccessibilityMod
 
             if (highestLevel == 0) return "";
 
-            string severity = highestLevel >= 3 ? "lethal" : highestLevel == 2 ? "high" : "low";
-            return $"Warning: path crosses level {highestLevel} {severity} radiation, {cloudDirection}";
+            string severity = highestLevel >= 3 ? WorldMapTexts.Lethal : highestLevel == 2 ? WorldMapTexts.High : WorldMapTexts.Low;
+            return WorldMapTexts.WarningPathCrossesLevelRadiation(highestLevel, severity, cloudDirection);
         }
 
         /// <summary>
@@ -189,11 +190,11 @@ namespace Wasteland2AccessibilityMod
 
             // Build announcement
             string name = WorldMapNavigationManager.GetPOIName(closestNew);
-            string distanceStr = $"{Mathf.RoundToInt(closestNewDistance)} units";
+            string distanceStr = WorldMapTexts.ClosestNewDistanceUnits(Mathf.RoundToInt(closestNewDistance));
             string direction = DirectionHelper.GetDirectionDescription(cursorPosition, closestNew.transform.position);
 
             if (closestNewThreshold == NEAR_THRESHOLD)
-                return $"{name}, {distanceStr}, {direction}, within reach";
+                return WorldMapTexts.WithinReach(name, distanceStr, direction);
             else
                 return $"{name}, {distanceStr}, {direction}";
         }
@@ -221,14 +222,14 @@ namespace Wasteland2AccessibilityMod
                 {
                     // Entered radiation cloud
                     insideRadiationClouds.Add(id);
-                    string severity = cloud.radiationLevel >= 3 ? "lethal" : cloud.radiationLevel == 2 ? "high" : "low";
-                    alerts.Add($"Entering level {cloud.radiationLevel} {severity} radiation zone");
+                    string severity = cloud.radiationLevel >= 3 ? WorldMapTexts.Lethal : cloud.radiationLevel == 2 ? WorldMapTexts.High : WorldMapTexts.Low;
+                    alerts.Add(WorldMapTexts.EnteringLevelRadiationZone(cloud.radiationLevel, severity));
                 }
                 else if (!inCloud && wasInCloud)
                 {
                     // Exited radiation cloud
                     insideRadiationClouds.Remove(id);
-                    alerts.Add("Leaving radiation zone");
+                    alerts.Add(WorldMapTexts.LeavingRadiationZone);
                 }
                 else if (inDiscovery && !wasInDiscovery && !inCloud)
                 {
@@ -236,7 +237,7 @@ namespace Wasteland2AccessibilityMod
                     insideDiscoveryBoundary.Add(id);
                     string direction = DirectionHelper.GetDirectionDescription(
                         cursorPosition, cloud.transform.position);
-                    alerts.Add($"Radiation ahead, {direction}");
+                    alerts.Add(WorldMapTexts.RadiationAhead(direction));
                 }
                 else if (!inDiscovery && wasInDiscovery)
                 {

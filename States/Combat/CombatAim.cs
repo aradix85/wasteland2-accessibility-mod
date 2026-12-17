@@ -1,5 +1,6 @@
 using UnityEngine;
 using Wasteland2AccessibilityMod.Helpers;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.States
 {
@@ -33,8 +34,8 @@ namespace Wasteland2AccessibilityMod.States
         /// <summary>Rockets are fired, everything else with a blast is thrown.</summary>
         public static string Verb(PC pc, bool capitalized = false)
         {
-            if (pc.stats.GetWeaponType() == WeaponType.RPG) return capitalized ? "Fire" : "fire";
-            return capitalized ? "Throw" : "throw";
+            if (pc.stats.GetWeaponType() == WeaponType.RPG) return capitalized ? FightTexts.Fire : FightTexts.FireInSentence;
+            return capitalized ? FightTexts.Throw : FightTexts.ThrowInSentence;
         }
 
         /// <param name="aimedAt">
@@ -60,23 +61,19 @@ namespace Wasteland2AccessibilityMod.States
                     // movable, so the user can pull the blast back to a tile they can reach.
                     string opening = AoeAimHelper.IsInThrowRange(user, cursor.CursorPosition)
                         ? AoeAimHelper.SummarizeBlast(user, cursor.CursorPosition).Describe(ObjectNames.OfMob(user))
-                        : "out of " + (verb == "fire" ? "firing" : "throwing") + " range, blast radius "
-                          + TileCoordinateSystem.GetRangeText(AoeAimHelper.GetBlastRadius(user));
+                        : FightTexts.OutOfRangeBlastRadius(verb, TileCoordinateSystem.GetRangeText(AoeAimHelper.GetBlastRadius(user)));
 
                     ScreenReaderManager.SpeakInterrupt(
-                        "Aiming at " + ObjectNames.OfMob(aimedAt) + ", " + opening +
-                        ". Enter to " + verb + ", arrows to move the aim point, Escape to cancel");
+                        FightTexts.AimingAtEnterToArrows(ObjectNames.OfMob(aimedAt), opening, verb));
                     return;
                 }
 
                 ScreenReaderManager.SpeakInterrupt(
-                    "Area attack, blast radius " +
-                    TileCoordinateSystem.GetRangeText(AoeAimHelper.GetBlastRadius(user)) +
-                    ". Move cursor to the tile to hit and press Enter, or Escape to cancel");
+                    FightTexts.AreaAttackBlastRadiusMove(TileCoordinateSystem.GetRangeText(AoeAimHelper.GetBlastRadius(user))));
                 return;
             }
 
-            ScreenReaderManager.SpeakInterrupt("Free aim. Move cursor to a target and press Enter to shoot, or Escape to cancel");
+            ScreenReaderManager.SpeakInterrupt(FightTexts.FreeAimMoveCursorTo);
         }
 
         public void Cancel()
@@ -87,7 +84,7 @@ namespace Wasteland2AccessibilityMod.States
             User = null;
             wastedShot.Reset();
             friendlyFire.Reset();
-            ScreenReaderManager.SpeakInterrupt("Free aim cancelled");
+            ScreenReaderManager.SpeakInterrupt(CommonTexts.FreeAimCancelled);
         }
 
         public void Shoot()
@@ -112,7 +109,7 @@ namespace Wasteland2AccessibilityMod.States
             int attackAP = User.GetActionPointsToAttack();
             if (User.combatActionPointsRemaining < attackAP)
             {
-                ScreenReaderManager.SpeakInterrupt("Not enough AP");
+                ScreenReaderManager.SpeakInterrupt(FightTexts.NotEnoughApPhrase);
                 return;
             }
 
@@ -128,12 +125,12 @@ namespace Wasteland2AccessibilityMod.States
                 float attackRange = User.stats.GetAttackRange();
                 if (distance > attackRange)
                 {
-                    ScreenReaderManager.SpeakInterrupt(tName + " is out of range");
+                    ScreenReaderManager.SpeakInterrupt(FightTexts.IsOutOfRange(tName));
                     return;
                 }
                 if (!User.TargetVisible(target))
                 {
-                    ScreenReaderManager.SpeakInterrupt("No line of sight to " + tName);
+                    ScreenReaderManager.SpeakInterrupt(FightTexts.NoLineOfSightTo(tName));
                     return;
                 }
             }
@@ -147,8 +144,7 @@ namespace Wasteland2AccessibilityMod.States
             // Warn first and require a second Enter on the same tile to confirm, so the
             // user never spends the action without hearing that it's wasted.
             if (target == null && OnIndestructibleCover && !wastedShot.Confirm(cursor.CursorPosition,
-                    "That cover can't be destroyed. Shooting it will waste " + attackAP +
-                    " AP. Press Enter again to shoot anyway, or Escape to cancel"))
+                    FightTexts.ThatCoverCantBeDestroyed(attackAP)))
                 return;
             wastedShot.Reset();
 
@@ -166,7 +162,7 @@ namespace Wasteland2AccessibilityMod.States
                 evt.target = target;
                 evt.intentionalMiss = false;
                 string targetName = GetTargetableName(target);
-                ScreenReaderManager.SpeakInterrupt("Shooting at " + targetName);
+                ScreenReaderManager.SpeakInterrupt(FightTexts.ShootingAt(targetName));
             }
             else
             {
@@ -175,7 +171,7 @@ namespace Wasteland2AccessibilityMod.States
                 evt.intentionalMiss = true;
                 evt.aimDirection = cursor.CursorPosition;
                 evt.meleeMoveToRange = false;
-                ScreenReaderManager.SpeakInterrupt("Shooting at ground");
+                ScreenReaderManager.SpeakInterrupt(FightTexts.ShootingAtGround);
             }
 
             MonoBehaviourSingleton<EventManager>.GetInstance().Publish(evt);
@@ -199,8 +195,7 @@ namespace Wasteland2AccessibilityMod.States
             var summary = AoeAimHelper.SummarizeBlast(User, cursor.CursorPosition);
 
             if (AoeAimHelper.HasFriendlyFire(summary) && !friendlyFire.Confirm(cursor.CursorPosition,
-                    "Warning, blast would hit " + summary.DescribeFriendlyFire(ObjectNames.OfMob(User)) +
-                    ". Press Enter again to throw anyway, or Escape to cancel"))
+                    CommonTexts.WarningBlastWouldHitPress(summary.DescribeFriendlyFire(ObjectNames.OfMob(User)))))
                 return;
             friendlyFire.Reset();
 
@@ -209,18 +204,18 @@ namespace Wasteland2AccessibilityMod.States
             {
                 // Leave free aim active so the user can move and retry rather than having to
                 // reopen the menu after an out-of-range or wrong-turn rejection.
-                ScreenReaderManager.SpeakInterrupt(failureReason ?? "Attack failed");
+                ScreenReaderManager.SpeakInterrupt(failureReason ?? CommonTexts.AttackFailed);
                 return;
             }
 
-            string weapon = "area weapon";
+            string weapon = CommonTexts.AreaWeapon;
             var template = User.stats.GetWeaponTemplate();
             if (template != null)
                 weapon = UITextExtractor.CleanText(
                     Language.Localize(template.displayName, false, false, string.Empty));
 
             ScreenReaderManager.SpeakInterrupt(
-                "Throwing " + weapon + ", " + summary.Describe(ObjectNames.OfMob(User)));
+                CommonTexts.ThrowingWeaponDescribe(weapon, summary.Describe(ObjectNames.OfMob(User))));
             ModLog.Debug($"[Combat] AoE attack at {cursor.CursorPosition} radius={summary.Radius} " +
                          $"hostiles={summary.Hostiles.Count} friendlies={summary.Friendlies.Count} self={summary.CatchesSelf}");
 
@@ -270,7 +265,7 @@ namespace Wasteland2AccessibilityMod.States
             if (!string.IsNullOrEmpty(goName))
                 return goName.Replace("_", " ").Replace("(Clone)", "").Trim();
 
-            return "Object";
+            return FightTexts.Object;
         }
     }
 }

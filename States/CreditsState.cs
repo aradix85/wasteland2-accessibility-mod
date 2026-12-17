@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
 using Wasteland2AccessibilityMod.Helpers;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.States
 {
@@ -30,7 +31,7 @@ namespace Wasteland2AccessibilityMod.States
 
         public override string GetHelpText()
         {
-            return "Credits. Up and Down read line by line, Home and End go to the first and the last, Escape closes.";
+            return ConversationTexts.CreditsHelp;
         }
 
         public override void OnActivated()
@@ -41,7 +42,7 @@ namespace Wasteland2AccessibilityMod.States
             lines.AddRange(CreditsText.Lines(credits.creditsTextAsset.text + "\n" + credits.backerTextAsset.text,
                 entry => UITextExtractor.CleanText(Language.Localize(entry, false, false, string.Empty))));
             browser.Index = 0;
-            ScreenReaderManager.SpeakInterrupt("Credits, " + lines.Count + " lines. " + lines[0]);
+            ScreenReaderManager.SpeakInterrupt(ConversationTexts.CreditsLines(lines.Count, lines[0]));
         }
 
         private void Say()

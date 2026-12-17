@@ -5,6 +5,7 @@ using MelonLoader;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
 using Wasteland2AccessibilityMod.Helpers;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.Patches
 {
@@ -73,10 +74,10 @@ namespace Wasteland2AccessibilityMod.Patches
                     Vector3 poiPos = __instance.transform.position;
                     float distance = WorldMapMath.Vector2Distance(partyPos, poiPos);
                     string direction = DirectionHelper.GetDirectionDescription(partyPos, poiPos);
-                    directionInfo = $", {Mathf.RoundToInt(distance)} units, {direction}";
+                    directionInfo = WorldMapTexts.DistanceUnitsDirection(Mathf.RoundToInt(distance), direction);
                 }
 
-                string announcement = $"Discovered {typeName}: {name}{directionInfo}";
+                string announcement = WorldMapTexts.Discovered(typeName, name, directionInfo);
                 ScreenReaderManager.Speak(announcement);
                 ModLog.Debug($"[WorldMapPatches] {announcement}");
             }
@@ -90,13 +91,13 @@ namespace Wasteland2AccessibilityMod.Patches
         {
             switch (type)
             {
-                case POIType.Location: return "settlement";
-                case POIType.Combat: return "combat site";
-                case POIType.Info: return "site";
-                case POIType.Water: return "oasis";
-                case POIType.Cache: return "cache";
-                case POIType.Shrine: return "shrine";
-                default: return "location";
+                case POIType.Location: return WorldMapTexts.Settlement;
+                case POIType.Combat: return WorldMapTexts.CombatSite;
+                case POIType.Info: return WorldMapTexts.Site;
+                case POIType.Water: return WorldMapTexts.Oasis;
+                case POIType.Cache: return WorldMapTexts.Cache;
+                case POIType.Shrine: return WorldMapTexts.Shrine;
+                default: return WorldMapTexts.Location;
             }
         }
     }
@@ -168,8 +169,8 @@ namespace Wasteland2AccessibilityMod.Patches
                 }
 
                 int level = __instance.radiationLevel;
-                string severity = level >= 3 ? "lethal" : level == 2 ? "high" : "low";
-                ScreenReaderManager.Speak($"Radiation detected, level {level} {severity}{directionInfo}");
+                string severity = level >= 3 ? WorldMapTexts.Lethal : level == 2 ? WorldMapTexts.High : WorldMapTexts.Low;
+                ScreenReaderManager.Speak(WorldMapTexts.RadiationDetectedLevel(level, severity, directionInfo));
             }
             catch (Exception ex)
             {
@@ -196,20 +197,20 @@ namespace Wasteland2AccessibilityMod.Patches
 
                 if (radiation == 0)
                 {
-                    ScreenReaderManager.Speak("Radiation clear");
+                    ScreenReaderManager.Speak(WorldMapTexts.RadiationClear);
                 }
                 else if (radiation <= 3)
                 {
                     // Warning levels (approaching cloud): 1=far, 2=medium, 3=close
-                    string proximity = radiation == 1 ? "distant" : radiation == 2 ? "nearby" : "imminent";
-                    ScreenReaderManager.Speak($"Radiation warning, {proximity}");
+                    string proximity = radiation == 1 ? WorldMapTexts.Distant : radiation == 2 ? WorldMapTexts.Nearby : WorldMapTexts.Imminent;
+                    ScreenReaderManager.Speak(WorldMapTexts.RadiationWarning(proximity));
                 }
                 else
                 {
                     // Inside cloud: levels 4-6 map to cloud levels 1-3
                     int cloudLevel = radiation - 3;
-                    string severity = cloudLevel >= 3 ? "lethal" : cloudLevel == 2 ? "high" : "low";
-                    ScreenReaderManager.SpeakInterrupt($"In radiation zone, level {cloudLevel}, {severity}");
+                    string severity = cloudLevel >= 3 ? WorldMapTexts.Lethal : cloudLevel == 2 ? WorldMapTexts.High : WorldMapTexts.Low;
+                    ScreenReaderManager.SpeakInterrupt(WorldMapTexts.InRadiationZoneLevel(cloudLevel, severity));
                 }
             }
             catch (Exception ex)

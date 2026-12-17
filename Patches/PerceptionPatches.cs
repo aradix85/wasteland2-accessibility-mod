@@ -2,6 +2,7 @@ using System;
 using HarmonyLib;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Helpers;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.Patches
 {
@@ -30,9 +31,7 @@ namespace Wasteland2AccessibilityMod.Patches
             if (nexus == null || nexus.isMob) return;
 
             Vector3 from = pc.transform.position, to = NavigationManager.GetNexusPosition(nexus);
-            ScreenReaderManager.Speak(ObjectNames.OfMob(pc) + " notices " + ObjectNames.Of(nexus) + ", " +
-                TileCoordinateSystem.GetDistanceText(from, to) + ", " +
-                DirectionHelper.GetDirectionDescription(from, to));
+            ScreenReaderManager.Speak(ExplorationTexts.Notices(ObjectNames.OfMob(pc), ObjectNames.Of(nexus), TileCoordinateSystem.GetDistanceText(from, to), DirectionHelper.GetDirectionDescription(from, to)));
             if (Noticed != null) Noticed(nexus);
         }
     }

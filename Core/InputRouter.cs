@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using MelonLoader;
 using UnityEngine;
 using Wasteland2AccessibilityMod.States;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.Core
 {
@@ -105,8 +106,7 @@ namespace Wasteland2AccessibilityMod.Core
             if (helpRequested && !helpHandled)
             {
                 ScreenReaderManager.SpeakInterrupt(
-                    "Press the help key in any menu or cursor to hear its controls. " +
-                    "No accessibility context is active right now.");
+                    MenuTexts.PressTheHelpKeyIn);
                 InputConsumedThisFrame = true;
             }
 
@@ -158,7 +158,7 @@ namespace Wasteland2AccessibilityMod.Core
 
             if (!Input.anyKeyDown) return;
             InputConsumedThisFrame = true;
-            ScreenReaderManager.SpeakInterrupt("That went wrong in the accessibility mod. Its log says why.");
+            ScreenReaderManager.SpeakInterrupt(MenuTexts.ThatWentWrongInThe);
         }
 
         /// <summary>

@@ -1,6 +1,7 @@
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
 using Wasteland2AccessibilityMod.Helpers;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod.States
 {
@@ -33,8 +34,7 @@ namespace Wasteland2AccessibilityMod.States
 
         public override string GetHelpText()
         {
-            return "Text entry. Type your text, Enter submits, " +
-                   "Backspace deletes the last character, Escape cancels.";
+            return ConversationTexts.KeywordEntryHelp;
         }
 
         /// <summary>
@@ -87,7 +87,7 @@ namespace Wasteland2AccessibilityMod.States
             {
                 string value = input.value ?? "";
                 ScreenReaderManager.SpeakInterrupt(
-                    !string.IsNullOrEmpty(value) ? $"Submitting {value}" : "Empty");
+                    !string.IsNullOrEmpty(value) ? ConversationTexts.Submitting(value) : CommonTexts.EmptyPhrase);
                 LastSubmitWasCancel = false;
                 Submit();
                 return true;
@@ -97,7 +97,7 @@ namespace Wasteland2AccessibilityMod.States
             // and closes the modal), leaving the conversation untouched.
             if (Input.GetKeyDown(KeyCode.Escape))
             {
-                ScreenReaderManager.SpeakInterrupt("Cancelled");
+                ScreenReaderManager.SpeakInterrupt(CommonTexts.Cancelled);
                 SetValue("");
                 LastSubmitWasCancel = true;
                 Submit();
@@ -137,7 +137,7 @@ namespace Wasteland2AccessibilityMod.States
                 if (current.Length > 0)
                     ScreenReaderManager.SpeakInterrupt(current[current.Length - 1].ToString());
                 else
-                    ScreenReaderManager.SpeakInterrupt("Empty");
+                    ScreenReaderManager.SpeakInterrupt(CommonTexts.EmptyPhrase);
             }
 
             return true;
@@ -152,7 +152,7 @@ namespace Wasteland2AccessibilityMod.States
             // The modal's own title says what is being asked for (the game sets "Custom
             // Keyword"; the mod sets its own when it opens one for a location label), so
             // the instruction that follows stays generic rather than naming keywords.
-            string title = "Enter keyword or password";
+            string title = ConversationTexts.EnterKeywordOrPassword;
             if (cachedMenu != null && cachedMenu.titleLabel != null &&
                 !string.IsNullOrEmpty(cachedMenu.titleLabel.text))
             {
@@ -160,7 +160,7 @@ namespace Wasteland2AccessibilityMod.States
             }
 
             ScreenReaderManager.SpeakInterrupt(
-                $"{title}. Type your text, Backspace to delete, Enter to submit, Escape to cancel.");
+                ConversationTexts.TypeYourTextBackspaceTo(title));
 
             base.OnActivated();
         }
