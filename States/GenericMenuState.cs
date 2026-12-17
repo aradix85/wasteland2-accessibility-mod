@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Text;
+using System.Text.RegularExpressions;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
 using Wasteland2AccessibilityMod.Helpers;
@@ -154,7 +155,8 @@ namespace Wasteland2AccessibilityMod.States
                     return false;
 
                 // These have a state of their own, also while they are closing.
-                if (topScreen is EpilogueMenu || topScreen is CreditsScreen || topScreen is HUD_HotkeySetter)
+                if (topScreen is EpilogueMenu || topScreen is CreditsScreen || topScreen is HUD_HotkeySetter ||
+                    topScreen is ItemDropoffMenu)
                     return false;
 
                 // Active when any other menu is on top (including submenus over MainMenu)
@@ -1385,7 +1387,7 @@ namespace Wasteland2AccessibilityMod.States
 
             // Build the final announcement
             if (string.IsNullOrEmpty(announcement))
-                announcement = element.name;
+                announcement = Regex.Replace(PrefabNames.Describe(element.name), " button$", string.Empty);
 
             if (!string.IsNullOrEmpty(controlValue))
                 announcement += $", {controlValue}";

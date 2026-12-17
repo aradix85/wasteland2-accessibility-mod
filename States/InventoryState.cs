@@ -158,9 +158,10 @@ namespace Wasteland2AccessibilityMod.States
             // notice from talking over them.
             if (InventoryChanged())
             {
-                isDirty = true;
-                announceExternalChange =
+                // Already dirty: an action in this screen asked for it.
+                announceExternalChange = !isDirty &&
                     Time.realtimeSinceStartup - lastSelfInitiatedRebuild > SELF_CHANGE_GRACE;
+                isDirty = true;
             }
 
             // Rebuild lists if dirty

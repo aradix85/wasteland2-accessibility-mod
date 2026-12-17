@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using MelonLoader;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
@@ -24,7 +25,7 @@ namespace Wasteland2AccessibilityMod.States
             return "Shop. Left and Right cycle four zones: Player Inventory, Escrow, Vendor Inventory, Filters. " +
                    "Up and Down move within a zone, Tab says where you are. Enter buys, sells, or moves depending on the zone. " +
                    "I opens the item info browser, R reads the description, S announces your scrap, " +
-                   "J sells all junk, F cycles the filter. Quantity dialogs announce the total price as you adjust.";
+                   "J puts all junk up for sale, F cycles the filter. Quantity dialogs announce the total price as you adjust.";
         }
 
         /// <summary>
@@ -147,7 +148,7 @@ namespace Wasteland2AccessibilityMod.States
                 return true;
             }
 
-            // J - sell all junk
+            // J - all junk up for sale
             if (Input.GetKeyDown(KeyCode.J))
             {
                 SellAllJunk();
@@ -198,6 +199,7 @@ namespace Wasteland2AccessibilityMod.States
             int scrap = MonoBehaviourSingleton<Game>.GetInstance().partyCurrency;
             ScreenReaderManager.SpeakInterrupt(
                 $"Shop, {GetVendorName(vendorScreen)}, {scrap} scrap, {entries.Count} items");
+            if (entries.Count > 0) AnnounceCurrent(interrupt: false);
         }
 
         #region Zone Switching
@@ -789,10 +791,13 @@ namespace Wasteland2AccessibilityMod.States
             var vendorScreen = GetVendorScreen();
             if (vendorScreen == null) return;
 
+            // The game would trade at once, but here nothing is final before the player says so.
+            int before = Escrow.escrowList.Sum(escrow => escrow.invEscrowPlayer.Count);
             vendorScreen.OnSellJunkClicked(null);
+            int added = Escrow.escrowList.Sum(escrow => escrow.invEscrowPlayer.Count) - before;
             isDirty = true;
-            ScreenReaderManager.SpeakInterrupt(
-                $"Sold junk, {MonoBehaviourSingleton<Game>.GetInstance().partyCurrency} scrap");
+            ScreenReaderManager.SpeakInterrupt(added == 0
+                ? "No junk to sell" : $"Added {added} {(added == 1 ? "piece" : "pieces")} of junk to sell");
         }
 
         private void CloseShop()

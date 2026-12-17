@@ -20,7 +20,7 @@ namespace Wasteland2AccessibilityMod.Helpers
             if (editor == null) return;
             int before = editor.GetAdjustedBaseValue();
             editor.SetCurrentValue(Mathf.Clamp(before + direction * repeats, Attribute.MinValue, Attribute.MaxValue));
-            AnnounceAdjustment(editor.GetAdjustedBaseValue() != before, direction, announceCallback);
+            AnnounceAdjustment(before, editor.GetAdjustedBaseValue(), Attribute.MaxValue, direction, announceCallback);
         }
 
         /// <summary>The same for a skill.</summary>
@@ -29,14 +29,15 @@ namespace Wasteland2AccessibilityMod.Helpers
             if (editor == null) return;
             int before = editor.GetAdjustedBaseValue();
             editor.SetCurrentValue(Mathf.Clamp(before + direction * repeats, Skill.MinValue, Skill.MaxValue));
-            AnnounceAdjustment(editor.GetAdjustedBaseValue() != before, direction, announceCallback);
+            AnnounceAdjustment(before, editor.GetAdjustedBaseValue(), Skill.MaxValue, direction, announceCallback);
         }
 
-        private static void AnnounceAdjustment(bool changed, int direction, Action announceCallback)
+        private static void AnnounceAdjustment(int before, int after, int highest, int direction, Action announceCallback)
         {
-            if (!changed)
+            if (after == before)
             {
-                ScreenReaderManager.SpeakInterrupt(direction > 0 ? "Maximum" : "Minimum");
+                ScreenReaderManager.SpeakInterrupt(
+                    direction < 0 ? "Minimum" : after >= highest ? "Maximum" : "Not enough points");
                 return;
             }
             GlobalFxHandler sounds = MonoBehaviourSingleton<GlobalFxHandler>.GetInstance();

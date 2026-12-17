@@ -239,7 +239,7 @@ Loot containers:
 Vendor and shop:
 - Left / Right cycle four zones: Player Inventory, Escrow, Vendor Inventory, Filters. Up / Down move within a zone.
 - Enter: buy, sell, or move, depending on the zone. I: item info browser. R: description.
-- Tab: where you are. S: scrap balance. J: sell all junk. F: filter.
+- Tab: where you are. S: scrap balance. J: put all junk up for sale. F: filter.
 - Quantity dialogs use the modal quantity-prompt keys above; the total price is announced as you adjust.
 
 Character creation has eight panels: Use Default Party, Party, Add Character, Attributes, Skills, Traits, Dossier, Flavor.

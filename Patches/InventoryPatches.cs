@@ -150,59 +150,6 @@ namespace Wasteland2AccessibilityMod.Patches
     }
 
     /// <summary>
-    /// Patch for InventoryGrid.Reposition - announces grid state after repositioning
-    /// Only announces counts when significant changes occur
-    /// </summary>
-    [HarmonyPatch(typeof(InventoryGrid), "Reposition")]
-    public class InventoryGrid_Reposition_Patch
-    {
-        private static int lastItemCount = -1;
-
-        [HarmonyPostfix]
-        public static void Postfix(InventoryGrid __instance)
-        {
-            if (InventoryState.IsManagedNavigation) return;
-
-            // Skip when a PopupInventoryMenu (loot) or CharacterInfoMenu is in the scene —
-            // InventoryState handles those, but its IsManagedNavigation flag flips on a frame
-            // *after* the popup's first Reposition. We use FindObjectOfType instead of
-            // GetComponentInParent because during popup instantiation the grid's parent
-            // chain isn't reliably walkable yet (parent activeInHierarchy timing), so the
-            // transform-based guard misses and the user hears "0 items visible" /
-            // "N items visible" before the managed loot announcement.
-            if (Object.FindObjectOfType<PopupInventoryMenu>() != null) return;
-            var charInfoMenu = Object.FindObjectOfType<CharacterInfoMenu>();
-            if (charInfoMenu != null && charInfoMenu.gameObject.activeInHierarchy) return;
-
-            // Count items in the grid
-            Transform transform = __instance.transform;
-            int currentItemCount = 0;
-
-            for (int i = 0; i < transform.childCount; i++)
-            {
-                Transform child = transform.GetChild(i);
-                if (child != null && child.gameObject.activeSelf)
-                {
-                    INV_DragDropItem item = child.GetComponent<INV_DragDropItem>();
-                    if (item != null && item.GetItem() != null)
-                    {
-                        currentItemCount++;
-                    }
-                }
-            }
-
-            // Only announce if count changed significantly (filter sorting might trigger this)
-            if (currentItemCount != lastItemCount && lastItemCount != -1)
-            {
-                string announcement = $"{currentItemCount} items visible";
-                ScreenReaderManager.Speak(announcement);
-            }
-
-            lastItemCount = currentItemCount;
-        }
-    }
-
-    /// <summary>
     /// Patch for ItemInfoBox.SetItem - announces detailed item information when item is selected
     /// This is called when clicking/selecting an item to view its details, NOT on hover
     /// </summary>

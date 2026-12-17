@@ -19,11 +19,12 @@ namespace Wasteland2AccessibilityMod.Core
     /// so ConversationState has to keep receiving input. Without this carve-out the
     /// router and the InputSuppressor patches step aside for the whole conversation and
     /// the dialogue options are unreadable and unnavigable. A real fullscreen movie is
-    /// tracked separately via isMoviePlaying and is unaffected.
+    /// tracked separately and is unaffected.
     /// </summary>
     public static class CutsceneDetector
     {
-        private static bool isMoviePlaying;
+        // Gone by itself when its area is left before it ends.
+        private static MoviePlayer movie;
         private static bool subscribed;
 
         public static bool IsActive
@@ -31,7 +32,7 @@ namespace Wasteland2AccessibilityMod.Core
             get
             {
                 EnsureSubscribed();
-                if (isMoviePlaying) return true;
+                if (movie != null) return true;
                 return Drama.isCutsceneOn && !Drama.isConversationOn;
             }
         }
@@ -57,13 +58,13 @@ namespace Wasteland2AccessibilityMod.Core
 
         private static void OnMovieStarted(EventInfoBase e)
         {
-            isMoviePlaying = true;
+            movie = ((EventInfo_MovieStarted)e).moviePlayer;
             ModLog.Debug("[CutsceneDetector] Movie started — mod input bypassed");
         }
 
         private static void OnMovieEnded(EventInfoBase e)
         {
-            isMoviePlaying = false;
+            movie = null;
             ModLog.Debug("[CutsceneDetector] Movie ended — mod input resumed");
         }
     }
