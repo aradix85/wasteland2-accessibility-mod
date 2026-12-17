@@ -26,16 +26,22 @@ namespace Wasteland2AccessibilityMod.Helpers
     {
         internal static readonly PrivateField<CHA_SkillEditor, PC> SkillEditorPc =
             new PrivateField<CHA_SkillEditor, PC>("pc");
+
         internal static readonly PrivateField<CHA_SkillEditor, ValueAvailability[]> SkillEditorAvailability =
             new PrivateField<CHA_SkillEditor, ValueAvailability[]>("tableAvailability");
+
         internal static readonly PrivateField<CHA_AttributeEditor, PC> AttrEditorPc =
             new PrivateField<CHA_AttributeEditor, PC>("pc");
+
         internal static readonly PrivateField<CHA_AttributeEditor, ValueAvailability[]> AttrEditorAvailability =
             new PrivateField<CHA_AttributeEditor, ValueAvailability[]>("tableAvailability");
+
         internal static readonly PrivateField<CHA_TraitEditor, Trait> TraitEditorTrait =
             new PrivateField<CHA_TraitEditor, Trait>("trait");
+
         internal static readonly PrivateField<CHA_TraitEditor, Delegate> PressedCallback =
             new PrivateField<CHA_TraitEditor, Delegate>("pressedCallback");
+
         internal static readonly PrivateField<CHA_TraitsPanel, PC> TraitsPanelPlayer =
             new PrivateField<CHA_TraitsPanel, PC>("player");
 
@@ -171,7 +177,9 @@ namespace Wasteland2AccessibilityMod.Helpers
             // The character's own points are no modifier: leave the stat and the template out.
             List<string> sources = UITextExtractor.CleanLines(
                 stat.GetStatModifiersTooltipString(pc, 0, "", "", false, pc.pcTemplate));
-            parts.Add(sources.Count == 0 ? word : CharacterTexts.WordByList(word, string.Join(", ", sources.ToArray())));
+            parts.Add(sources.Count == 0
+                ? word
+                : CharacterTexts.WordByList(word, string.Join(", ", sources.ToArray())));
         }
 
         public static string GetTraitEditorAnnouncement(CHA_TraitEditor editor)
@@ -215,6 +223,7 @@ namespace Wasteland2AccessibilityMod.Helpers
                 if (label != null)
                     name = UITextExtractor.CleanText(label.text);
             }
+
             // The "no quirk" placeholder
             if (editor.nameLabel != null && !string.IsNullOrEmpty(editor.nameLabel.text) && string.IsNullOrEmpty(name))
                 name = UITextExtractor.CleanText(editor.nameLabel.text);
@@ -251,7 +260,6 @@ namespace Wasteland2AccessibilityMod.Helpers
         /// </summary>
         public static PC GetTraitsPanelPC(CHA_TraitsPanel panel)
         {
-
             if (panel != null)
             {
                 var pc = TraitsPanelPlayer.Get(panel);
@@ -267,7 +275,8 @@ namespace Wasteland2AccessibilityMod.Helpers
         /// Mirrors CHA_TraitsPanel.OnTraitEditorPressed availability logic so the user
         /// learns whether the perk is purchasable before trying to toggle it.
         /// </summary>
-        private static string GetTraitAvailabilityState(CHA_TraitEditor editor, Trait trait, bool isChecked, bool isLocked)
+        private static string GetTraitAvailabilityState(CHA_TraitEditor editor, Trait trait, bool isChecked,
+            bool isLocked)
         {
             if (trait == null)
                 return ""; // "no quirk" placeholder — no availability text
@@ -335,6 +344,7 @@ namespace Wasteland2AccessibilityMod.Helpers
                     text = obj.name.Replace("Button", "").Replace("button", "").Trim();
                     if (string.IsNullOrEmpty(text)) text = obj.name;
                 }
+
                 return CharacterTexts.Button(text);
             }
 

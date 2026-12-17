@@ -40,7 +40,8 @@ namespace Wasteland2AccessibilityMod.Helpers
             Attribute attribute = editor.attribute;
             int value = editor.GetDisplayValue();
 
-            lines.Add($"{UITextExtractor.CleanText(editor.nameLabel.text)}, {value}, {UITextExtractor.CleanText(editor.descriptionLabel.text)}");
+            lines.Add(
+                $"{UITextExtractor.CleanText(editor.nameLabel.text)}, {value}, {UITextExtractor.CleanText(editor.descriptionLabel.text)}");
             AppendDescription(lines, attribute);
             AppendSection(lines, CharacterTexts.AtLevel(value), attribute.GetValueDescriptionTooltipString(
                 pc, 0, false, 0, ValueAvailability.Purchased, BaseStat.TooltipDisplayTraitModifiers.ALL, false));
@@ -53,6 +54,7 @@ namespace Wasteland2AccessibilityMod.Helpers
                     pc, next - pc.GetAttributeValue(attribute.name, true), true, editor.GetPointCost(next),
                     availability, BaseStat.TooltipDisplayTraitModifiers.NONE));
             }
+
             lines.AddRange(BuildStatPerksUnlocked(attribute.name));
         }
 
@@ -77,13 +79,15 @@ namespace Wasteland2AccessibilityMod.Helpers
                     pc, next - pc.GetSkillLevel(skill.name, true), true, editor.GetPointCost(next),
                     availability, BaseStat.TooltipDisplayTraitModifiers.NONE));
             }
+
             lines.AddRange(BuildStatPerksUnlocked(skill.name));
         }
 
         /// <summary>The game shows a level you cannot pay for in red; say it.</summary>
         private static string NextLevelTitle(int level, ValueAvailability availability)
         {
-            return CharacterTexts.NextLevel(level, availability == ValueAvailability.Unavailable_LackingPoints ? CharacterTexts.NotEnoughPoints : "");
+            return CharacterTexts.NextLevel(level,
+                availability == ValueAvailability.Unavailable_LackingPoints ? CharacterTexts.NotEnoughPoints : "");
         }
 
         /// <summary>The prose per sentence; the lists of strengths and weaknesses per line.</summary>
@@ -130,6 +134,7 @@ namespace Wasteland2AccessibilityMod.Helpers
                     current.Length = 0;
                 }
             }
+
             string tail = current.ToString().Trim();
             if (tail.Length > 0) lines.Add(tail);
         }

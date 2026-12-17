@@ -79,13 +79,17 @@ namespace Wasteland2AccessibilityMod.Helpers
                 string which = Spoken(parts[parts.Length - 1]);
                 if (which != "object") kind = which;
             }
+
             return char.ToUpperInvariant(kind[0]) + kind.Substring(1);
         }
 
         private static string Spoken(string name)
         {
             IEnumerable<string> words = Words.Matches(name).Cast<Match>()
-                .Select(word => word.Value.ToUpperInvariant() == word.Value && word.Value.Length > 1 ? word.Value : word.Value.ToLowerInvariant())
+                .Select(word =>
+                    word.Value.ToUpperInvariant() == word.Value && word.Value.Length > 1
+                        ? word.Value
+                        : word.Value.ToLowerInvariant())
                 .Where(word => !Filler.Contains(word.ToLowerInvariant()));
             string phrase = BoobyTrap.Replace(string.Join(" ", words.ToArray()), string.Empty).Trim();
 
@@ -96,6 +100,7 @@ namespace Wasteland2AccessibilityMod.Helpers
             {
                 if (phrase.StartsWith(head + " ")) return phrase.Substring(head.Length + 1) + " " + head;
             }
+
             return phrase;
         }
     }

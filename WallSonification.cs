@@ -101,7 +101,7 @@ namespace Wasteland2AccessibilityMod
                 src.clip = toneClip;
                 src.loop = true;
                 src.playOnAwake = false;
-                src.spatialBlend = 0f;   // 2D — we set pan manually, ignore the camera
+                src.spatialBlend = 0f; // 2D — we set pan manually, ignore the camera
                 src.volume = 0f;
                 src.panStereo = Pans[i];
                 sources[i] = src;

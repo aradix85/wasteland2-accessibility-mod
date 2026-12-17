@@ -32,11 +32,13 @@ namespace Wasteland2AccessibilityMod.Patches
                 SaveLoadScreenSuppressor.AllowNextAction = false;
                 return true; // Allow - our mod requested this
             }
+
             if (GenericMenuState.blockUIInput)
             {
                 ModLog.Debug("[SaveLoadScreen] Blocked native OnSaveClicked");
                 return false;
             }
+
             return true;
         }
     }
@@ -52,11 +54,13 @@ namespace Wasteland2AccessibilityMod.Patches
                 SaveLoadScreenSuppressor.AllowNextAction = false;
                 return true; // Allow - our mod requested this
             }
+
             if (GenericMenuState.blockUIInput)
             {
                 ModLog.Debug("[SaveLoadScreen] Blocked native OnLoadClicked");
                 return false;
             }
+
             return true;
         }
     }
@@ -73,6 +77,7 @@ namespace Wasteland2AccessibilityMod.Patches
                 ModLog.Debug($"[SaveLoadScreen] Blocked native OnButtonDown({buttonName})");
                 return false;
             }
+
             return true;
         }
     }

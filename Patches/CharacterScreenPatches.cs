@@ -26,8 +26,8 @@ namespace Wasteland2AccessibilityMod.Patches
 
             // Replace common abbreviations
             statName = statName.Replace("AP", "Action Points")
-                               .Replace("CON", "Constitution")
-                               .Replace("HP", "Hit Points");
+                .Replace("CON", "Constitution")
+                .Replace("HP", "Hit Points");
 
             return statName;
         }
@@ -86,7 +86,8 @@ namespace Wasteland2AccessibilityMod.Patches
         public static void Postfix(CHA_StatDisplay __instance)
         {
             // Only announce if this stat is currently selected
-            if (UICamera.selectedObject == __instance.gameObject && __instance.nameLabel != null && __instance.valueLabel != null)
+            if (UICamera.selectedObject == __instance.gameObject && __instance.nameLabel != null &&
+                __instance.valueLabel != null)
             {
                 string statName = UITextExtractor.CleanText(__instance.nameLabel.text);
                 string statValue = UITextExtractor.CleanText(__instance.valueLabel.text);
@@ -189,7 +190,8 @@ namespace Wasteland2AccessibilityMod.Patches
                 if (__instance.nameLabel != null)
                 {
                     string skillName = UITextExtractor.CleanText(__instance.nameLabel.text);
-                    string announcement = CharacterTexts.SkillNameLevelDisplayValue(skillName, __instance.GetDisplayValue());
+                    string announcement =
+                        CharacterTexts.SkillNameLevelDisplayValue(skillName, __instance.GetDisplayValue());
                     ScreenReaderManager.Speak(announcement);
                 }
             }
@@ -207,7 +209,8 @@ namespace Wasteland2AccessibilityMod.Patches
         [HarmonyPrefix]
         public static bool Prefix()
         {
-            return !CharacterState.blockUIInput && !CharacterInfoState.blockUIInput && !GenericMenuState.blockUIInput && !KeywordEntryState.blockUIInput;
+            return !CharacterState.blockUIInput && !CharacterInfoState.blockUIInput && !GenericMenuState.blockUIInput &&
+                   !KeywordEntryState.blockUIInput;
         }
     }
 
@@ -222,7 +225,8 @@ namespace Wasteland2AccessibilityMod.Patches
         [HarmonyPrefix]
         public static bool Prefix()
         {
-            return !CharacterState.blockUIInput && !CharacterInfoState.blockUIInput && !GenericMenuState.blockUIInput && !KeywordEntryState.blockUIInput;
+            return !CharacterState.blockUIInput && !CharacterInfoState.blockUIInput && !GenericMenuState.blockUIInput &&
+                   !KeywordEntryState.blockUIInput;
         }
     }
 }

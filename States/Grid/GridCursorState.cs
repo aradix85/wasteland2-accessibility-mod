@@ -97,13 +97,14 @@ namespace Wasteland2AccessibilityMod.States
             {
                 if (map.TryGetValue(new Vector3(gridId.x, floor, gridId.z), out node)) return node;
             }
+
             return null;
         }
 
         internal bool IsOnCurrentTile(Vector3 worldPos)
         {
             return Mathf.Abs(worldPos.x - CursorPosition.x) <= TileMatchRadius
-                && Mathf.Abs(worldPos.z - CursorPosition.z) <= TileMatchRadius;
+                   && Mathf.Abs(worldPos.z - CursorPosition.z) <= TileMatchRadius;
         }
 
         /// <summary>What is on the tile, and where it lies only when asked for. An empty one says so.</summary>
@@ -127,14 +128,14 @@ namespace Wasteland2AccessibilityMod.States
         protected string IdentifyObstruction(Vector3 worldPos)
         {
             int mask = InputManager.layerMask_Wall
-                     | InputManager.layerMask_Cover
-                     | InputManager.layerMask_FadedWall
-                     | InputManager.layerMask_StaticMeshes
-                     | InputManager.layerMask_DynamicObject
-                     | InputManager.layerMask_Terrain
-                     | InputManager.layerMask_Floor
-                     | InputManager.layerMask_FadedFloor
-                     | InputManager.layerMask_Default;
+                       | InputManager.layerMask_Cover
+                       | InputManager.layerMask_FadedWall
+                       | InputManager.layerMask_StaticMeshes
+                       | InputManager.layerMask_DynamicObject
+                       | InputManager.layerMask_Terrain
+                       | InputManager.layerMask_Floor
+                       | InputManager.layerMask_FadedFloor
+                       | InputManager.layerMask_Default;
 
             Vector3 towards = (worldPos - CursorPosition).normalized;
             RaycastHit hit;
@@ -162,6 +163,7 @@ namespace Wasteland2AccessibilityMod.States
                 string name = PrefabNames.Describe(current.gameObject.name);
                 if (name != "Object") return name;
             }
+
             return null;
         }
 
@@ -175,6 +177,7 @@ namespace Wasteland2AccessibilityMod.States
             {
                 if (node.cover[i]) directions.Add(CardinalDirections.NameOfSide(i));
             }
+
             return directions.Count == 0 ? null : ExplorationTexts.CoverList(string.Join(", ", directions.ToArray()));
         }
     }

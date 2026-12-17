@@ -41,7 +41,7 @@ namespace Wasteland2AccessibilityMod.States
         private class Row
         {
             public bool IsProspect;
-            public PC Companion;        // the CNPC behind the row (dummy instance for the prospect)
+            public PC Companion; // the CNPC behind the row (dummy instance for the prospect)
             public CHA_CNPCEntry Entry; // the UI widget, used to trigger vanilla's dismiss flow
             public string Name;
         }
@@ -64,6 +64,7 @@ namespace Wasteland2AccessibilityMod.States
         // authoritative link from a UI row back to the character it represents.
         private static readonly PrivateField<CHA_CNPCEntry, CNPC> EntryCompanion =
             new PrivateField<CHA_CNPCEntry, CNPC>("currentPC");
+
         private static readonly PrivateField<CNPCInfoMenu, NPC> Prospect =
             new PrivateField<CNPCInfoMenu, NPC>("currentNPC");
 
@@ -145,11 +146,29 @@ namespace Wasteland2AccessibilityMod.States
             if (isInfoBrowsing)
                 return HandleInfoBrowsing();
 
-            if (Input.GetKeyDown(KeyCode.UpArrow)) { Move(-1); return true; }
-            if (Input.GetKeyDown(KeyCode.DownArrow)) { Move(1); return true; }
+            if (Input.GetKeyDown(KeyCode.UpArrow))
+            {
+                Move(-1);
+                return true;
+            }
 
-            if (Input.GetKeyDown(KeyCode.Home)) { MoveTo(0); return true; }
-            if (Input.GetKeyDown(KeyCode.End)) { MoveTo(rows.Count - 1); return true; }
+            if (Input.GetKeyDown(KeyCode.DownArrow))
+            {
+                Move(1);
+                return true;
+            }
+
+            if (Input.GetKeyDown(KeyCode.Home))
+            {
+                MoveTo(0);
+                return true;
+            }
+
+            if (Input.GetKeyDown(KeyCode.End))
+            {
+                MoveTo(rows.Count - 1);
+                return true;
+            }
 
             if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
             {
@@ -157,13 +176,29 @@ namespace Wasteland2AccessibilityMod.States
                 return true;
             }
 
-            if (Input.GetKeyDown(KeyCode.I)) { OpenInfoBrowser(); return true; }
+            if (Input.GetKeyDown(KeyCode.I))
+            {
+                OpenInfoBrowser();
+                return true;
+            }
 
-            if (Input.GetKeyDown(KeyCode.Tab)) { AnnounceCurrent(force: true); return true; }
+            if (Input.GetKeyDown(KeyCode.Tab))
+            {
+                AnnounceCurrent(force: true);
+                return true;
+            }
 
-            if (Input.GetKeyDown(KeyCode.C)) { AnnouncePartySpace(); return true; }
+            if (Input.GetKeyDown(KeyCode.C))
+            {
+                AnnouncePartySpace();
+                return true;
+            }
 
-            if (Input.GetKeyDown(KeyCode.Escape)) { Decline(); return true; }
+            if (Input.GetKeyDown(KeyCode.Escape))
+            {
+                Decline();
+                return true;
+            }
 
             return true;
         }
@@ -239,11 +274,21 @@ namespace Wasteland2AccessibilityMod.States
 
         private void Move(int delta)
         {
-            if (rows.Count == 0) { ScreenReaderManager.SpeakInterrupt(CharacterTexts.NothingToSelect); return; }
+            if (rows.Count == 0)
+            {
+                ScreenReaderManager.SpeakInterrupt(CharacterTexts.NothingToSelect);
+                return;
+            }
+
             int next = index + delta;
             if (next < 0) next = 0;
             if (next >= rows.Count) next = rows.Count - 1;
-            if (next == index) { AnnounceCurrent(force: true); return; }
+            if (next == index)
+            {
+                AnnounceCurrent(force: true);
+                return;
+            }
+
             index = next;
             AnnounceCurrent();
         }
@@ -269,7 +314,9 @@ namespace Wasteland2AccessibilityMod.States
 
             string prospect = rows.Count > 0 && rows[0].IsProspect ? rows[0].Name : CharacterTexts.Someone;
             int followers = 0;
-            foreach (var row in rows) if (!row.IsProspect) followers++;
+            foreach (var row in rows)
+                if (!row.IsProspect)
+                    followers++;
 
             bool hasRoom = HasRoomInParty();
             string space = hasRoom
@@ -349,7 +396,9 @@ namespace Wasteland2AccessibilityMod.States
                 if (party != null)
                 {
                     size = party.Count;
-                    foreach (var member in party) if (member != null && member.isCNPC) cnpcs++;
+                    foreach (var member in party)
+                        if (member != null && member.isCNPC)
+                            cnpcs++;
                 }
             }
 
@@ -482,7 +531,8 @@ namespace Wasteland2AccessibilityMod.States
         {
             var stats = new List<string>();
             foreach (CHA_StatDisplay stat in grid.GetComponentsInChildren<CHA_StatDisplay>(true))
-                stats.Add(UITextExtractor.CleanText(stat.nameLabel.text) + " " + UITextExtractor.CleanText(stat.valueLabel.text));
+                stats.Add(UITextExtractor.CleanText(stat.nameLabel.text) + " " +
+                          UITextExtractor.CleanText(stat.valueLabel.text));
             if (stats.Count > 0) infoLines.Add(header + string.Join(", ", stats.ToArray()));
         }
 
@@ -498,9 +548,23 @@ namespace Wasteland2AccessibilityMod.States
                 return true;
             }
 
-            if (Input.GetKeyDown(KeyCode.UpArrow)) { StepInfo(-1); return true; }
-            if (Input.GetKeyDown(KeyCode.DownArrow)) { StepInfo(1); return true; }
-            if (Input.GetKeyDown(KeyCode.Tab)) { SpeakInfoLine(); return true; }
+            if (Input.GetKeyDown(KeyCode.UpArrow))
+            {
+                StepInfo(-1);
+                return true;
+            }
+
+            if (Input.GetKeyDown(KeyCode.DownArrow))
+            {
+                StepInfo(1);
+                return true;
+            }
+
+            if (Input.GetKeyDown(KeyCode.Tab))
+            {
+                SpeakInfoLine();
+                return true;
+            }
 
             return true;
         }
@@ -514,6 +578,7 @@ namespace Wasteland2AccessibilityMod.States
                 ScreenReaderManager.SpeakInterrupt(delta < 0 ? CharacterTexts.Top : CharacterTexts.End);
                 return;
             }
+
             infoIndex = next;
             SpeakInfoLine();
         }

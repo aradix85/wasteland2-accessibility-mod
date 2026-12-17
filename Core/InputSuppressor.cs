@@ -59,6 +59,7 @@ namespace Wasteland2AccessibilityMod.Core
             {
                 return false; // Skip original InputManager.Update()
             }
+
             return true; // Let original run
         }
     }
@@ -79,6 +80,7 @@ namespace Wasteland2AccessibilityMod.Core
             {
                 return false; // Skip NGUI navigation processing
             }
+
             return true; // Let original run
         }
     }
@@ -104,8 +106,8 @@ namespace Wasteland2AccessibilityMod.Core
             {
                 return false; // Skip EventManager button dispatch
             }
+
             return true; // Let original run
         }
     }
-
 }

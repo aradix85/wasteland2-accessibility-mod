@@ -32,14 +32,34 @@ namespace Wasteland2AccessibilityMod.States
         private CharacterInfoMenu.InfoPanel lastPanel = CharacterInfoMenu.InfoPanel.None;
 
         // Skills section tracking
-        private enum SkillSection { Learned, Combat, Knowledge, General }
+        private enum SkillSection
+        {
+            Learned,
+            Combat,
+            Knowledge,
+            General
+        }
+
         private SkillSection currentSkillSection = SkillSection.Combat;
 
         // Info browser — generic line-list mode used by S (stats browser with
         // Header/Combat/Derived sections) and I (stat / trait descriptions).
         // Up/Down to step, Esc to close.
-        private enum InfoMode { None, Stats, StatDescription, TraitDescription }
-        private enum StatsSection { Header, Combat, Derived }
+        private enum InfoMode
+        {
+            None,
+            Stats,
+            StatDescription,
+            TraitDescription
+        }
+
+        private enum StatsSection
+        {
+            Header,
+            Combat,
+            Derived
+        }
+
         private InfoMode infoMode = InfoMode.None;
         private StatsSection currentStatsSection = StatsSection.Header;
         private List<string> infoLines = new List<string>();
@@ -69,6 +89,7 @@ namespace Wasteland2AccessibilityMod.States
         // Reflection caches
         private static readonly PrivateField<CharacterInfoMenu, CharacterInfoMenu.InfoPanel> CurrentPanel =
             new PrivateField<CharacterInfoMenu, CharacterInfoMenu.InfoPanel>("currentPanel");
+
         private static readonly PrivateField<CharacterInfoMenu, PC> CurrentPC =
             new PrivateField<CharacterInfoMenu, PC>("currentPC");
 
@@ -184,7 +205,8 @@ namespace Wasteland2AccessibilityMod.States
                         controlIndex = Math.Min(suspendedIndex, controlList.Count - 1);
 
                     AnnounceCurrentControl(interrupt: true);
-                    ModLog.Debug($"[CharacterInfoState] Restored from suspend, panel={currentPanel}, index={controlIndex}");
+                    ModLog.Debug(
+                        $"[CharacterInfoState] Restored from suspend, panel={currentPanel}, index={controlIndex}");
                     return;
                 }
 
@@ -488,7 +510,11 @@ namespace Wasteland2AccessibilityMod.States
                 if (label.color == GUIManager.buffedTextColor) state = CharacterTexts.BuffedSuffix;
                 else if (label.color == GUIManager.debuffedTextColor) state = CharacterTexts.DebuffedSuffix;
             }
-            catch (Exception ex) { MelonLogger.Warning($"[CharacterInfoState] AddDossierSkillPointsPerLevel buff color compare failed: {ex.Message}"); }
+            catch (Exception ex)
+            {
+                MelonLogger.Warning(
+                    $"[CharacterInfoState] AddDossierSkillPointsPerLevel buff color compare failed: {ex.Message}");
+            }
 
             dossierLines.Add(CharacterTexts.SkillPointsPerLevel(text, state));
         }
@@ -552,6 +578,7 @@ namespace Wasteland2AccessibilityMod.States
                 AnnounceCurrentControl();
                 return;
             }
+
             if (controlList.Count == 0) return;
             controlIndex = toFirst ? 0 : controlList.Count - 1;
             SelectControl(controlList[controlIndex]);
@@ -570,8 +597,17 @@ namespace Wasteland2AccessibilityMod.States
 
             int newIndex = controlIndex + direction;
             bool wrapped = false;
-            if (newIndex < 0) { newIndex = dossierLines.Count - 1; wrapped = true; }
-            if (newIndex >= dossierLines.Count) { newIndex = 0; wrapped = true; }
+            if (newIndex < 0)
+            {
+                newIndex = dossierLines.Count - 1;
+                wrapped = true;
+            }
+
+            if (newIndex >= dossierLines.Count)
+            {
+                newIndex = 0;
+                wrapped = true;
+            }
 
             if (newIndex != controlIndex || lastAnnouncedText == null)
             {
@@ -580,7 +616,8 @@ namespace Wasteland2AccessibilityMod.States
                 string line = dossierLines[controlIndex];
                 lastAnnouncedText = line;
                 lastAnnouncedIndex = controlIndex;
-                ScreenReaderManager.SpeakInterrupt(CharacterTexts.LineControlIndexOfCount(line, controlIndex, dossierLines.Count));
+                ScreenReaderManager.SpeakInterrupt(
+                    CharacterTexts.LineControlIndexOfCount(line, controlIndex, dossierLines.Count));
             }
         }
 
@@ -635,6 +672,7 @@ namespace Wasteland2AccessibilityMod.States
                 SwitchTab(menu, -1);
                 return true;
             }
+
             if (Input.GetKeyDown(KeyCode.PageDown))
             {
                 SwitchTab(menu, 1);
@@ -836,6 +874,7 @@ namespace Wasteland2AccessibilityMod.States
                 {
                     ScreenReaderManager.SpeakInterrupt(CharacterTexts.PressFToSwitchTo);
                 }
+
                 return true;
             }
 
@@ -991,7 +1030,7 @@ namespace Wasteland2AccessibilityMod.States
             if (Input.GetKeyDown(KeyCode.I))
             {
                 if (controlIndex >= 0 && controlIndex < dossierLines.Count
-                    && dossierLines[controlIndex].StartsWith("Quirk:"))
+                                      && dossierLines[controlIndex].StartsWith("Quirk:"))
                 {
                     PC pc = CurrentPC.Get(menu);
                     if (pc == null && MonoBehaviourSingleton<Game>.HasInstance())
@@ -1012,6 +1051,7 @@ namespace Wasteland2AccessibilityMod.States
                         return true;
                     }
                 }
+
                 ScreenReaderManager.SpeakInterrupt(CharacterTexts.NoBiographyAvailable);
                 return true;
             }
@@ -1035,7 +1075,8 @@ namespace Wasteland2AccessibilityMod.States
             }
 
             // Enter or Right to view details of selected entry
-            if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.RightArrow))
+            if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) ||
+                Input.GetKeyDown(KeyCode.RightArrow))
             {
                 OpenLogbookDetails(menu);
                 return true;
@@ -1084,7 +1125,12 @@ namespace Wasteland2AccessibilityMod.States
             if (Input.GetKeyDown(KeyCode.UpArrow))
             {
                 logbookDetailIndex--;
-                if (logbookDetailIndex < 0) { logbookDetailIndex = logbookDetailLines.Count - 1; if (logbookDetailLines.Count > 1) MenuCue.PlayWrap(); }
+                if (logbookDetailIndex < 0)
+                {
+                    logbookDetailIndex = logbookDetailLines.Count - 1;
+                    if (logbookDetailLines.Count > 1) MenuCue.PlayWrap();
+                }
+
                 AnnounceLogbookDetail();
                 return true;
             }
@@ -1092,7 +1138,12 @@ namespace Wasteland2AccessibilityMod.States
             if (Input.GetKeyDown(KeyCode.DownArrow))
             {
                 logbookDetailIndex++;
-                if (logbookDetailIndex >= logbookDetailLines.Count) { logbookDetailIndex = 0; if (logbookDetailLines.Count > 1) MenuCue.PlayWrap(); }
+                if (logbookDetailIndex >= logbookDetailLines.Count)
+                {
+                    logbookDetailIndex = 0;
+                    if (logbookDetailLines.Count > 1) MenuCue.PlayWrap();
+                }
+
                 AnnounceLogbookDetail();
                 return true;
             }
@@ -1101,7 +1152,8 @@ namespace Wasteland2AccessibilityMod.States
             if (Input.GetKeyDown(KeyCode.Tab))
             {
                 if (logbookDetailIndex >= 0 && logbookDetailIndex < logbookDetailLines.Count)
-                    ScreenReaderManager.SpeakInterrupt(CharacterTexts.DetailOf(logbookDetailIndex, logbookDetailLines.Count));
+                    ScreenReaderManager.SpeakInterrupt(CharacterTexts.DetailOf(logbookDetailIndex,
+                        logbookDetailLines.Count));
                 return true;
             }
 
@@ -1174,7 +1226,8 @@ namespace Wasteland2AccessibilityMod.States
             ScreenReaderManager.SpeakInterrupt(
                 CharacterTexts.DetailUpAndDownTo(entryName, logbookDetailLines.Count));
             AnnounceLogbookDetail(interrupt: false);
-            ModLog.Debug($"[CharacterInfoState] Logbook details opened for {currentLogbookEntryName}, {logbookDetailLines.Count} details");
+            ModLog.Debug(
+                $"[CharacterInfoState] Logbook details opened for {currentLogbookEntryName}, {logbookDetailLines.Count} details");
         }
 
         private void CloseLogbookDetails()
@@ -1220,7 +1273,8 @@ namespace Wasteland2AccessibilityMod.States
             string status = "";
             if (!string.IsNullOrEmpty(journalEntry.entryName) && MonoBehaviourSingleton<JournalManager>.HasInstance())
             {
-                var entryInstance = MonoBehaviourSingleton<JournalManager>.GetInstance().GetEntry(journalEntry.entryName);
+                var entryInstance = MonoBehaviourSingleton<JournalManager>.GetInstance()
+                    .GetEntry(journalEntry.entryName);
                 if (entryInstance != null)
                 {
                     if (entryInstance.updated)
@@ -1280,7 +1334,8 @@ namespace Wasteland2AccessibilityMod.States
         {
             if (menu.journalPanel == null) return;
 
-            JournalManager.EntrySortType[] categories = {
+            JournalManager.EntrySortType[] categories =
+            {
                 JournalManager.EntrySortType.Flagged,
                 JournalManager.EntrySortType.Ongoing,
                 JournalManager.EntrySortType.Resolved
@@ -1334,7 +1389,8 @@ namespace Wasteland2AccessibilityMod.States
             // Announce the new state
             if (!string.IsNullOrEmpty(journalEntry.entryName) && MonoBehaviourSingleton<JournalManager>.HasInstance())
             {
-                var entryInstance = MonoBehaviourSingleton<JournalManager>.GetInstance().GetEntry(journalEntry.entryName);
+                var entryInstance = MonoBehaviourSingleton<JournalManager>.GetInstance()
+                    .GetEntry(journalEntry.entryName);
                 if (entryInstance != null)
                 {
                     string state = entryInstance.edited ? CharacterTexts.FlaggedPhrase : CharacterTexts.Unflagged;
@@ -1406,15 +1462,17 @@ namespace Wasteland2AccessibilityMod.States
                 ScreenReaderManager.SpeakInterrupt(CharacterTexts.TitleCountItems(title, infoLines.Count));
                 AnnounceInfoLine(interrupt: false);
             }
-            ModLog.Debug($"[CharacterInfoState] Stats section switched: {currentStatsSection}, {infoLines.Count} lines");
+
+            ModLog.Debug(
+                $"[CharacterInfoState] Stats section switched: {currentStatsSection}, {infoLines.Count} lines");
         }
 
         private static List<string> BuildStatsLinesFor(StatsSection section, PC pc)
         {
             switch (section)
             {
-                case StatsSection.Header:  return CharacterAnnouncementHelper.BuildHeaderSnapshotLines(pc);
-                case StatsSection.Combat:  return CharacterAnnouncementHelper.BuildCombatSnapshotLines(pc);
+                case StatsSection.Header: return CharacterAnnouncementHelper.BuildHeaderSnapshotLines(pc);
+                case StatsSection.Combat: return CharacterAnnouncementHelper.BuildCombatSnapshotLines(pc);
                 case StatsSection.Derived: return CharacterAnnouncementHelper.BuildDerivedStatLines(pc);
                 default: return new List<string>();
             }
@@ -1424,14 +1482,15 @@ namespace Wasteland2AccessibilityMod.States
         {
             switch (section)
             {
-                case StatsSection.Header:  return CharacterTexts.CharacterInfoPhrase;
-                case StatsSection.Combat:  return CharacterTexts.CombatStats;
+                case StatsSection.Header: return CharacterTexts.CharacterInfoPhrase;
+                case StatsSection.Combat: return CharacterTexts.CombatStats;
                 case StatsSection.Derived: return CharacterTexts.DerivedStats;
                 default: return CharacterTexts.Stats;
             }
         }
 
-        private void OpenInfoBrowser(CharacterInfoMenu menu, InfoMode mode, GameObject statObj = null, Trait trait = null)
+        private void OpenInfoBrowser(CharacterInfoMenu menu, InfoMode mode, GameObject statObj = null,
+            Trait trait = null)
         {
             PC pc = CurrentPC.Get(menu);
             if (pc == null && MonoBehaviourSingleton<Game>.HasInstance())
@@ -1512,7 +1571,12 @@ namespace Wasteland2AccessibilityMod.States
             if (Input.GetKeyDown(KeyCode.UpArrow))
             {
                 infoIndex--;
-                if (infoIndex < 0) { infoIndex = infoLines.Count - 1; if (infoLines.Count > 1) MenuCue.PlayWrap(); }
+                if (infoIndex < 0)
+                {
+                    infoIndex = infoLines.Count - 1;
+                    if (infoLines.Count > 1) MenuCue.PlayWrap();
+                }
+
                 AnnounceInfoLine();
                 return true;
             }
@@ -1520,7 +1584,12 @@ namespace Wasteland2AccessibilityMod.States
             if (Input.GetKeyDown(KeyCode.DownArrow))
             {
                 infoIndex++;
-                if (infoIndex >= infoLines.Count) { infoIndex = 0; if (infoLines.Count > 1) MenuCue.PlayWrap(); }
+                if (infoIndex >= infoLines.Count)
+                {
+                    infoIndex = 0;
+                    if (infoLines.Count > 1) MenuCue.PlayWrap();
+                }
+
                 AnnounceInfoLine();
                 return true;
             }
@@ -1547,11 +1616,13 @@ namespace Wasteland2AccessibilityMod.States
                     SwitchStatsSection(menu, -1);
                     return true;
                 }
+
                 if (Input.GetKeyDown(KeyCode.RightArrow))
                 {
                     SwitchStatsSection(menu, 1);
                     return true;
                 }
+
                 if (Input.GetKeyDown(KeyCode.I))
                 {
                     if (currentStatsSection == StatsSection.Derived)
@@ -1565,6 +1636,7 @@ namespace Wasteland2AccessibilityMod.States
                     {
                         ScreenReaderManager.SpeakInterrupt(CommonTexts.NoDescriptionAvailable);
                     }
+
                     return true;
                 }
             }
@@ -1592,6 +1664,7 @@ namespace Wasteland2AccessibilityMod.States
                         CloseInfoBrowser();
                         SwitchToPartyMember(menu, i);
                     }
+
                     return true;
                 }
             }
@@ -1614,6 +1687,5 @@ namespace Wasteland2AccessibilityMod.States
         }
 
         #endregion
-
     }
 }

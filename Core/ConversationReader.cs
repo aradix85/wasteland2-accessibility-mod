@@ -106,7 +106,9 @@ namespace Wasteland2AccessibilityMod.Core
                             waited += SecondsBetweenLooks;
                             silent = VoiceoverHelper.IsVoiceoverPlaying() ? 0f : silent + SecondsBetweenLooks;
                         }
-                        if (line != null && before == cancelled) yield return new WaitForSeconds(PauseAfterVoiceSeconds);
+
+                        if (line != null && before == cancelled)
+                            yield return new WaitForSeconds(PauseAfterVoiceSeconds);
                     }
 
                     if (line != null && before == cancelled) Say(line);
@@ -128,7 +130,7 @@ namespace Wasteland2AccessibilityMod.Core
             ScreenReaderManager.SpeakDirect(line.Text, false);
 
             bool waitsOnDescription = !line.Voiced && Drama.isConversationOn && !Drama.isCutsceneOn &&
-                VoiceoverHelper.HasActiveDescriptionBubbles();
+                                      VoiceoverHelper.HasActiveDescriptionBubbles();
             if (line.AsksForKey || waitsOnDescription)
                 ScreenReaderManager.SpeakDirect(CommonTexts.PressEnterToContinue, false);
         }

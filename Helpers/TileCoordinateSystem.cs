@@ -28,8 +28,8 @@ namespace Wasteland2AccessibilityMod.Helpers
             if (floorLayerMask < 0)
             {
                 floorLayerMask = (1 << LayerMask.NameToLayer(CommonTexts.Terrain))
-                               | (1 << LayerMask.NameToLayer("Floor"))
-                               | (1 << LayerMask.NameToLayer("FadedFloor"));
+                                 | (1 << LayerMask.NameToLayer("Floor"))
+                                 | (1 << LayerMask.NameToLayer("FadedFloor"));
             }
 
             RaycastHit hit;
@@ -68,10 +68,7 @@ namespace Wasteland2AccessibilityMod.Helpers
 
         public static bool IsGridAvailable
         {
-            get
-            {
-                return TryGetFullMap(out var map) && map.Count > 0;
-            }
+            get { return TryGetFullMap(out var map) && map.Count > 0; }
         }
 
         public static CombatAStarNode GetTileAtPosition(Vector3 worldPos)
@@ -113,6 +110,7 @@ namespace Wasteland2AccessibilityMod.Helpers
                 int dz = Mathf.Abs(Mathf.RoundToInt(nodeA.id.z - nodeB.id.z));
                 return Mathf.Max(dx, dz);
             }
+
             return Mathf.RoundToInt(Vector3.Distance(a, b) / SquareSize);
         }
 

@@ -33,7 +33,12 @@ namespace Wasteland2AccessibilityMod.States
             return ItemTexts.ItemDropoffHelp;
         }
 
-        private enum Zone { Inventory, Give }
+        private enum Zone
+        {
+            Inventory,
+            Give
+        }
+
         private static readonly Zone[] ZoneOrder = { Zone.Inventory, Zone.Give };
 
         // Finalize sentinel appended to the Give zone.
@@ -70,9 +75,23 @@ namespace Wasteland2AccessibilityMod.States
             if (InventoryChanged() || isDirty) Rebuild();
             if (HandleListKeys()) return true;
 
-            if (Input.GetKeyDown(KeyCode.Tab)) { SayZone(); return true; }
-            if (Input.GetKeyDown(KeyCode.LeftArrow)) { SwitchZone(-1); return true; }
-            if (Input.GetKeyDown(KeyCode.RightArrow)) { SwitchZone(1); return true; }
+            if (Input.GetKeyDown(KeyCode.Tab))
+            {
+                SayZone();
+                return true;
+            }
+
+            if (Input.GetKeyDown(KeyCode.LeftArrow))
+            {
+                SwitchZone(-1);
+                return true;
+            }
+
+            if (Input.GetKeyDown(KeyCode.RightArrow))
+            {
+                SwitchZone(1);
+                return true;
+            }
 
             if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
             {
@@ -81,9 +100,17 @@ namespace Wasteland2AccessibilityMod.States
             }
 
             // G - give the staged items (shortcut for the finalize entry).
-            if (Input.GetKeyDown(KeyCode.G)) { GiveStagedItems(); return true; }
+            if (Input.GetKeyDown(KeyCode.G))
+            {
+                GiveStagedItems();
+                return true;
+            }
 
-            if (Input.GetKeyDown(KeyCode.Escape)) { CloseMenu(); return true; }
+            if (Input.GetKeyDown(KeyCode.Escape))
+            {
+                CloseMenu();
+                return true;
+            }
 
             return false;
         }
@@ -151,6 +178,7 @@ namespace Wasteland2AccessibilityMod.States
                         entries.Add(new Entry { Item = item, IsGive = true });
                     }
                 }
+
                 entries.Add(FinalizeMarker);
             }
         }
@@ -160,8 +188,17 @@ namespace Wasteland2AccessibilityMod.States
             int idx = Array.IndexOf(ZoneOrder, currentZone);
             int newIdx = idx + direction;
             bool wrapped = false;
-            if (newIdx < 0) { newIdx = ZoneOrder.Length - 1; wrapped = true; }
-            else if (newIdx >= ZoneOrder.Length) { newIdx = 0; wrapped = true; }
+            if (newIdx < 0)
+            {
+                newIdx = ZoneOrder.Length - 1;
+                wrapped = true;
+            }
+            else if (newIdx >= ZoneOrder.Length)
+            {
+                newIdx = 0;
+                wrapped = true;
+            }
+
             if (wrapped) MenuCue.PlayWrap();
 
             currentZone = ZoneOrder[newIdx];
@@ -175,14 +212,16 @@ namespace Wasteland2AccessibilityMod.States
         private void SayZone()
         {
             ScreenReaderManager.SpeakInterrupt(
-                ItemTexts.YourInventoryCountItemsItems(currentZone == Zone.Inventory ? ItemTexts.YourInventory : ItemTexts.ItemsToGive, CountItems()));
+                ItemTexts.YourInventoryCountItemsItems(
+                    currentZone == Zone.Inventory ? ItemTexts.YourInventory : ItemTexts.ItemsToGive, CountItems()));
         }
 
         private int CountItems()
         {
             int n = 0;
             foreach (var o in entries)
-                if (o is Entry) n++;
+                if (o is Entry)
+                    n++;
             return n;
         }
 
@@ -307,6 +346,7 @@ namespace Wasteland2AccessibilityMod.States
                     Language.Localize(pc.pcTemplate.displayName, false, false, string.Empty));
                 ScreenReaderManager.SpeakInterrupt(CommonTexts.Selected(name));
             }
+
             ModLog.Debug($"[ItemDropoffState] Switched to party member {index + 1}");
         }
 
@@ -378,6 +418,7 @@ namespace Wasteland2AccessibilityMod.States
                 Escrow e = Escrow.GetEscrowForPC(pc);
                 if (e != null) return e;
             }
+
             return Escrow.escrowList.Count > 0 ? Escrow.escrowList[0] : null;
         }
 
@@ -389,6 +430,7 @@ namespace Wasteland2AccessibilityMod.States
                 if (esc.invEscrowPlayer != null && esc.invEscrowPlayer.Count > 0)
                     return true;
             }
+
             return false;
         }
 
@@ -403,6 +445,7 @@ namespace Wasteland2AccessibilityMod.States
                 if (dd != null && dd.GetItem() == item)
                     return dd;
             }
+
             return null;
         }
 

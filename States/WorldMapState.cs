@@ -86,7 +86,8 @@ namespace Wasteland2AccessibilityMod.States
                     SnapCameraToCursor();
             }
 
-            ModLog.Debug($"[WorldMapState] Activated on {mapName}, cursorInitialized={cursorInitialized}, mapChanged={mapChanged}");
+            ModLog.Debug(
+                $"[WorldMapState] Activated on {mapName}, cursorInitialized={cursorInitialized}, mapChanged={mapChanged}");
         }
 
         public override bool HandleInput()
@@ -109,6 +110,7 @@ namespace Wasteland2AccessibilityMod.States
                 MoveCursor(direction);
                 return true;
             }
+
             if (cursorKeys.HandleStepSize()) return true;
 
             if (CursorKeys.ShiftHeld)
@@ -135,7 +137,6 @@ namespace Wasteland2AccessibilityMod.States
                     AnnounceWaterCostToCursor();
                     return true;
                 }
-
             }
 
             // --- POI cycling: PageUp/PageDown ---
@@ -147,6 +148,7 @@ namespace Wasteland2AccessibilityMod.States
                     WorldMapNavigationManager.PreviousCategory(cursorPosition);
                     return true;
                 }
+
                 if (Input.GetKeyDown(KeyCode.PageDown))
                 {
                     ModLog.Debug("[WorldMapState] Ctrl+PageDown detected, next category");
@@ -162,6 +164,7 @@ namespace Wasteland2AccessibilityMod.States
                     WorldMapNavigationManager.CycleNext(cursorPosition);
                     return true;
                 }
+
                 if (Input.GetKeyDown(KeyCode.PageUp))
                 {
                     ModLog.Debug($"[WorldMapState] PageUp detected, cycling previous POI. Cursor at {cursorPosition}");
@@ -238,6 +241,7 @@ namespace Wasteland2AccessibilityMod.States
                 {
                     MonoBehaviourSingleton<EventManager>.GetInstance().Publish(ObjectPool.Get<EventInfo_RadioAnswer>());
                 }
+
                 InputSuppressor.ShouldSuppressButtonEvents = true;
                 return true;
             }
@@ -289,7 +293,8 @@ namespace Wasteland2AccessibilityMod.States
                 string proximityAlert = WorldMapProximityAlert.CheckProximity(cursorPosition);
 
                 // Nothing near: how far it is from the party.
-                string announcement = string.IsNullOrEmpty(proximityAlert) ? GetEmptyTileAnnouncement() : proximityAlert;
+                string announcement =
+                    string.IsNullOrEmpty(proximityAlert) ? GetEmptyTileAnnouncement() : proximityAlert;
                 lastAnnouncement = announcement;
                 ScreenReaderManager.SpeakInterrupt(announcement);
             }
@@ -312,7 +317,8 @@ namespace Wasteland2AccessibilityMod.States
             string radInfo = "";
             if (radLevel > 0)
             {
-                string severity = radLevel >= 3 ? WorldMapTexts.Lethal : radLevel == 2 ? WorldMapTexts.High : WorldMapTexts.Low;
+                string severity = radLevel >= 3 ? WorldMapTexts.Lethal :
+                    radLevel == 2 ? WorldMapTexts.High : WorldMapTexts.Low;
                 radInfo = WorldMapTexts.Radiation(severity);
             }
 
@@ -385,6 +391,7 @@ namespace Wasteland2AccessibilityMod.States
             {
                 lastAnnouncement = WorldMapTexts.JumpedToSelectionPhrase;
             }
+
             ScreenReaderManager.SpeakInterrupt(lastAnnouncement);
 
             ModLog.Debug($"[WorldMapState] Jumped cursor to selected POI at {cursorPosition}");
@@ -501,8 +508,10 @@ namespace Wasteland2AccessibilityMod.States
                 ScreenReaderManager.SpeakInterrupt(WorldMapTexts.CannotMoveToThisPosition);
                 return;
             }
+
             int waterCost = party.CalculatePath(hit.position, false, null);
-            string radiationWarning = path.corners.Length > 1 ? WorldMapProximityAlert.CheckPathForRadiation(path.corners) : "";
+            string radiationWarning =
+                path.corners.Length > 1 ? WorldMapProximityAlert.CheckPathForRadiation(path.corners) : "";
 
             // Build announcement
             string announcement = WorldMapTexts.MovingPartyWater(waterCost);
@@ -584,6 +593,7 @@ namespace Wasteland2AccessibilityMod.States
                 {
                     ScreenReaderManager.SpeakInterrupt(WorldMapTexts.NoLocationWithinReach);
                 }
+
                 return;
             }
 
@@ -636,7 +646,8 @@ namespace Wasteland2AccessibilityMod.States
             int radLevel = WorldMapProximityAlert.GetRadiationLevelAtPoint(cursorPosition);
             if (radLevel > 0)
             {
-                string severity = radLevel >= 3 ? WorldMapTexts.Lethal : radLevel == 2 ? WorldMapTexts.High : WorldMapTexts.Low;
+                string severity = radLevel >= 3 ? WorldMapTexts.Lethal :
+                    radLevel == 2 ? WorldMapTexts.High : WorldMapTexts.Low;
                 parts.Add(WorldMapTexts.InLevelRadiation(radLevel, severity));
             }
 
@@ -691,6 +702,5 @@ namespace Wasteland2AccessibilityMod.States
             InputSuppressor.ShouldSuppressGameInput = true;
             InputSuppressor.ShouldSuppressUINavigation = true;
         }
-
     }
 }

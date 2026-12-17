@@ -33,9 +33,9 @@ namespace Wasteland2AccessibilityMod.States
         public override string Name => "ComputerGame";
         public override int Priority => 60;
 
-        private const int Screen = 0x0400;      // low-res graphics page (cell 0)
+        private const int Screen = 0x0400; // low-res graphics page (cell 0)
         private const int GridW = 32;
-        private const int GridEnd = 0x0800;     // one past the last screen byte
+        private const int GridEnd = 0x0800; // one past the last screen byte
 
         public override string GetHelpText()
         {
@@ -45,20 +45,24 @@ namespace Wasteland2AccessibilityMod.States
         // Cached emulator access (resolved on activation; see RAM layout above).
         private int[] mem;
         private Computer_CPU cpu;
+
         private static readonly PrivateField<ComputerMenu, Computer> OpenComputer =
             new PrivateField<ComputerMenu, Computer>("computer");
+
         private static readonly PrivateField<Computer, Computer_RAM> Ram =
             new PrivateField<Computer, Computer_RAM>("ram");
+
         private static readonly PrivateField<Computer, Computer_CPU> Cpu =
             new PrivateField<Computer, Computer_CPU>("cpu");
+
         private static readonly PrivateField<Computer_RAM, int[]> Memory =
             new PrivateField<Computer_RAM, int[]>("memory");
 
         // Change/event tracking.
         private int lastDir;
         private int lastLen;
-        private bool ended;          // CPU halted (game over / win) and announced
-        private bool wasPlaying;     // we have seen valid in-game positions
+        private bool ended; // CPU halted (game over / win) and announced
+        private bool wasPlaying; // we have seen valid in-game positions
         private float nextBeaconTime;
 
         public override bool IsActive
@@ -93,6 +97,7 @@ namespace Wasteland2AccessibilityMod.States
                         ? DeviceTexts.YouWinScorePressR(score)
                         : DeviceTexts.GameOverScorePressR(score));
                 }
+
                 // The halted CPU ignores keys, so drive the menu's Reset button ourselves.
                 if (ended && Input.GetKeyDown(KeyCode.R))
                 {
@@ -103,6 +108,7 @@ namespace Wasteland2AccessibilityMod.States
                         ScreenReaderManager.SpeakInterrupt(DeviceTexts.RestartingPressAnyLetterTo);
                     }
                 }
+
                 return true;
             }
 
@@ -125,6 +131,7 @@ namespace Wasteland2AccessibilityMod.States
                 nextBeaconTime = 0f;
                 ScreenReaderManager.SpeakInterrupt(DeviceTexts.NewGame);
             }
+
             wasPlaying = true;
 
             int dir = mem[0x02] & 0xFF;
@@ -181,8 +188,8 @@ namespace Wasteland2AccessibilityMod.States
             int hCol = hCell % GridW, hRow = hCell / GridW;
             int fCol = fCell % GridW, fRow = fCell / GridW;
 
-            int dCol = fCol - hCol;      // negative = food to the left
-            int dRow = fRow - hRow;      // negative = food above
+            int dCol = fCol - hCol; // negative = food to the left
+            int dRow = fRow - hRow; // negative = food above
             int dist = Mathf.Abs(dCol) + Mathf.Abs(dRow);
 
             // If the cell straight ahead is lethal, buzz instead of beaconing.
@@ -193,6 +200,7 @@ namespace Wasteland2AccessibilityMod.States
                     nextBeaconTime = Time.unscaledTime + 0.18f;
                     SnakeSonifier.Danger(Mathf.Clamp(dCol / 10f, -1f, 1f));
                 }
+
                 return;
             }
 
@@ -244,12 +252,14 @@ namespace Wasteland2AccessibilityMod.States
                 int seg = mem[0x20 + i * 2] + (mem[0x21 + i * 2] << 8);
                 if (seg == next) return true;
             }
+
             // Obstacles that actually landed on the visible board.
             for (int i = 0; i < 8; i++)
             {
                 int obs = mem[0x10 + i * 2] + (mem[0x11 + i * 2] << 8);
                 if (InGrid(obs) && obs == next) return true;
             }
+
             return false;
         }
 
@@ -281,9 +291,13 @@ namespace Wasteland2AccessibilityMod.States
                     int c = mem[a] & 0xFF;
                     sb.Append(c >= 32 && c < 127 ? (char)c : ' ');
                 }
+
                 return sb.ToString().IndexOf(needle, StringComparison.OrdinalIgnoreCase) >= 0;
             }
-            catch { return false; }
+            catch
+            {
+                return false;
+            }
         }
 
         /// <summary>

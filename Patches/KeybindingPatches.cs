@@ -41,7 +41,9 @@ namespace Wasteland2AccessibilityMod.Patches
         {
             var change = (EventInfo_KeybindingChanged)eventInfo;
             if (change.command != ___commandName) return;
-            ScreenReaderManager.Speak(MenuTexts.SecondKey(UITextExtractor.CleanText(__instance.keyLabel.text), UITextExtractor.CleanText(__instance.bindingLabel.text), UITextExtractor.CleanText(__instance.secondaryBindingLabel.text)));
+            ScreenReaderManager.Speak(MenuTexts.SecondKey(UITextExtractor.CleanText(__instance.keyLabel.text),
+                UITextExtractor.CleanText(__instance.bindingLabel.text),
+                UITextExtractor.CleanText(__instance.secondaryBindingLabel.text)));
         }
     }
 }

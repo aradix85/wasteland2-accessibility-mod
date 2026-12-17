@@ -32,7 +32,8 @@ namespace Wasteland2AccessibilityMod.Helpers
 
             var lines = new List<string>();
             foreach (UILabel label in labels)
-                if (label.enabled) lines.AddRange(UITextExtractor.CleanLines(label.text));
+                if (label.enabled)
+                    lines.AddRange(UITextExtractor.CleanLines(label.text));
 
             tooltip.gameObject.SetActive(false);
             Object.Destroy(tooltip.gameObject);
@@ -52,8 +53,11 @@ namespace Wasteland2AccessibilityMod.Helpers
                 string clean = UITextExtractor.CleanText(line);
                 if (string.IsNullOrEmpty(clean)) continue;
                 if (heading == null) heading = clean;
-                else lines.Add(NameTexts.HeadingCleanContainsNotMet(heading, clean, line.Contains(GUIManager.redTextColorCode)));
+                else
+                    lines.Add(NameTexts.HeadingCleanContainsNotMet(heading, clean,
+                        line.Contains(GUIManager.redTextColorCode)));
             }
+
             return lines;
         }
     }

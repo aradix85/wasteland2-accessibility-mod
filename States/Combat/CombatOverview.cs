@@ -18,7 +18,7 @@ namespace Wasteland2AccessibilityMod.States
             {
                 if (mob is PC) continue;
                 string one = ObjectNames.OfMob(mob) + ", " + string.Join(", ", CombatFacts.Condition(mob).ToArray()) +
-                    (mob == actor ? string.Empty : ", " + CombatFacts.WhereFrom(actor, mob));
+                             (mob == actor ? string.Empty : ", " + CombatFacts.WhereFrom(actor, mob));
                 (mob.HatesParty() ? enemies : others).Add(one);
             }
 
@@ -29,10 +29,12 @@ namespace Wasteland2AccessibilityMod.States
                     hurt.Add(Rangers.Condition(pc));
             }
 
-            string text = FightTexts.STurnAp(ObjectNames.OfMob(actor), actor.combatActionPointsRemaining, enemies.Count);
+            string text = FightTexts.STurnAp(ObjectNames.OfMob(actor), actor.combatActionPointsRemaining,
+                enemies.Count);
             if (enemies.Count > 0) text += ": " + string.Join("; ", enemies.ToArray());
             if (others.Count > 0) text += FightTexts.FriendlyList(string.Join("; ", others.ToArray()));
-            return FightTexts.TextHurt(text, hurt.Count > 0 ? FightTexts.Hurt(string.Join("; ", hurt.ToArray())) : FightTexts.NoRangerHurt);
+            return FightTexts.TextHurt(text,
+                hurt.Count > 0 ? FightTexts.Hurt(string.Join("; ", hurt.ToArray())) : FightTexts.NoRangerHurt);
         }
     }
 }

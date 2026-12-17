@@ -63,7 +63,6 @@ namespace Wasteland2AccessibilityMod.Patches
                 {
                     announcement += ItemTexts.Weight(weight);
                 }
-
             }
 
             return announcement;
@@ -135,6 +134,7 @@ namespace Wasteland2AccessibilityMod.Patches
                 if (ranged.IsJammed())
                     lines.Add(ItemTexts.CurrentlyJammed);
             }
+
             if (item is ItemInstance_Equipment equipment)
                 lines.AddRange(BuildEmptyModSlotLines(equipment));
             if (item.template is ItemTemplate_Usable usable && usable.GetAPCost(pc) > 0)
@@ -160,9 +160,11 @@ namespace Wasteland2AccessibilityMod.Patches
 
             return new List<string>
             {
-                ItemTexts.PointBlankUpToTo(stat(DerivedStatEnum.PointBlankRange, false), stat(DerivedStatEnum.PointBlankChanceToHit, true)),
+                ItemTexts.PointBlankUpToTo(stat(DerivedStatEnum.PointBlankRange, false),
+                    stat(DerivedStatEnum.PointBlankChanceToHit, true)),
                 ItemTexts.OptimalUpTo(stat(DerivedStatEnum.OptimalRange, false)),
-                ItemTexts.MaximumUpToToHit(stat(DerivedStatEnum.AttackRange, false), stat(DerivedStatEnum.BeyondOptimalChanceToHit, true))
+                ItemTexts.MaximumUpToToHit(stat(DerivedStatEnum.AttackRange, false),
+                    stat(DerivedStatEnum.BeyondOptimalChanceToHit, true))
             };
         }
 
@@ -172,7 +174,8 @@ namespace Wasteland2AccessibilityMod.Patches
             var lines = new List<string>();
             foreach (ModSlot slot in ModSlot.modSlots)
                 if (equipment.CanUseMod(slot) && equipment.GetMod(slot) == null)
-                    lines.Add(ItemTexts.DisplayNameSlotEmpty(UITextExtractor.CleanText(Language.Localize(slot.displayName))));
+                    lines.Add(ItemTexts.DisplayNameSlotEmpty(
+                        UITextExtractor.CleanText(Language.Localize(slot.displayName))));
             return lines;
         }
 
@@ -209,7 +212,8 @@ namespace Wasteland2AccessibilityMod.Patches
         /// "Compared to equipped X" with the difference per stat, and what the equipped item adds
         /// besides. The game puts the two tooltips side by side.
         /// </summary>
-        private static void AppendComparisonLines(List<string> lines, ItemInstance focused, ItemInstance equipped, PC pc)
+        private static void AppendComparisonLines(List<string> lines, ItemInstance focused, ItemInstance equipped,
+            PC pc)
         {
             var focusedEquipment = focused as ItemInstance_Equipment;
             var equippedEquipment = equipped as ItemInstance_Equipment;
@@ -220,12 +224,15 @@ namespace Wasteland2AccessibilityMod.Patches
             foreach (DerivedStatEnum kind in ComparedStats)
             {
                 float mine, theirs, fromMods;
-                focusedEquipment.GetItemStatDisplayValue(kind, ItemInstance.CalcType.BASE_ITEM_WITH_SKILLS, out mine, out fromMods, pc);
-                equippedEquipment.GetItemStatDisplayValue(kind, ItemInstance.CalcType.BASE_ITEM_WITH_SKILLS, out theirs, out fromMods, pc);
+                focusedEquipment.GetItemStatDisplayValue(kind, ItemInstance.CalcType.BASE_ITEM_WITH_SKILLS, out mine,
+                    out fromMods, pc);
+                equippedEquipment.GetItemStatDisplayValue(kind, ItemInstance.CalcType.BASE_ITEM_WITH_SKILLS, out theirs,
+                    out fromMods, pc);
                 if (Mathf.Abs(mine - theirs) < 0.05f) continue;
                 differences.Add(UITextExtractor.CleanText(DerivedStat.Get(kind).GetNamedValueTooltipString(
                     "", mine - theirs, StatCalc.Operation.Add, true, false, false)));
             }
+
             differences.RemoveAll(string.IsNullOrEmpty);
 
             lines.Add(differences.Count == 0
@@ -233,7 +240,7 @@ namespace Wasteland2AccessibilityMod.Patches
                 : ItemTexts.ComparedToEquipped(name));
             lines.AddRange(differences);
             foreach (string effect in UITextExtractor.CleanLines(
-                equipped.GetItemEffectsTooltipString(pc, false, 0, false, false, false)))
+                         equipped.GetItemEffectsTooltipString(pc, false, 0, false, false, false)))
                 lines.Add($"{name}: {effect}");
         }
 

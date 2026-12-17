@@ -3,13 +3,15 @@ using System.Runtime.CompilerServices;
 using HarmonyLib;
 using MelonLoader;
 using UnityEngine;
-using Wasteland2AccessibilityMod.Texts;
 using Wasteland2AccessibilityMod;
 using Wasteland2AccessibilityMod.Core;
 using Wasteland2AccessibilityMod.States;
+using Wasteland2AccessibilityMod.Texts;
 using BuildInfo = Wasteland2AccessibilityMod.BuildInfo;
 
-[assembly: MelonInfo(typeof(AccessibilityMod), AccessibilityMod.Name, BuildInfo.Version, "Berenion, aradix85", "https://github.com/aradix85/wasteland2-accessibility-mod")]
+[assembly:
+    MelonInfo(typeof(AccessibilityMod), AccessibilityMod.Name, BuildInfo.Version, "Berenion, aradix85",
+        "https://github.com/aradix85/wasteland2-accessibility-mod")]
 [assembly: MelonGame("inXile Entertainment", "Wasteland 2 Director's Cut")]
 [assembly: HarmonyDontPatchAll]
 
@@ -49,6 +51,7 @@ namespace Wasteland2AccessibilityMod
                 trouble = ModTexts.PartsOfTheAccessibilityMod(failed, PatchVersion);
                 MelonLogger.Error(trouble);
             }
+
             Start();
             running = true;
         }
@@ -69,6 +72,7 @@ namespace Wasteland2AccessibilityMod
                     MelonLogger.Error("Hook " + type.Name + " does not fit: " + failure);
                 }
             }
+
             return failed;
         }
 
@@ -86,35 +90,34 @@ namespace Wasteland2AccessibilityMod
             CameraLock.Initialize();
 
             // Register accessibility states with input router (order doesn't matter - sorted by priority)
-            InputRouter.Register(new ExplorationState());  // exploration cycling
+            InputRouter.Register(new ExplorationState()); // exploration cycling
 
-            InputRouter.Register(new HelpState());         // the keys of a screen, line by line (Shift+/)
-            InputRouter.Register(new HistoryState());      // the last lines read back (Shift+backslash)
+            InputRouter.Register(new HelpState()); // the keys of a screen, line by line (Shift+/)
+            InputRouter.Register(new HistoryState()); // the last lines read back (Shift+backslash)
             InputRouter.Register(new SettingsMenuState()); // modal mod-settings menu (Shift+S)
             InputRouter.Register(new KeywordEntryState()); // conversation custom-keyword/password text box
-            InputRouter.Register(new DialogState());       // modal dialogs (highest menu priority)
-            InputRouter.Register(new GameOverState());     // game-over screen (party wiped) options
-            InputRouter.Register(new EpilogueState());     // the end of the story, page by page
-            InputRouter.Register(new CreditsState());      // the credits, line by line
-            InputRouter.Register(new MainMenuState());     // main menu navigation
+            InputRouter.Register(new DialogState()); // modal dialogs (highest menu priority)
+            InputRouter.Register(new GameOverState()); // game-over screen (party wiped) options
+            InputRouter.Register(new EpilogueState()); // the end of the story, page by page
+            InputRouter.Register(new CreditsState()); // the credits, line by line
+            InputRouter.Register(new MainMenuState()); // main menu navigation
             InputRouter.Register(new ComputerGameState()); // Snake Easter-egg computer sonification
-            InputRouter.Register(new KeypadState());       // safe/passcode keypad popup
-            InputRouter.Register(new CNPCInfoState());     // companion join / dismiss roster screen
-            InputRouter.Register(new ItemResultState());   // field-strip result popup (overlays inventory)
+            InputRouter.Register(new KeypadState()); // safe/passcode keypad popup
+            InputRouter.Register(new CNPCInfoState()); // companion join / dismiss roster screen
+            InputRouter.Register(new ItemResultState()); // field-strip result popup (overlays inventory)
             InputRouter.Register(new HotkeySetterState()); // what goes under a number key (Shift+1 to 9)
-            InputRouter.Register(new GenericMenuState());  // generic popup menus (Options, Load/Save, etc.)
-            InputRouter.Register(new ItemDropoffState());   // conversation give-item screen (ItemDropoffMenu)
+            InputRouter.Register(new GenericMenuState()); // generic popup menus (Options, Load/Save, etc.)
+            InputRouter.Register(new ItemDropoffState()); // conversation give-item screen (ItemDropoffMenu)
             InputRouter.Register(new ConversationState()); // dialogue navigation
-            InputRouter.Register(new InventoryState());    // inventory navigation
-            InputRouter.Register(new ShopState());         // vendor/shop navigation
-            InputRouter.Register(new CharacterState());    // character creation navigation
+            InputRouter.Register(new InventoryState()); // inventory navigation
+            InputRouter.Register(new ShopState()); // vendor/shop navigation
+            InputRouter.Register(new CharacterState()); // character creation navigation
             InputRouter.Register(new CharacterInfoState()); // in-game character info (Attributes/Skills/Traits/Dossier)
 
-            InputRouter.Register(new CombatState());  // combat initiative tracker and accessibility
+            InputRouter.Register(new CombatState()); // combat initiative tracker and accessibility
 
-            InputRouter.Register(new MapCursorState());    // virtual map cursor (M to toggle)
-            InputRouter.Register(new WorldMapState());     // world map review cursor and navigation
-
+            InputRouter.Register(new MapCursorState()); // virtual map cursor (M to toggle)
+            InputRouter.Register(new WorldMapState()); // world map review cursor and navigation
         }
 
         public override void OnLateInitializeMelon()

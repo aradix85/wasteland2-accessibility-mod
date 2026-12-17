@@ -23,8 +23,10 @@ namespace Wasteland2AccessibilityMod.Helpers
     public static class SceneQueryCache
     {
         private static int cachedFrame = -1;
+
         private static readonly Dictionary<Type, Object> singletons =
             new Dictionary<Type, Object>();
+
         private static GUIScreen[] guiScreens;
 
         private static void EnsureCurrentFrame()
@@ -55,6 +57,7 @@ namespace Wasteland2AccessibilityMod.Helpers
                 cached = Object.FindObjectOfType<T>();
                 singletons[key] = cached;
             }
+
             return cached as T;
         }
 

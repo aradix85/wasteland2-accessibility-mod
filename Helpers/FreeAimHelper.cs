@@ -69,6 +69,7 @@ namespace Wasteland2AccessibilityMod.Helpers
                 obj = propagate.target.GetComponent<TargetableObject>();
                 if (obj == null) obj = propagate.target.GetComponentInParent<TargetableObject>();
             }
+
             return obj;
         }
 
@@ -149,6 +150,7 @@ namespace Wasteland2AccessibilityMod.Helpers
                 if (ResolveTargetableObject(collider) == null)
                     return true;
             }
+
             return false;
         }
 
@@ -164,6 +166,5 @@ namespace Wasteland2AccessibilityMod.Helpers
             if (obj == null || obj.gameObject == null) return false;
             return obj.GetComponentInChildren<PropaneTankCollision>() != null;
         }
-
     }
 }

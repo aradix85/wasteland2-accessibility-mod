@@ -28,9 +28,9 @@ namespace Wasteland2AccessibilityMod
 
         private static GameObject host;
         private static AudioSource source;
-        private static AudioClip beaconClip;   // soft sine, the food beacon
-        private static AudioClip eatClip;      // bright high blip, food eaten
-        private static AudioClip dangerClip;   // low buzz, lethal cell ahead
+        private static AudioClip beaconClip; // soft sine, the food beacon
+        private static AudioClip eatClip; // bright high blip, food eaten
+        private static AudioClip dangerClip; // low buzz, lethal cell ahead
         private static bool initFailed;
 
         private static bool EnsureInit()
@@ -81,6 +81,7 @@ namespace Wasteland2AccessibilityMod
                 else if (i > samples - rampSamples) env = (float)(samples - i) / rampSamples;
                 data[i] = Mathf.Sin(2f * Mathf.PI * freq * i / SampleRate) * env;
             }
+
             AudioClip clip = AudioClip.Create(name, samples, 1, SampleRate, false);
             clip.SetData(data, 0);
             return clip;

@@ -115,14 +115,17 @@ namespace Wasteland2AccessibilityMod.States
             if (mob == null) return FightTexts.BombExplosive(place);
 
             bool acting = mob == CombatFacts.CurrentActor();
-            var parts = new List<string> { FightTexts.PlaceWhoActingCurrentTurn(place, ObjectNames.OfMob(mob), acting) };
+            var parts = new List<string>
+                { FightTexts.PlaceWhoActingCurrentTurn(place, ObjectNames.OfMob(mob), acting) };
             parts.Add(mob is NPC && mob.HatesParty() ? FightTexts.Hostile : FightTexts.Friendly);
 
             float maxHP = mob.stats.GetMaxHP();
             if (maxHP > 0)
             {
-                parts.Add(FightTexts.OfHp(mob.curHP.ToString("F0"), maxHP.ToString("F0"), (mob.curHP / maxHP * 100f).ToString("F0")));
+                parts.Add(FightTexts.OfHp(mob.curHP.ToString("F0"), maxHP.ToString("F0"),
+                    (mob.curHP / maxHP * 100f).ToString("F0")));
             }
+
             if (acting) parts.Add(FightTexts.ApRemaining(mob.combatActionPointsRemaining));
             parts.AddRange(CombatFacts.Posture(mob, FightTexts.In));
             return string.Join(", ", parts.ToArray());

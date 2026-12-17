@@ -24,6 +24,7 @@ namespace Wasteland2AccessibilityMod.Patches
             {
                 return false; // Skip WorldMapInput.Update()
             }
+
             return true;
         }
     }
@@ -43,6 +44,7 @@ namespace Wasteland2AccessibilityMod.Patches
             {
                 return false; // Skip camera scroll processing
             }
+
             return true;
         }
     }
@@ -169,7 +171,8 @@ namespace Wasteland2AccessibilityMod.Patches
                 }
 
                 int level = __instance.radiationLevel;
-                string severity = level >= 3 ? WorldMapTexts.Lethal : level == 2 ? WorldMapTexts.High : WorldMapTexts.Low;
+                string severity = level >= 3 ? WorldMapTexts.Lethal :
+                    level == 2 ? WorldMapTexts.High : WorldMapTexts.Low;
                 ScreenReaderManager.Speak(WorldMapTexts.RadiationDetectedLevel(level, severity, directionInfo));
             }
             catch (Exception ex)
@@ -202,14 +205,16 @@ namespace Wasteland2AccessibilityMod.Patches
                 else if (radiation <= 3)
                 {
                     // Warning levels (approaching cloud): 1=far, 2=medium, 3=close
-                    string proximity = radiation == 1 ? WorldMapTexts.Distant : radiation == 2 ? WorldMapTexts.Nearby : WorldMapTexts.Imminent;
+                    string proximity = radiation == 1 ? WorldMapTexts.Distant :
+                        radiation == 2 ? WorldMapTexts.Nearby : WorldMapTexts.Imminent;
                     ScreenReaderManager.Speak(WorldMapTexts.RadiationWarning(proximity));
                 }
                 else
                 {
                     // Inside cloud: levels 4-6 map to cloud levels 1-3
                     int cloudLevel = radiation - 3;
-                    string severity = cloudLevel >= 3 ? WorldMapTexts.Lethal : cloudLevel == 2 ? WorldMapTexts.High : WorldMapTexts.Low;
+                    string severity = cloudLevel >= 3 ? WorldMapTexts.Lethal :
+                        cloudLevel == 2 ? WorldMapTexts.High : WorldMapTexts.Low;
                     ScreenReaderManager.SpeakInterrupt(WorldMapTexts.InRadiationZoneLevel(cloudLevel, severity));
                 }
             }
@@ -219,5 +224,4 @@ namespace Wasteland2AccessibilityMod.Patches
             }
         }
     }
-
 }

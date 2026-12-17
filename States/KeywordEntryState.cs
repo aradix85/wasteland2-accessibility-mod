@@ -189,6 +189,7 @@ namespace Wasteland2AccessibilityMod.States
                 cachedMenu.yesButton.gameObject.SendMessage(
                     "OnClick", SendMessageOptions.DontRequireReceiver);
             }
+
             blockUIInput = false;
             cachedMenu = null;
         }

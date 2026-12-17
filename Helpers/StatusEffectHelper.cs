@@ -25,6 +25,7 @@ namespace Wasteland2AccessibilityMod.Helpers
                 effectName = UITextExtractor.CleanText(
                     Language.Localize(effect.displayName, false, false, string.Empty));
             }
+
             if (string.IsNullOrEmpty(effectName))
                 effectName = effect.name;
             if (string.IsNullOrEmpty(effectName))

@@ -26,8 +26,10 @@ namespace Wasteland2AccessibilityMod.Texts
         public const string Cover = "Cover";
         public const string Wall = "Wall";
         public const string Unrevealed = "Unrevealed";
+
         public static string NoPartyMemberAtPosition(int index, int count) =>
             $"No party member at position {index + 1}, {count} available";
+
         public const string Terrain = "Terrain";
         public const string Rookie = "Rookie";
         public const string Seasoned = "Seasoned";
@@ -42,8 +44,10 @@ namespace Wasteland2AccessibilityMod.Texts
         public static string IndexOfCount(int index, int count) => (index + 1) + " of " + count;
         public const string DismissUnavailable = "Dismiss unavailable";
         public const string YouCantDismissAParty = "You can't dismiss a party member during combat";
+
         public static string YouCantDismissWhileThey(string name) =>
             "You can't dismiss " + name + " while they are unconscious";
+
         public const string ActionsClosed = "Actions closed";
         public const string NoActionsAvailable = "No actions available";
         public const string Blocked = "Blocked";
@@ -80,14 +84,19 @@ namespace Wasteland2AccessibilityMod.Texts
         public static string Use(string itemName) => "Use " + itemName;
         public static string Remaining(int count) => ", " + count + " remaining";
         public const string FreeAimCancelled = "Free aim cancelled";
+
         public static string WarningBlastWouldHitPress(string friendlyFire) =>
             "Warning, blast would hit " + friendlyFire + ". Press Enter again to throw anyway, or Escape to cancel";
+
         public const string AttackFailed = "Attack failed";
         public const string AreaWeapon = "area weapon";
+
         public static string ThrowingWeaponDescribe(string weapon, string describe) =>
             "Throwing " + weapon + ", " + describe;
+
         public const string NotEnoughAmmo = ", not enough ammo";
         public const string CrouchingPhrase = "Crouching";
+
         public static string LineIndexOfCount(string line, int index, int count) =>
             line + ", " + index + " of " + count;
     }

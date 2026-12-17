@@ -12,15 +12,15 @@ namespace Wasteland2AccessibilityMod
     /// </summary>
     public enum InteractableCategory
     {
-        All,        // All interactables
-        Party,      // Party members (PCs)
+        All, // All interactables
+        Party, // Party members (PCs)
         Characters, // NPCs (friendly and hostile)
         Containers, // Lootable containers, lockers, etc.
-        Objects,    // Doors, switches, computers, etc.
-        Exits,      // Map exits and area transitions (SceneLoad)
-        Examine,    // Examinable/perception objects (descriptions, clues)
-        Loot,       // Ground items and loot piles
-        Misc        // Everything else (teleporters, dig spots, etc.)
+        Objects, // Doors, switches, computers, etc.
+        Exits, // Map exits and area transitions (SceneLoad)
+        Examine, // Examinable/perception objects (descriptions, clues)
+        Loot, // Ground items and loot piles
+        Misc // Everything else (teleporters, dig spots, etc.)
     }
 
     public static class NavigationManager
@@ -35,12 +35,25 @@ namespace Wasteland2AccessibilityMod
             public bool IsPlace => Label != null;
         }
 
-        private enum Group { All, People, Things, WaysAndPlaces, CoverAndLabels }
+        private enum Group
+        {
+            All,
+            People,
+            Things,
+            WaysAndPlaces,
+            CoverAndLabels
+        }
 
-        private static readonly string[] GroupNames = { CommonTexts.All, ExplorationTexts.People, ExplorationTexts.Things, ExplorationTexts.ExitsAndPlaces, ExplorationTexts.CoverAndLabels };
+        private static readonly string[] GroupNames =
+        {
+            CommonTexts.All, ExplorationTexts.People, ExplorationTexts.Things, ExplorationTexts.ExitsAndPlaces,
+            ExplorationTexts.CoverAndLabels
+        };
+
         private static readonly string[] NothingInGroup =
         {
-            ExplorationTexts.NothingInSight, ExplorationTexts.NobodyInSight, ExplorationTexts.NothingInSight, ExplorationTexts.NoExitsOrPlacesKnown,
+            ExplorationTexts.NothingInSight, ExplorationTexts.NobodyInSight, ExplorationTexts.NothingInSight,
+            ExplorationTexts.NoExitsOrPlacesKnown,
             ExplorationTexts.NoCoverInSightAnd
         };
 
@@ -80,7 +93,8 @@ namespace Wasteland2AccessibilityMod
             group = (Group)(((int)group + step + GroupNames.Length) % GroupNames.Length);
             index = -1;
             Scan();
-            ScreenReaderManager.SpeakInterrupt(ExplorationTexts.GroupNameCountFound(GroupNames[(int)group], items.Count));
+            ScreenReaderManager.SpeakInterrupt(
+                ExplorationTexts.GroupNameCountFound(GroupNames[(int)group], items.Count));
         }
 
         public static void Cycle(int step)
@@ -110,8 +124,8 @@ namespace Wasteland2AccessibilityMod
             MoveSelectionTo(item.Place);
             Vector3 from = Rangers.Selected().transform.position;
             ScreenReaderManager.SpeakInterrupt(item.Label + ", " +
-                TileCoordinateSystem.GetDistanceText(from, item.Place) + ", " +
-                DirectionHelper.GetDirectionDescription(from, item.Place));
+                                               TileCoordinateSystem.GetDistanceText(from, item.Place) + ", " +
+                                               DirectionHelper.GetDirectionDescription(from, item.Place));
         }
 
         private static bool IsReady()
@@ -130,7 +144,10 @@ namespace Wasteland2AccessibilityMod
             // the cursor lands and where the player wrote the label. GetNexusPosition is where the ranger
             // stands to use it, often another tile.
             string label = LocationLabels.Get(nexus.transform.position);
-            return ExplorationTexts.ThingAt(ObjectNames.Of(nexus), string.IsNullOrEmpty(label) ? string.Empty : ExplorationTexts.Labelled(label), TileCoordinateSystem.GetDistanceText(from, nexus.InstigatePoint), DirectionHelper.GetDirectionDescription(from, nexus.InstigatePoint));
+            return ExplorationTexts.ThingAt(ObjectNames.Of(nexus),
+                string.IsNullOrEmpty(label) ? string.Empty : ExplorationTexts.Labelled(label),
+                TileCoordinateSystem.GetDistanceText(from, nexus.InstigatePoint),
+                DirectionHelper.GetDirectionDescription(from, nexus.InstigatePoint));
         }
 
         public static float DistanceTo(InteractableNexus nexus)
@@ -304,6 +321,7 @@ namespace Wasteland2AccessibilityMod
                     if (kvp.Value == 1) return true;
                 }
             }
+
             return false;
         }
 
@@ -396,6 +414,7 @@ namespace Wasteland2AccessibilityMod
                             nexus = drama.GetComponent<InteractableNexus>();
                         }
                     }
+
                     if (nexus != null)
                     {
                         target.Add(nexus);
@@ -420,6 +439,7 @@ namespace Wasteland2AccessibilityMod
                             nexus = drama.GetComponent<InteractableNexus>();
                         }
                     }
+
                     if (nexus != null)
                     {
                         target.Add(nexus);
@@ -447,6 +467,7 @@ namespace Wasteland2AccessibilityMod
                         Mob mob = drama.GetMob();
                         if (mob != null && mob is NPC) return true;
                     }
+
                     return false;
 
                 case InteractableCategory.Containers:
@@ -468,6 +489,7 @@ namespace Wasteland2AccessibilityMod
                         if (kvp.Key == "Poked") continue;
                         if (kvp.Value != 0) return true;
                     }
+
                     return false;
 
                 case InteractableCategory.Objects:
@@ -484,12 +506,14 @@ namespace Wasteland2AccessibilityMod
                             if (mob == null) return true; // No mob = object
                         }
                     }
+
                     // Check component directly
                     var io = nexus.GetComponent<InteractableObject>();
                     if (io != null && !MatchesCategory(nexus, InteractableCategory.Containers))
                     {
                         if (drama == null || drama.GetMob() == null) return true;
                     }
+
                     return false;
 
                 case InteractableCategory.Exits:
@@ -515,8 +539,10 @@ namespace Wasteland2AccessibilityMod
                         var interactions = drama.GetAllowedInteractions();
                         if (interactions != null)
                         {
-                            bool hasDescriptor = interactions.ContainsKey("Descriptor") && interactions["Descriptor"] == 1;
-                            bool hasPerception = interactions.ContainsKey("perception") && interactions["perception"] == 1;
+                            bool hasDescriptor = interactions.ContainsKey("Descriptor") &&
+                                                 interactions["Descriptor"] == 1;
+                            bool hasPerception = interactions.ContainsKey("perception") &&
+                                                 interactions["perception"] == 1;
 
                             // If it has descriptor/perception but isn't a container, NPC, or usable object
                             if (hasDescriptor || hasPerception)
@@ -529,6 +555,7 @@ namespace Wasteland2AccessibilityMod
                                 {
                                     return true;
                                 }
+
                                 // Also include InteractableObjects that only have descriptor interaction
                                 // or locked containers where Poked is unavailable
                                 if (drama is InteractableObject &&
@@ -538,12 +565,14 @@ namespace Wasteland2AccessibilityMod
                                 }
                             }
                         }
+
                         // Also check by type name for common examine patterns
                         string typeName = drama.GetType().Name.ToLowerInvariant();
                         if (typeName.Contains("examine") || typeName.Contains("descriptor") ||
                             typeName.Contains("clue") || typeName.Contains("perception"))
                             return true;
                     }
+
                     // Objects with SkillObject_Examine that aren't lootable containers
                     if (nexus.skobExamine != null && !MatchesCategory(nexus, InteractableCategory.Containers))
                         return true;
@@ -618,6 +647,5 @@ namespace Wasteland2AccessibilityMod
             if (extraStacks > 0) body += ExplorationTexts.More(extraStacks);
             return ExplorationTexts.Loot(body);
         }
-
     }
 }

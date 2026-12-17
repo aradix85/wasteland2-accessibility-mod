@@ -23,6 +23,7 @@ namespace Wasteland2AccessibilityMod.Helpers
                     (FOWSystem.instance == null || FOWSystem.instance.IsExplored(place.transform.position)))
                     known.Add(place);
             }
+
             return known;
         }
 
@@ -43,6 +44,7 @@ namespace Wasteland2AccessibilityMod.Helpers
                     (FOWSystem.instance == null || FOWSystem.instance.IsExplored(exit.transform.position)))
                     known.Add(exit);
             }
+
             known.Sort((a, b) => Vector3.Distance(a.transform.position, from)
                 .CompareTo(Vector3.Distance(b.transform.position, from)));
             return known;
@@ -68,6 +70,7 @@ namespace Wasteland2AccessibilityMod.Helpers
             {
                 if (nearest == null || Distance(place, from) < Distance(nearest, from)) nearest = place;
             }
+
             return nearest;
         }
 

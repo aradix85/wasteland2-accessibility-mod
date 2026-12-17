@@ -11,7 +11,8 @@ namespace Wasteland2AccessibilityMod.Helpers
     /// </summary>
     public static class CardinalDirections
     {
-        public static readonly string[] Names = { ExplorationTexts.North, ExplorationTexts.East, ExplorationTexts.South, ExplorationTexts.West };
+        public static readonly string[] Names =
+            { ExplorationTexts.North, ExplorationTexts.East, ExplorationTexts.South, ExplorationTexts.West };
 
         private static readonly Vector3[] Sides = { Vector3.forward, Vector3.right, Vector3.back, Vector3.left };
 

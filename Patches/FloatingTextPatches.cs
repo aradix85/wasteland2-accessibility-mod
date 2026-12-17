@@ -11,7 +11,8 @@ namespace Wasteland2AccessibilityMod.Patches
     /// attack of opportunity, trait procs, weapon jams, bleeding, etc.
     /// These are visual-only in the base game and never reach the description panel.
     /// </summary>
-    [HarmonyPatch(typeof(Targetable), "PrintFloatingText", new[] { typeof(string), typeof(Color), typeof(Texture2D), typeof(bool) })]
+    [HarmonyPatch(typeof(Targetable), "PrintFloatingText",
+        new[] { typeof(string), typeof(Color), typeof(Texture2D), typeof(bool) })]
     public class Targetable_PrintFloatingText_Patch
     {
         [HarmonyPostfix]

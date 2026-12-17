@@ -1,4 +1,5 @@
 using Wasteland2AccessibilityMod.Texts;
+
 namespace Wasteland2AccessibilityMod.Core
 {
     /// <summary>

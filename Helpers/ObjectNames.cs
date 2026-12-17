@@ -54,7 +54,8 @@ namespace Wasteland2AccessibilityMod.Helpers
 
         public static string ToExit(string destination)
         {
-            return NameTexts.ExitTo(UITextExtractor.CleanText(Language.Localize(destination, false, false, string.Empty)));
+            return NameTexts.ExitTo(
+                UITextExtractor.CleanText(Language.Localize(destination, false, false, string.Empty)));
         }
 
         private static string ExitOf(InteractableNexus nexus)
@@ -174,9 +175,9 @@ namespace Wasteland2AccessibilityMod.Helpers
             if (c == null) return false;
 
             if (c.GetComponentInChildren<Door>() != null
-             || c.GetComponentInChildren<Door_Swing>() != null
-             || c.GetComponentInChildren<Door_Slide>() != null
-             || c.GetComponentInChildren<DoorClass>() != null)
+                || c.GetComponentInChildren<Door_Swing>() != null
+                || c.GetComponentInChildren<Door_Slide>() != null
+                || c.GetComponentInChildren<DoorClass>() != null)
                 return true;
 
             // Many "Simple_*_Door" objects are generic InteractableObjects whose
@@ -195,7 +196,7 @@ namespace Wasteland2AccessibilityMod.Helpers
         {
             if (string.IsNullOrEmpty(name)) return false;
             return name.IndexOf("Door", StringComparison.OrdinalIgnoreCase) >= 0
-                || name.IndexOf("Gate", StringComparison.OrdinalIgnoreCase) >= 0;
+                   || name.IndexOf("Gate", StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
         // Names that look door-ish but are actually destructible obstacles
@@ -205,8 +206,8 @@ namespace Wasteland2AccessibilityMod.Helpers
         {
             if (string.IsNullOrEmpty(name)) return false;
             return name.IndexOf("Blocker", StringComparison.OrdinalIgnoreCase) >= 0
-                || name.IndexOf("Obstacle", StringComparison.OrdinalIgnoreCase) >= 0
-                || name.IndexOf("Vine", StringComparison.OrdinalIgnoreCase) >= 0;
+                   || name.IndexOf("Obstacle", StringComparison.OrdinalIgnoreCase) >= 0
+                   || name.IndexOf("Vine", StringComparison.OrdinalIgnoreCase) >= 0;
         }
     }
 }

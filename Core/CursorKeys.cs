@@ -30,7 +30,7 @@ namespace Wasteland2AccessibilityMod.Core
         public static bool CtrlHeld => Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
 
         public static bool ArrowHeld => Input.GetKey(KeyCode.UpArrow) || Input.GetKey(KeyCode.DownArrow) ||
-            Input.GetKey(KeyCode.LeftArrow) || Input.GetKey(KeyCode.RightArrow);
+                                        Input.GetKey(KeyCode.LeftArrow) || Input.GetKey(KeyCode.RightArrow);
 
         /// <summary>Shift with Left or Right. True while held, also between two repeats.</summary>
         public bool HandleStepSize()

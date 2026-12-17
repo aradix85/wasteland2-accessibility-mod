@@ -21,6 +21,7 @@ namespace Wasteland2AccessibilityMod.Patches
             {
                 return false;
             }
+
             return true;
         }
     }

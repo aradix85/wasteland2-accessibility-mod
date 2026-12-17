@@ -139,7 +139,8 @@ namespace Wasteland2AccessibilityMod.States
             }
 
             if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)
-                || Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.RightArrow))
+                                                 || Input.GetKeyDown(KeyCode.LeftArrow) ||
+                                                 Input.GetKeyDown(KeyCode.RightArrow))
             {
                 ActivateCurrent(settings);
                 return true;
@@ -193,8 +194,9 @@ namespace Wasteland2AccessibilityMod.States
 
             // Enter / Left / Right / backslash: replay the focused cue.
             if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)
-                || Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.RightArrow)
-                || Input.GetKeyDown(KeyCode.Backslash))
+                                                 || Input.GetKeyDown(KeyCode.LeftArrow) ||
+                                                 Input.GetKeyDown(KeyCode.RightArrow)
+                                                 || Input.GetKeyDown(KeyCode.Backslash))
             {
                 if (glossaryIndex >= 0 && glossaryIndex < list.Count)
                     ScannerCueSounds.Play(list[glossaryIndex].Category);
@@ -208,8 +210,16 @@ namespace Wasteland2AccessibilityMod.States
         {
             int newIndex = index + delta;
             bool wrapped = false;
-            if (newIndex < 0) { newIndex = count - 1; wrapped = true; }
-            else if (newIndex >= count) { newIndex = 0; wrapped = true; }
+            if (newIndex < 0)
+            {
+                newIndex = count - 1;
+                wrapped = true;
+            }
+            else if (newIndex >= count)
+            {
+                newIndex = 0;
+                wrapped = true;
+            }
 
             if (wrapped) MenuCue.PlayWrap();
             index = newIndex;
@@ -229,11 +239,13 @@ namespace Wasteland2AccessibilityMod.States
                 OpenGlossary();
                 return;
             }
+
             if (index == ClearLabelsIndexFor(settings.Count))
             {
                 OpenClearLabelsConfirm();
                 return;
             }
+
             if (index < 0 || index >= settings.Count) return;
             ModConfig.Setting setting = settings[index];
             setting.Toggle();
@@ -308,7 +320,8 @@ namespace Wasteland2AccessibilityMod.States
             }
 
             if (Input.GetKeyDown(KeyCode.N) || Input.GetKeyDown(KeyCode.Escape)
-                || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
+                                            || Input.GetKeyDown(KeyCode.Return) ||
+                                            Input.GetKeyDown(KeyCode.KeypadEnter))
             {
                 inClearLabelsConfirm = false;
                 ScreenReaderManager.SpeakInterrupt(MenuTexts.CancelledLabelsKept);
@@ -340,8 +353,16 @@ namespace Wasteland2AccessibilityMod.States
         {
             int newIndex = glossaryIndex + delta;
             bool wrapped = false;
-            if (newIndex < 0) { newIndex = count - 1; wrapped = true; }
-            else if (newIndex >= count) { newIndex = 0; wrapped = true; }
+            if (newIndex < 0)
+            {
+                newIndex = count - 1;
+                wrapped = true;
+            }
+            else if (newIndex >= count)
+            {
+                newIndex = 0;
+                wrapped = true;
+            }
 
             if (wrapped) MenuCue.PlayWrap();
             glossaryIndex = newIndex;

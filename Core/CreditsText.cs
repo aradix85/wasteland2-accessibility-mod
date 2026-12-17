@@ -34,6 +34,7 @@ namespace Wasteland2AccessibilityMod.Core
                     if (names.Count == NamesPerLine) Flush(lines, ref job, names);
                 }
             }
+
             Flush(lines, ref job, names);
             return lines;
         }

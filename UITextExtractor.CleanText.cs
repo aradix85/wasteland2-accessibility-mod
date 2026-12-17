@@ -36,18 +36,18 @@ namespace Wasteland2AccessibilityMod
             // (e.g. the player hears "[b"). This is the one chokepoint every spoken
             // string flows through, so it's worth being defensive here.
             text = Regex.Replace(text, @"\[/?[\w-]*", ""); // dangling opening fragment
-            text = text.Replace("]", "");                  // orphaned closing bracket
+            text = text.Replace("]", ""); // orphaned closing bracket
 
             // Remove angle bracket formatting like <@>, <@&>, <&>, etc.
             text = Regex.Replace(text, @"<[@&]+>", "");
 
             // Remove other special formatting symbols
-            text = text.Replace("@", "");    // Remaining @ symbols
+            text = text.Replace("@", ""); // Remaining @ symbols
             text = text.Replace("&", "and"); // Replace & with "and" for readability
             text = text.Replace("\\n", " "); // Newline markers
-            text = text.Replace("\n", " ");  // Actual newlines
-            text = text.Replace("\r", "");   // Carriage returns
-            text = text.Replace("\t", " ");  // Tabs
+            text = text.Replace("\n", " "); // Actual newlines
+            text = text.Replace("\r", ""); // Carriage returns
+            text = text.Replace("\t", " "); // Tabs
 
             // Remove multiple spaces
             text = Regex.Replace(text, @"\s+", " ");
@@ -67,6 +67,7 @@ namespace Wasteland2AccessibilityMod
                 string clean = CleanText(line);
                 if (!string.IsNullOrEmpty(clean)) lines.Add(clean);
             }
+
             return lines;
         }
     }

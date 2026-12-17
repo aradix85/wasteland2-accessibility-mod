@@ -47,6 +47,7 @@ namespace Wasteland2AccessibilityMod.States
                     return shift || button.IsEmpty();
                 }
             }
+
             return false;
         }
 
@@ -69,22 +70,26 @@ namespace Wasteland2AccessibilityMod.States
                 // The game fills its list in its own first frame.
                 options.AddRange(setter.buttonGrid.GetComponentsInChildren<HUD_HotkeyOptionButton>());
                 if (options.Count > 0)
-                    ScreenReaderManager.SpeakInterrupt(MenuTexts.UnderKeyNumberCurrent(Button.Get(setter).keyNumber, Current));
+                    ScreenReaderManager.SpeakInterrupt(
+                        MenuTexts.UnderKeyNumberCurrent(Button.Get(setter).keyNumber, Current));
                 return true;
             }
 
             if (browser.HandleKeys()) return true;
             if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
             {
-                ScreenReaderManager.SpeakInterrupt(MenuTexts.ThingUnderKeyNumber(NameOf(options[browser.Index]), Button.Get(setter).keyNumber));
+                ScreenReaderManager.SpeakInterrupt(MenuTexts.ThingUnderKeyNumber(NameOf(options[browser.Index]),
+                    Button.Get(setter).keyNumber));
                 setter.SendMessage("OnHotkeyOptionButtonClicked", options[browser.Index].gameObject);
             }
             else if (Input.GetKeyDown(KeyCode.Escape)) setter.Close();
             else if (Input.GetKeyDown(KeyCode.Tab)) Say();
+
             return true;
         }
 
-        private string Current => MenuTexts.ThingIndexOfCount(NameOf(options[browser.Index]), browser.Index + 1, options.Count);
+        private string Current =>
+            MenuTexts.ThingIndexOfCount(NameOf(options[browser.Index]), browser.Index + 1, options.Count);
 
         private static string NameOf(HUD_HotkeyOptionButton option)
         {

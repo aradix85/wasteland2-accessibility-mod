@@ -160,7 +160,8 @@ namespace Wasteland2AccessibilityMod.States
             else if (Input.GetKeyDown(KeyCode.N)) LabelCurrentTile();
             else if (Input.GetKeyDown(KeyCode.M)) SayWhere();
             // In the game this waits for the mouse to click on somebody.
-            else if (Input.GetKeyDown(KeyCode.F)) ScreenReaderManager.SpeakInterrupt(ExplorationTexts.PrecisionShotsAreForA);
+            else if (Input.GetKeyDown(KeyCode.F))
+                ScreenReaderManager.SpeakInterrupt(ExplorationTexts.PrecisionShotsAreForA);
             else return false;
             return true;
         }
@@ -186,7 +187,9 @@ namespace Wasteland2AccessibilityMod.States
             if (string.IsNullOrEmpty(active)) return false;
 
             UseASIManager.SetActiveASIName(null);
-            ScreenReaderManager.SpeakInterrupt(active == "useItem" ? CommonTexts.ItemUseCancelled : ExplorationTexts.Cancelled(SkillNames.Of(active)));
+            ScreenReaderManager.SpeakInterrupt(active == "useItem"
+                ? CommonTexts.ItemUseCancelled
+                : ExplorationTexts.Cancelled(SkillNames.Of(active)));
             return true;
         }
 
@@ -200,7 +203,8 @@ namespace Wasteland2AccessibilityMod.States
         {
             string active = UseASIManager.GetActiveASIName();
             if (ExplorationAim.IsAiming) aim.Attack();
-            else if (active == "useItem" && UseASIManager.GetActiveASIItem() is ItemInstance_Usable) interaction.UseItem();
+            else if (active == "useItem" && UseASIManager.GetActiveASIItem() is ItemInstance_Usable)
+                interaction.UseItem();
             else if (!string.IsNullOrEmpty(active) && UseASIManager.IsSkillASI(active)) interaction.UseSkill(active);
             else interaction.Open(onSelection ? NavigationManager.SelectedInteractable : null);
         }
@@ -235,6 +239,7 @@ namespace Wasteland2AccessibilityMod.States
                 cursorInitialized = false;
                 NavigationManager.Forget();
             }
+
             return true;
         }
 
@@ -252,8 +257,10 @@ namespace Wasteland2AccessibilityMod.States
                     ModLog.Debug("[MapCursorState] No party leader found");
                     loggedNoParty = true;
                 }
+
                 return;
             }
+
             loggedNoParty = false;
 
             Vector3 worldPos = pc.transform.position;
@@ -269,8 +276,10 @@ namespace Wasteland2AccessibilityMod.States
                 int gridX = Mathf.RoundToInt(worldPos.x / TileCoordinateSystem.SquareSize);
                 int gridZ = Mathf.RoundToInt(worldPos.z / TileCoordinateSystem.SquareSize);
                 CursorGridId = new Vector3(gridX, 0, gridZ);
-                CursorPosition = new Vector3(gridX * TileCoordinateSystem.SquareSize, worldPos.y, gridZ * TileCoordinateSystem.SquareSize);
+                CursorPosition = new Vector3(gridX * TileCoordinateSystem.SquareSize, worldPos.y,
+                    gridZ * TileCoordinateSystem.SquareSize);
             }
+
             cursorInitialized = true;
             onSelection = false;
             withParty = true;
@@ -313,8 +322,8 @@ namespace Wasteland2AccessibilityMod.States
             if (bestNode != null)
             {
                 ModLog.Debug($"[MapCursorState] ID lookup failed for ({gridX},{floor},{gridZ}), " +
-                    $"nearest node by XZ: {bestNode.id} at world ({bestNode.position.x:F1}, {bestNode.position.y:F1}, {bestNode.position.z:F1}), " +
-                    $"dist={Mathf.Sqrt(bestDist):F1}");
+                             $"nearest node by XZ: {bestNode.id} at world ({bestNode.position.x:F1}, {bestNode.position.y:F1}, {bestNode.position.z:F1}), " +
+                             $"dist={Mathf.Sqrt(bestDist):F1}");
             }
 
             return bestNode;
@@ -419,6 +428,7 @@ namespace Wasteland2AccessibilityMod.States
                 node = next;
                 steps++;
             }
+
             return steps;
         }
 
@@ -441,7 +451,9 @@ namespace Wasteland2AccessibilityMod.States
             pendingLabelPosition = CursorPosition;
 
             string existing = LocationLabels.Get(CursorPosition);
-            string title = string.IsNullOrEmpty(existing) ? ExplorationTexts.LabelThisLocation : ExplorationTexts.EditLocationLabel;
+            string title = string.IsNullOrEmpty(existing)
+                ? ExplorationTexts.LabelThisLocation
+                : ExplorationTexts.EditLocationLabel;
 
             MonoBehaviourSingleton<GUIManager>.GetInstance().DisplayInputMenuOK(
                 title, string.Empty, OnLabelEntered, existing ?? string.Empty);
@@ -467,7 +479,7 @@ namespace Wasteland2AccessibilityMod.States
             ScreenReaderManager.SpeakInterrupt(
                 stored != null ? ExplorationTexts.LabelledStored(stored) : ExplorationTexts.LabelRemoved);
             ModLog.Debug($"[MapCursorState] Label at {TileCoordinateSystem.GetGridId(pendingLabelPosition)}: "
-                + (stored ?? "(removed)"));
+                         + (stored ?? "(removed)"));
         }
 
         // --- Announcements ---
@@ -514,6 +526,7 @@ namespace Wasteland2AccessibilityMod.States
                     {
                         mobName += ", " + AttackEstimate.For(aimingPC, mob).Chances;
                     }
+
                     objectParts.Add(mobName);
                 }
             }
@@ -583,14 +596,16 @@ namespace Wasteland2AccessibilityMod.States
                 if (node.linkedNeighbor != null)
                 {
                     string linkType = node.linkedNodeType == CombatAStarNode.LinkedNodeType.Door
-                        ? CommonTexts.Door : CommonTexts.Ladder;
+                        ? CommonTexts.Door
+                        : CommonTexts.Ladder;
                     parts.Add(linkType);
                 }
 
                 if (detailed)
                 {
                     // Cover info
-                    parts.Add(GetCoverDirections(node) ?? (node.cover == null ? ExplorationTexts.NoCoverInfo : ExplorationTexts.NoCover));
+                    parts.Add(GetCoverDirections(node) ??
+                              (node.cover == null ? ExplorationTexts.NoCoverInfo : ExplorationTexts.NoCover));
                 }
             }
 
@@ -606,8 +621,10 @@ namespace Wasteland2AccessibilityMod.States
                         int tileDistX = Mathf.Abs((int)CursorGridId.x - (int)partyNode.id.x);
                         int tileDistZ = Mathf.Abs((int)CursorGridId.z - (int)partyNode.id.z);
                         int tileDist = Mathf.Max(tileDistX, tileDistZ);
-                        string direction = DirectionHelper.GetDirectionDescription(pc.transform.position, CursorPosition);
-                        parts.Add(tileDist == 0 ? ExplorationTexts.AtTheParty
+                        string direction =
+                            DirectionHelper.GetDirectionDescription(pc.transform.position, CursorPosition);
+                        parts.Add(tileDist == 0
+                            ? ExplorationTexts.AtTheParty
                             : ExplorationTexts.FromParty(tileDist, direction));
                     }
                 }
@@ -665,13 +682,18 @@ namespace Wasteland2AccessibilityMod.States
                 ScreenReaderManager.SpeakInterrupt(ExplorationTexts.NoPartyLeader);
                 return;
             }
+
             PartyWalk.To(CursorPosition);
 
-            int tileDistX = Mathf.Abs((int)CursorGridId.x - Mathf.RoundToInt(pc.transform.position.x / TileCoordinateSystem.SquareSize));
-            int tileDistZ = Mathf.Abs((int)CursorGridId.z - Mathf.RoundToInt(pc.transform.position.z / TileCoordinateSystem.SquareSize));
+            int tileDistX = Mathf.Abs((int)CursorGridId.x -
+                                      Mathf.RoundToInt(pc.transform.position.x / TileCoordinateSystem.SquareSize));
+            int tileDistZ = Mathf.Abs((int)CursorGridId.z -
+                                      Mathf.RoundToInt(pc.transform.position.z / TileCoordinateSystem.SquareSize));
             int tileDist = Mathf.Max(tileDistX, tileDistZ);
 
-            string subject = MonoBehaviourSingleton<InputManager>.GetInstance().isPartyGrouped ? CommonTexts.PartyInSentence : ObjectNames.OfMob(pc);
+            string subject = MonoBehaviourSingleton<InputManager>.GetInstance().isPartyGrouped
+                ? CommonTexts.PartyInSentence
+                : ObjectNames.OfMob(pc);
             ScreenReaderManager.SpeakInterrupt(ExplorationTexts.MovingSubjectTileDistTileTiles(subject, tileDist));
             ModLog.Debug($"[MapCursorState] Moving {subject} to cursor position {CursorPosition}");
         }
@@ -698,6 +720,7 @@ namespace Wasteland2AccessibilityMod.States
                     ScreenReaderManager.SpeakInterrupt(ExplorationTexts.ReturnedToParty);
                     AnnounceCurrentTile(detailed: false);
                 }
+
                 return;
             }
 
@@ -740,7 +763,8 @@ namespace Wasteland2AccessibilityMod.States
             else
             {
                 CursorGridId = new Vector3(naturalX, 0, naturalZ);
-                CursorPosition = new Vector3(naturalX * TileCoordinateSystem.SquareSize, worldPos.y, naturalZ * TileCoordinateSystem.SquareSize);
+                CursorPosition = new Vector3(naturalX * TileCoordinateSystem.SquareSize, worldPos.y,
+                    naturalZ * TileCoordinateSystem.SquareSize);
             }
 
             SnapCameraToCursor();
@@ -940,6 +964,7 @@ namespace Wasteland2AccessibilityMod.States
                     }
                 }
             }
+
             if (nexus != null && !nexus.isPC)
             {
                 // Same gate as the tile/scanner lists: hide undiscovered objects in
@@ -995,6 +1020,5 @@ namespace Wasteland2AccessibilityMod.States
             else
                 actions.Open(ExplorationTexts.ActionsForItems(ObjectNames.OfMob(pc), actions.Actions.Count));
         }
-
     }
 }

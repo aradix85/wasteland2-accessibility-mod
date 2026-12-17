@@ -10,7 +10,10 @@ namespace Wasteland2AccessibilityMod.States
     public class TargetMenu
     {
         private readonly CombatAim aim;
-        private readonly ActionMenu actions = new ActionMenu(FightTexts.TargetMenuClosed, repeatsChoice: true, sideways: false);
+
+        private readonly ActionMenu actions =
+            new ActionMenu(FightTexts.TargetMenuClosed, repeatsChoice: true, sideways: false);
+
         private readonly ListBrowser infoBrowser;
         private List<string> info = new List<string>();
         private bool showsInfo;
@@ -79,6 +82,7 @@ namespace Wasteland2AccessibilityMod.States
                 actions.Open(FightTexts.ActionsItems(actions.Actions.Count));
                 return;
             }
+
             infoBrowser.Index = 0;
             string first = CurrentInfo();
             ScreenReaderManager.SpeakInterrupt(FightTexts.InfoItems(info.Count, first));
@@ -131,6 +135,7 @@ namespace Wasteland2AccessibilityMod.States
                 else if (mt == MobTemplate.MobType.Synth) mobType = FightTexts.Synth;
                 else mobType = mt.ToString().ToLowerInvariant();
             }
+
             string nameEntry = name;
             if (!string.IsNullOrEmpty(mobType))
                 nameEntry += ", " + mobType;
@@ -164,7 +169,8 @@ namespace Wasteland2AccessibilityMod.States
                 string weapName = UITextExtractor.CleanText(
                     Language.Localize(weaponTemplate.displayName, false, false, string.Empty));
                 string rangeCategory = target.stats.GetAttackRangeString();
-                lines.Add(FightTexts.WeaponToDamageRange(weapName, weaponTemplate.minDamage, weaponTemplate.maxDamage, rangeCategory));
+                lines.Add(FightTexts.WeaponToDamageRange(weapName, weaponTemplate.minDamage, weaponTemplate.maxDamage,
+                    rangeCategory));
             }
 
             // AP and initiative
@@ -189,7 +195,8 @@ namespace Wasteland2AccessibilityMod.States
             Mob actor = CombatFacts.CurrentActor();
             if (actor != null)
             {
-                string distStr = TileCoordinateSystem.GetDistanceText(actor.transform.position, target.transform.position);
+                string distStr =
+                    TileCoordinateSystem.GetDistanceText(actor.transform.position, target.transform.position);
                 lines.Add(FightTexts.Distance(distStr));
 
                 // Height advantage — the exact +25/-15 hit bonus the active character
@@ -210,6 +217,7 @@ namespace Wasteland2AccessibilityMod.States
                         lines.Add(FightTexts.Effect(line));
                 }
             }
+
             return lines;
         }
     }

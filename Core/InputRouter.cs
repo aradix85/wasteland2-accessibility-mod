@@ -178,7 +178,7 @@ namespace Wasteland2AccessibilityMod.Core
         private static bool HistoryKeyPressed()
         {
             return Input.GetKeyDown(KeyCode.Backslash) &&
-                (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift));
+                   (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift));
         }
 
         private static bool SettingsKeyPressed()
@@ -210,8 +210,8 @@ namespace Wasteland2AccessibilityMod.Core
         private static bool IsTextEntryActive()
         {
             return KeywordEntryState.blockUIInput
-                || GenericMenuState.IsEditingTextField
-                || NGUITools.GetActive(UIInput.selection);
+                   || GenericMenuState.IsEditingTextField
+                   || NGUITools.GetActive(UIInput.selection);
         }
 
         /// <summary>
@@ -226,6 +226,7 @@ namespace Wasteland2AccessibilityMod.Core
                 if (states[i].IsActive)
                     return true;
             }
+
             return false;
         }
 

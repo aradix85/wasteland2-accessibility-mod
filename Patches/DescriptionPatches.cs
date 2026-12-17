@@ -44,7 +44,7 @@ namespace Wasteland2AccessibilityMod.Patches
                 // "Rangers" topic in AZ5_Howdy) reaches this log and nothing else. Skipping it
                 // here left that whole exchange silent while the drama waited it out.
                 if (Drama.isConversationOn && (textType == HUD_Controller.TextType.Conversation ||
-                    textType == HUD_Controller.TextType.Radio))
+                                               textType == HUD_Controller.TextType.Radio))
                 {
                     var emitting = BubbleTextInfo_EmitToTextWindow_Patch.CurrentEmit;
                     if (emitting == null || !emitting.isBarkText)

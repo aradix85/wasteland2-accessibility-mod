@@ -10,6 +10,7 @@ namespace Wasteland2AccessibilityMod.Helpers
     {
         private static readonly PrivateField<CombatAStar, Tiles> AreaTiles =
             new PrivateField<CombatAStar, Tiles>("fullMap");
+
         private static readonly PrivateField<CombatAStar, Tiles> FightTiles =
             new PrivateField<CombatAStar, Tiles>("map");
 

@@ -37,7 +37,13 @@ namespace Wasteland2AccessibilityMod.States
         internal static bool derivedStatsBrowsing;
 
         // Info browser — for I-key stat / trait descriptions (browsable line list)
-        private enum InfoMode { None, StatDescription, TraitDescription }
+        private enum InfoMode
+        {
+            None,
+            StatDescription,
+            TraitDescription
+        }
+
         private InfoMode infoMode = InfoMode.None;
         private List<string> infoLines = new List<string>();
         private int infoIndex = -1;
@@ -55,14 +61,19 @@ namespace Wasteland2AccessibilityMod.States
 
         private static readonly PrivateField<CharacterScreen, CharacterScreen.EditorPanel> PanelType =
             new PrivateField<CharacterScreen, CharacterScreen.EditorPanel>("panelType");
+
         private static readonly PrivateField<CharacterScreen, PC> CurrentPC =
             new PrivateField<CharacterScreen, PC>("currentPC");
+
         private static readonly PrivateField<CHA_TraitsPanel, List<CHA_TraitEditor>> TraitEditors =
             new PrivateField<CHA_TraitsPanel, List<CHA_TraitEditor>>("traitEditors");
+
         private static readonly PrivateField<CHA_AddCharacterPanel, List<CHA_PremadeCharacterEntry>> PremadeEntries =
             new PrivateField<CHA_AddCharacterPanel, List<CHA_PremadeCharacterEntry>>("entryList");
+
         private static readonly PrivateMethod<CharacterScreen> OnDoneClicked =
             new PrivateMethod<CharacterScreen>("OnDoneClicked", typeof(GameObject));
+
         private static readonly PrivateMethod<CHA_PartyPanel> OnPartyEntryClicked =
             new PrivateMethod<CHA_PartyPanel>("OnPartyEntryClicked", typeof(GameObject));
 
@@ -106,17 +117,22 @@ namespace Wasteland2AccessibilityMod.States
                     ScreenReaderManager.SpeakInterrupt(CharacterTexts.CancelledEditing);
                     return true;
                 }
+
                 if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
                 {
                     isEditingTextField = false;
                     blockUIInput = true;
                     string value = UIInput.selection != null ? UIInput.selection.value : "";
-                    ModLog.Debug($"[CharacterState] Exited editing (Enter), value='{value}', UIInput.selection={(UIInput.selection != null ? UIInput.selection.name : "null")}");
+                    ModLog.Debug(
+                        $"[CharacterState] Exited editing (Enter), value='{value}', UIInput.selection={(UIInput.selection != null ? UIInput.selection.name : "null")}");
                     if (UIInput.selection != null)
                         UIInput.selection.isSelected = false;
-                    ScreenReaderManager.SpeakInterrupt(!string.IsNullOrEmpty(value) ? CharacterTexts.Confirmed(value) : CommonTexts.Confirmed);
+                    ScreenReaderManager.SpeakInterrupt(!string.IsNullOrEmpty(value)
+                        ? CharacterTexts.Confirmed(value)
+                        : CommonTexts.Confirmed);
                     return true;
                 }
+
                 // Let all other keys pass through to the text field
                 return false;
             }
@@ -302,6 +318,7 @@ namespace Wasteland2AccessibilityMod.States
                         count++;
                 }
             }
+
             return count;
         }
 
@@ -567,17 +584,22 @@ namespace Wasteland2AccessibilityMod.States
             // Flavor panel inputs - add in logical order
             if (flavor != null)
             {
-                ModLog.Debug($"[CharacterState] FlavorPanel found: {flavor.name}, active={flavor.gameObject.activeInHierarchy}");
+                ModLog.Debug(
+                    $"[CharacterState] FlavorPanel found: {flavor.name}, active={flavor.gameObject.activeInHierarchy}");
                 if (flavor.nameInput != null)
                 {
-                    ModLog.Debug($"[CharacterState]   nameInput: {flavor.nameInput.name}, active={flavor.nameInput.gameObject.activeInHierarchy}");
+                    ModLog.Debug(
+                        $"[CharacterState]   nameInput: {flavor.nameInput.name}, active={flavor.nameInput.gameObject.activeInHierarchy}");
                     controlList.Add(flavor.nameInput.gameObject);
                 }
+
                 if (flavor.ageInput != null)
                 {
-                    ModLog.Debug($"[CharacterState]   ageInput: {flavor.ageInput.name}, active={flavor.ageInput.gameObject.activeInHierarchy}");
+                    ModLog.Debug(
+                        $"[CharacterState]   ageInput: {flavor.ageInput.name}, active={flavor.ageInput.gameObject.activeInHierarchy}");
                     controlList.Add(flavor.ageInput.gameObject);
                 }
+
                 if (flavor.ethnicityList != null)
                     controlList.Add(flavor.ethnicityList.gameObject);
                 if (flavor.religionList != null)
@@ -628,6 +650,7 @@ namespace Wasteland2AccessibilityMod.States
                 var found = FindChildRecursive(child, name);
                 if (found != null) return found;
             }
+
             return null;
         }
 
@@ -665,6 +688,7 @@ namespace Wasteland2AccessibilityMod.States
                     if (string.IsNullOrEmpty(text)) text = CharacterTexts.Previous;
                     return CharacterTexts.Button(text);
                 }
+
                 if (IsNextNavObject(charScreen, obj))
                 {
                     UILabel nextLbl = obj.GetComponentInChildren<UILabel>();
@@ -726,21 +750,24 @@ namespace Wasteland2AccessibilityMod.States
                     if (obj.name.Contains("Male") && !obj.name.Contains("Female"))
                     {
                         bool selected = CharacterScreen.instance != null &&
-                            CharacterScreen.instance.dossierPanel != null &&
-                            CharacterScreen.instance.dossierPanel.gender == Gender.Masculine;
+                                        CharacterScreen.instance.dossierPanel != null &&
+                                        CharacterScreen.instance.dossierPanel.gender == Gender.Masculine;
                         return selected ? CharacterTexts.MaleSelectedButton : CharacterTexts.MaleButton;
                     }
+
                     if (obj.name.Contains("Female"))
                     {
                         bool selected = CharacterScreen.instance != null &&
-                            CharacterScreen.instance.dossierPanel != null &&
-                            CharacterScreen.instance.dossierPanel.gender == Gender.Feminine;
+                                        CharacterScreen.instance.dossierPanel != null &&
+                                        CharacterScreen.instance.dossierPanel.gender == Gender.Feminine;
                         return selected ? CharacterTexts.FemaleSelectedButton : CharacterTexts.FemaleButton;
                     }
+
                     // Clean up generic button names: remove "Button" suffix
                     text = obj.name.Replace("Button", "").Replace("button", "").Trim();
                     if (string.IsNullOrEmpty(text)) text = obj.name;
                 }
+
                 return CharacterTexts.Button(text);
             }
 
@@ -788,7 +815,9 @@ namespace Wasteland2AccessibilityMod.States
                 if (string.IsNullOrEmpty(name)) name = CommonTexts.Unknown;
 
                 // Role/specialization
-                string role = entry.specializationLabel != null ? UITextExtractor.CleanText(entry.specializationLabel.text) : "";
+                string role = entry.specializationLabel != null
+                    ? UITextExtractor.CleanText(entry.specializationLabel.text)
+                    : "";
                 if (!string.IsNullOrEmpty(role))
                     parts.Add($"{name}, {role}");
                 else
@@ -852,8 +881,12 @@ namespace Wasteland2AccessibilityMod.States
         {
             try
             {
-                string name = entry.nameLabel != null ? UITextExtractor.CleanText(entry.nameLabel.text) : CommonTexts.Unknown;
-                string spec = entry.specializationLabel != null ? UITextExtractor.CleanText(entry.specializationLabel.text) : "";
+                string name = entry.nameLabel != null
+                    ? UITextExtractor.CleanText(entry.nameLabel.text)
+                    : CommonTexts.Unknown;
+                string spec = entry.specializationLabel != null
+                    ? UITextExtractor.CleanText(entry.specializationLabel.text)
+                    : "";
 
                 string result = name;
                 if (!string.IsNullOrEmpty(spec))
@@ -885,6 +918,7 @@ namespace Wasteland2AccessibilityMod.States
                     if (flavor.biographyInput == input) return CharacterTexts.BiographyPhrase;
                 }
             }
+
             return FindLabelText(obj);
         }
 
@@ -908,6 +942,7 @@ namespace Wasteland2AccessibilityMod.States
                     if (flavor.smokesList == popupList) return CharacterTexts.Cigarettes;
                 }
             }
+
             return FindLabelText(obj);
         }
 
@@ -951,7 +986,8 @@ namespace Wasteland2AccessibilityMod.States
             if (Input.GetKeyDown(KeyCode.Tab))
             {
                 string panelName = skillsFocused ? CharacterTexts.Skills : GetPanelDisplayName(lastPanelType);
-                ScreenReaderManager.SpeakInterrupt(CharacterTexts.PanelNameControlIndexOfCount(panelName, controlIndex, controlList.Count));
+                ScreenReaderManager.SpeakInterrupt(
+                    CharacterTexts.PanelNameControlIndexOfCount(panelName, controlIndex, controlList.Count));
                 return true;
             }
 
@@ -964,6 +1000,7 @@ namespace Wasteland2AccessibilityMod.States
                     JumpToControlEdge(toFirst: true);
                     return true;
                 }
+
                 if (Input.GetKeyDown(KeyCode.End))
                 {
                     JumpToControlEdge(toFirst: false);
@@ -983,6 +1020,7 @@ namespace Wasteland2AccessibilityMod.States
                 {
                     AnnounceCharacterSummary(screen);
                 }
+
                 return true;
             }
 
@@ -1007,6 +1045,7 @@ namespace Wasteland2AccessibilityMod.States
                         screen.OnBackClicked();
                         return true;
                     }
+
                     if (IsNextNavObject(screen, focused))
                     {
                         OnDoneClicked.Invoke(screen, new object[] { null });
@@ -1043,6 +1082,7 @@ namespace Wasteland2AccessibilityMod.States
                     controlList[controlIndex].SendMessage("OnClick", SendMessageOptions.DontRequireReceiver);
                     ModLog.Debug("[CharacterState] Activated button in UseDefaultParty");
                 }
+
                 return true;
             }
 
@@ -1078,6 +1118,7 @@ namespace Wasteland2AccessibilityMod.States
                         obj.SendMessage("OnClick", SendMessageOptions.DontRequireReceiver);
                     }
                 }
+
                 return true;
             }
 
@@ -1093,6 +1134,7 @@ namespace Wasteland2AccessibilityMod.States
                         ScreenReaderManager.SpeakInterrupt(announcement);
                     }
                 }
+
                 return true;
             }
 
@@ -1102,9 +1144,12 @@ namespace Wasteland2AccessibilityMod.States
                 if (controlIndex >= 0 && controlIndex < controlList.Count)
                 {
                     var partyEntry = controlList[controlIndex].GetComponent<CHA_PartyEntry>();
-                    if (partyEntry != null && partyEntry.infoContainer != null && partyEntry.infoContainer.activeInHierarchy)
+                    if (partyEntry != null && partyEntry.infoContainer != null &&
+                        partyEntry.infoContainer.activeInHierarchy)
                     {
-                        screen.partyPanel.OnDeleteCharacterClicked(partyEntry.deleteButton != null ? partyEntry.deleteButton.gameObject : controlList[controlIndex]);
+                        screen.partyPanel.OnDeleteCharacterClicked(partyEntry.deleteButton != null
+                            ? partyEntry.deleteButton.gameObject
+                            : controlList[controlIndex]);
                         ModLog.Debug("[CharacterState] Delete character requested");
                     }
                     else
@@ -1112,13 +1157,15 @@ namespace Wasteland2AccessibilityMod.States
                         ScreenReaderManager.SpeakInterrupt(CommonTexts.EmptySlot);
                     }
                 }
+
                 return true;
             }
 
             // S to start playing (shortcut)
             if (Input.GetKeyDown(KeyCode.S))
             {
-                if (screen.startPlayingButton != null && screen.startPlayingButton.gameObject.activeInHierarchy && screen.startPlayingButton.isEnabled)
+                if (screen.startPlayingButton != null && screen.startPlayingButton.gameObject.activeInHierarchy &&
+                    screen.startPlayingButton.isEnabled)
                 {
                     screen.startPlayingButton.gameObject.SendMessage("OnClick", SendMessageOptions.DontRequireReceiver);
                     ModLog.Debug("[CharacterState] Start playing via S key");
@@ -1127,6 +1174,7 @@ namespace Wasteland2AccessibilityMod.States
                 {
                     ScreenReaderManager.SpeakInterrupt(CharacterTexts.NotEnoughRangersToStart);
                 }
+
                 return true;
             }
 
@@ -1151,6 +1199,7 @@ namespace Wasteland2AccessibilityMod.States
                         entry.selectCallback(entry);
                     }
                 }
+
                 return true;
             }
 
@@ -1165,6 +1214,7 @@ namespace Wasteland2AccessibilityMod.States
                         ModLog.Debug("[CharacterState] Added premade character");
                     }
                 }
+
                 return true;
             }
 
@@ -1179,6 +1229,7 @@ namespace Wasteland2AccessibilityMod.States
                     else
                         ScreenReaderManager.SpeakInterrupt(CharacterTexts.NoBiographyAvailable);
                 }
+
                 return true;
             }
 
@@ -1239,7 +1290,8 @@ namespace Wasteland2AccessibilityMod.States
             }
 
             // F to toggle back to attributes (only if we're in the attributes panel with skills focused)
-            if ((PageKeyPressed || Input.GetKeyDown(KeyCode.F)) && lastPanelType == CharacterScreen.EditorPanel.Attributes)
+            if ((PageKeyPressed || Input.GetKeyDown(KeyCode.F)) &&
+                lastPanelType == CharacterScreen.EditorPanel.Attributes)
             {
                 skillsFocused = false;
                 BuildControlList(screen, lastPanelType);
@@ -1248,6 +1300,7 @@ namespace Wasteland2AccessibilityMod.States
                     controlIndex = 0;
                     SelectControl(controlList[0]);
                 }
+
                 ScreenReaderManager.SpeakInterrupt(CharacterTexts.Attributes);
                 AnnounceCurrentControl(interrupt: false);
                 return true;
@@ -1312,6 +1365,7 @@ namespace Wasteland2AccessibilityMod.States
                         return true;
                     }
                 }
+
                 return true;
             }
 
@@ -1328,7 +1382,8 @@ namespace Wasteland2AccessibilityMod.States
                         blockUIInput = false;
                         input.isSelected = true;
                         string label = GetInputFieldLabel(obj, input);
-                        ModLog.Debug($"[CharacterState] Entered editing mode: label='{label}', UIInput.selection={(UIInput.selection != null ? UIInput.selection.name : "null")}, isSelected={input.isSelected}, blockUIInput={blockUIInput}");
+                        ModLog.Debug(
+                            $"[CharacterState] Entered editing mode: label='{label}', UIInput.selection={(UIInput.selection != null ? UIInput.selection.name : "null")}, isSelected={input.isSelected}, blockUIInput={blockUIInput}");
                         ScreenReaderManager.SpeakInterrupt(CharacterTexts.EditingPressEnterToConfirm(label));
                     }
                     else
@@ -1336,6 +1391,7 @@ namespace Wasteland2AccessibilityMod.States
                         obj.SendMessage("OnClick", SendMessageOptions.DontRequireReceiver);
                     }
                 }
+
                 return true;
             }
 
@@ -1364,6 +1420,7 @@ namespace Wasteland2AccessibilityMod.States
                 {
                     controlList[controlIndex].SendMessage("OnClick", SendMessageOptions.DontRequireReceiver);
                 }
+
                 return true;
             }
 
@@ -1380,9 +1437,11 @@ namespace Wasteland2AccessibilityMod.States
             int current = 0;
             if (screen.skillPanel.combatGrid != null && screen.skillPanel.combatGrid.gameObject.activeInHierarchy)
                 current = 0;
-            else if (screen.skillPanel.knowledgeGrid != null && screen.skillPanel.knowledgeGrid.gameObject.activeInHierarchy)
+            else if (screen.skillPanel.knowledgeGrid != null &&
+                     screen.skillPanel.knowledgeGrid.gameObject.activeInHierarchy)
                 current = 1;
-            else if (screen.skillPanel.generalGrid != null && screen.skillPanel.generalGrid.gameObject.activeInHierarchy)
+            else if (screen.skillPanel.generalGrid != null &&
+                     screen.skillPanel.generalGrid.gameObject.activeInHierarchy)
                 current = 2;
 
             int newCategory = (current + direction + 3) % 3;
@@ -1615,7 +1674,12 @@ namespace Wasteland2AccessibilityMod.States
             if (Input.GetKeyDown(KeyCode.UpArrow))
             {
                 infoIndex--;
-                if (infoIndex < 0) { infoIndex = infoLines.Count - 1; if (infoLines.Count > 1) MenuCue.PlayWrap(); }
+                if (infoIndex < 0)
+                {
+                    infoIndex = infoLines.Count - 1;
+                    if (infoLines.Count > 1) MenuCue.PlayWrap();
+                }
+
                 AnnounceInfoLine();
                 return true;
             }
@@ -1623,7 +1687,12 @@ namespace Wasteland2AccessibilityMod.States
             if (Input.GetKeyDown(KeyCode.DownArrow))
             {
                 infoIndex++;
-                if (infoIndex >= infoLines.Count) { infoIndex = 0; if (infoLines.Count > 1) MenuCue.PlayWrap(); }
+                if (infoIndex >= infoLines.Count)
+                {
+                    infoIndex = 0;
+                    if (infoLines.Count > 1) MenuCue.PlayWrap();
+                }
+
                 AnnounceInfoLine();
                 return true;
             }

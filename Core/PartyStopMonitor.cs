@@ -69,8 +69,17 @@ namespace Wasteland2AccessibilityMod.Core
 
         public static void Tick()
         {
-            if (!ModConfig.AnnouncePartyStopped) { Reset(); return; }
-            if (!MonoBehaviourSingleton<Game>.HasInstance()) { Reset(); return; }
+            if (!ModConfig.AnnouncePartyStopped)
+            {
+                Reset();
+                return;
+            }
+
+            if (!MonoBehaviourSingleton<Game>.HasInstance())
+            {
+                Reset();
+                return;
+            }
 
             Game game = MonoBehaviourSingleton<Game>.GetInstance();
 
@@ -106,7 +115,11 @@ namespace Wasteland2AccessibilityMod.Core
         private static void TickWorldMap()
         {
             WorldMapParty party = WorldMapParty.Instance;
-            if (party == null) { ResetWorldMap(); return; }
+            if (party == null)
+            {
+                ResetWorldMap();
+                return;
+            }
 
             bool movingNow = party.HasPath;
             if (movingNow)
@@ -138,7 +151,11 @@ namespace Wasteland2AccessibilityMod.Core
         private static void TickExploration(Game game)
         {
             var party = game.party;
-            if (party == null) { ResetExploration(); return; }
+            if (party == null)
+            {
+                ResetExploration();
+                return;
+            }
 
             bool grouped = MonoBehaviourSingleton<InputManager>.HasInstance() &&
                            MonoBehaviourSingleton<InputManager>.GetInstance().isPartyGrouped;
@@ -227,10 +244,16 @@ namespace Wasteland2AccessibilityMod.Core
                 bool present = false;
                 for (int i = 0; i < party.Count; i++)
                 {
-                    if (party[i] != null && party[i].GetInstanceID() == id) { present = true; break; }
+                    if (party[i] != null && party[i].GetInstanceID() == id)
+                    {
+                        present = true;
+                        break;
+                    }
                 }
+
                 if (!present) staleIds.Add(id);
             }
+
             for (int i = 0; i < staleIds.Count; i++)
             {
                 wasMoving.Remove(staleIds[i]);

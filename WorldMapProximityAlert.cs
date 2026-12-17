@@ -93,7 +93,8 @@ namespace Wasteland2AccessibilityMod
 
             if (highestLevel == 0) return "";
 
-            string severity = highestLevel >= 3 ? WorldMapTexts.Lethal : highestLevel == 2 ? WorldMapTexts.High : WorldMapTexts.Low;
+            string severity = highestLevel >= 3 ? WorldMapTexts.Lethal :
+                highestLevel == 2 ? WorldMapTexts.High : WorldMapTexts.Low;
             return WorldMapTexts.WarningPathCrossesLevelRadiation(highestLevel, severity, cloudDirection);
         }
 
@@ -222,7 +223,8 @@ namespace Wasteland2AccessibilityMod
                 {
                     // Entered radiation cloud
                     insideRadiationClouds.Add(id);
-                    string severity = cloud.radiationLevel >= 3 ? WorldMapTexts.Lethal : cloud.radiationLevel == 2 ? WorldMapTexts.High : WorldMapTexts.Low;
+                    string severity = cloud.radiationLevel >= 3 ? WorldMapTexts.Lethal :
+                        cloud.radiationLevel == 2 ? WorldMapTexts.High : WorldMapTexts.Low;
                     alerts.Add(WorldMapTexts.EnteringLevelRadiationZone(cloud.radiationLevel, severity));
                 }
                 else if (!inCloud && wasInCloud)
@@ -282,6 +284,7 @@ namespace Wasteland2AccessibilityMod
                         break;
                     }
                 }
+
                 if (!found)
                     toRemove.Add(kvp.Key);
             }
@@ -349,7 +352,13 @@ namespace Wasteland2AccessibilityMod
             {
                 float t1 = (minX - a.x) / dx;
                 float t2 = (maxX - a.x) / dx;
-                if (t1 > t2) { float tmp = t1; t1 = t2; t2 = tmp; }
+                if (t1 > t2)
+                {
+                    float tmp = t1;
+                    t1 = t2;
+                    t2 = tmp;
+                }
+
                 tMin = Mathf.Max(tMin, t1);
                 tMax = Mathf.Min(tMax, t2);
                 if (tMin > tMax) return false;
@@ -364,7 +373,13 @@ namespace Wasteland2AccessibilityMod
             {
                 float t1 = (minZ - a.z) / dz;
                 float t2 = (maxZ - a.z) / dz;
-                if (t1 > t2) { float tmp = t1; t1 = t2; t2 = tmp; }
+                if (t1 > t2)
+                {
+                    float tmp = t1;
+                    t1 = t2;
+                    t2 = tmp;
+                }
+
                 tMin = Mathf.Max(tMin, t1);
                 tMax = Mathf.Min(tMax, t2);
                 if (tMin > tMax) return false;
@@ -372,6 +387,5 @@ namespace Wasteland2AccessibilityMod
 
             return true;
         }
-
     }
 }

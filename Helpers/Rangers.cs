@@ -76,12 +76,15 @@ namespace Wasteland2AccessibilityMod.Helpers
                 ObjectNames.OfMob(pc),
                 NameTexts.OfHealth(Mathf.RoundToInt(pc.curHP), Mathf.RoundToInt(pc.stats.GetMaxHP()))
             };
-            if (pc.healthState != PC.HealthState.Healthy) parts.Add(PrefabNames.Describe(pc.healthState.ToString()).ToLowerInvariant());
+            if (pc.healthState != PC.HealthState.Healthy)
+                parts.Add(PrefabNames.Describe(pc.healthState.ToString()).ToLowerInvariant());
             foreach (var effect in pc.pcTemplate.statusEffects)
             {
                 if (effect != null && !string.IsNullOrEmpty(effect.displayName))
-                    parts.Add(UITextExtractor.CleanText(Language.Localize(effect.displayName, false, false, string.Empty)));
+                    parts.Add(UITextExtractor.CleanText(Language.Localize(effect.displayName, false, false,
+                        string.Empty)));
             }
+
             if (pc.CanLevelUp(ignoreHealthState: true)) parts.Add(NameTexts.LevelUpAvailable);
             return string.Join(", ", parts.ToArray());
         }

@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using UnityEngine;
 using Wasteland2AccessibilityMod.Helpers;
 
 namespace Wasteland2AccessibilityMod
@@ -38,14 +37,14 @@ namespace Wasteland2AccessibilityMod
         internal static bool HasVoice(Bubble bubble)
         {
             return !string.IsNullOrEmpty(bubble.audioName) && bubble.audioName != "__" &&
-                AudioManager.IsValidAudioID(bubble.audioName);
+                   AudioManager.IsValidAudioID(bubble.audioName);
         }
 
         /// <summary>It describes someone or something in a conversation; nobody says it.</summary>
         internal static bool IsDescription(Bubble bubble)
         {
             return bubble.textKind == BubbleTextKind.DescConversation ||
-                bubble.textKind == BubbleTextKind.DescPercConversation;
+                   bubble.textKind == BubbleTextKind.DescPercConversation;
         }
 
         public static bool IsVoiceoverPlaying()

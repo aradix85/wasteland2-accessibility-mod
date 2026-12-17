@@ -17,7 +17,7 @@ namespace Wasteland2AccessibilityMod.States
             if (pc == null) return;
 
             bool isThinking = pc.combatActionState == Mob.CombatActionState.THINKING
-                           || pc.combatActionState == Mob.CombatActionState.STARTED;
+                              || pc.combatActionState == Mob.CombatActionState.STARTED;
 
             // --- Reload / Unjam ---
             if (pc.IsJammed())
@@ -64,10 +64,7 @@ namespace Wasteland2AccessibilityMod.States
                     Label = FightTexts.SwapWeapons(string.IsNullOrEmpty(weaponInfo), weaponInfo),
                     Status = FightTexts.Number0Ap,
                     IsEnabled = isThinking,
-                    Execute = () =>
-                    {
-                        MonoBehaviourSingleton<InputManager>.GetInstance().OnSwapWeaponsClicked(pc);
-                    }
+                    Execute = () => { MonoBehaviourSingleton<InputManager>.GetInstance().OnSwapWeaponsClicked(pc); }
                 });
             }
 
@@ -76,8 +73,8 @@ namespace Wasteland2AccessibilityMod.States
                 bool isCrouching = pc.isCrouching;
                 int stanceAP = pc.stats.GetActionPointsToChangeStance();
                 bool canChangeStance = isThinking
-                    && pc.combatActionPointsRemaining >= stanceAP
-                    && !pc.IsInCover();
+                                       && pc.combatActionPointsRemaining >= stanceAP
+                                       && !pc.IsInCover();
                 actions.Add(new MenuAction
                 {
                     Label = isCrouching ? CommonTexts.StandUp : CommonTexts.Crouch,
@@ -97,9 +94,9 @@ namespace Wasteland2AccessibilityMod.States
             {
                 int ambushAP = pc.stats.GetActionPointsToAmbush();
                 bool canAmbush = isThinking
-                    && pc.combatActionPointsRemaining >= ambushAP
-                    && !pc.IsOutOfAmmo()
-                    && !pc.IsJammed();
+                                 && pc.combatActionPointsRemaining >= ambushAP
+                                 && !pc.IsOutOfAmmo()
+                                 && !pc.IsJammed();
                 actions.Add(new MenuAction
                 {
                     Label = FightTexts.Ambush,
@@ -121,7 +118,7 @@ namespace Wasteland2AccessibilityMod.States
                 bool notOutOfAmmo = !pc.IsOutOfAmmo();
                 int attackAP = pc.GetActionPointsToAttack();
                 bool canFreeAim = isThinking && hasRangedWeapon && notJammed && notOutOfAmmo
-                    && pc.combatActionPointsRemaining >= attackAP;
+                                  && pc.combatActionPointsRemaining >= attackAP;
 
                 if (hasRangedWeapon)
                 {
@@ -131,10 +128,7 @@ namespace Wasteland2AccessibilityMod.States
                         Label = FightTexts.FreeAim,
                         Status = FightTexts.AttackAPAp(attackAP),
                         IsEnabled = canFreeAim,
-                        Execute = () =>
-                        {
-                            aim.Enter(capturedPC);
-                        }
+                        Execute = () => { aim.Enter(capturedPC); }
                     });
                 }
                 else
@@ -151,12 +145,10 @@ namespace Wasteland2AccessibilityMod.States
                         actions.Add(new MenuAction
                         {
                             Label = label,
-                            Status = FightTexts.ApBlastRadius(attackAP, TileCoordinateSystem.GetRangeText(AoeAimHelper.GetBlastRadius(pc))),
+                            Status = FightTexts.ApBlastRadius(attackAP,
+                                TileCoordinateSystem.GetRangeText(AoeAimHelper.GetBlastRadius(pc))),
                             IsEnabled = isThinking && pc.combatActionPointsRemaining >= attackAP,
-                            Execute = () =>
-                            {
-                                aim.Enter(capturedPC);
-                            }
+                            Execute = () => { aim.Enter(capturedPC); }
                         });
                     }
                 }
@@ -174,8 +166,8 @@ namespace Wasteland2AccessibilityMod.States
 
                 int itemAP = usableTemplate.actionPoints;
                 bool canUse = isThinking
-                    && pc.combatActionPointsRemaining >= itemAP
-                    && usableTemplate.CanUse(pc);
+                              && pc.combatActionPointsRemaining >= itemAP
+                              && usableTemplate.CanUse(pc);
 
                 string itemName = UITextExtractor.CleanText(
                     Language.Localize(item.template.displayName, false, false, string.Empty));
@@ -196,10 +188,7 @@ namespace Wasteland2AccessibilityMod.States
                     Label = label,
                     Status = status,
                     IsEnabled = canUse,
-                    Execute = () =>
-                    {
-                        items.Enter(capturedItem, capturedPC);
-                    }
+                    Execute = () => { items.Enter(capturedItem, capturedPC); }
                 });
             }
 
@@ -210,10 +199,7 @@ namespace Wasteland2AccessibilityMod.States
                     Label = FightTexts.EndTurn,
                     Status = FightTexts.ApRemaining(pc.combatActionPointsRemaining),
                     IsEnabled = isThinking,
-                    Execute = () =>
-                    {
-                        MonoBehaviourSingleton<CombatManager>.GetInstance().EndCurrentTurn();
-                    }
+                    Execute = () => { MonoBehaviourSingleton<CombatManager>.GetInstance().EndCurrentTurn(); }
                 });
             }
         }

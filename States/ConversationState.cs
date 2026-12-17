@@ -1,4 +1,3 @@
-using System.Collections;
 using System.Collections.Generic;
 using MelonLoader;
 using UnityEngine;
@@ -146,7 +145,7 @@ namespace Wasteland2AccessibilityMod.States
                 if (!Drama.isConversationOn) return false;
                 if (!MonoBehaviourSingleton<ConversationHUD>.HasInstance()) return false;
                 return DramaGUI.waitState == DramaGUI.WaitState.None ||
-                    (DramaGUI.waitState == DramaGUI.WaitState.ForInput && IsAwaitingAdvance());
+                       (DramaGUI.waitState == DramaGUI.WaitState.ForInput && IsAwaitingAdvance());
             }
         }
 
@@ -288,7 +287,12 @@ namespace Wasteland2AccessibilityMod.States
             if (Input.GetKeyDown(KeyCode.UpArrow))
             {
                 selectedIndex--;
-                if (selectedIndex < 0) { selectedIndex = currentOptions.Count - 1; if (currentOptions.Count > 1) MenuCue.PlayWrap(); }
+                if (selectedIndex < 0)
+                {
+                    selectedIndex = currentOptions.Count - 1;
+                    if (currentOptions.Count > 1) MenuCue.PlayWrap();
+                }
+
                 AnnounceCurrentOption();
                 InputSuppressor.ShouldSuppressUINavigation = true;
                 return true;
@@ -416,7 +420,8 @@ namespace Wasteland2AccessibilityMod.States
             List<ConversationOption> goodbyes = currentOptions.FindAll(option => option.IsGoodbye);
             currentOptions.RemoveAll(option => option.IsGoodbye);
             if (IsManualKeywordInputAvailable(hud))
-                currentOptions.Add(new ConversationOption { DisplayText = ConversationTexts.EnterAKeywordOrPassword, IsKeywordEntry = true });
+                currentOptions.Add(new ConversationOption
+                    { DisplayText = ConversationTexts.EnterAKeywordOrPassword, IsKeywordEntry = true });
             currentOptions.AddRange(goodbyes);
 
             // Clamp selected index to valid range
@@ -424,6 +429,7 @@ namespace Wasteland2AccessibilityMod.States
             {
                 selectedIndex = currentOptions.Count - 1;
             }
+
             if (selectedIndex < 0 && currentOptions.Count > 0)
             {
                 selectedIndex = 0;
@@ -461,7 +467,8 @@ namespace Wasteland2AccessibilityMod.States
                 lastLoadingAnnounceTime = now;
                 lastHintText = text;
                 ScreenReaderManager.SpeakInterrupt(text);
-                ModLog.Debug($"[ConversationState] Hint '{text}' (waitState={DramaGUI.waitState}, clickToContinue={IsAwaitingAdvance()})");
+                ModLog.Debug(
+                    $"[ConversationState] Hint '{text}' (waitState={DramaGUI.waitState}, clickToContinue={IsAwaitingAdvance()})");
             }
         }
 

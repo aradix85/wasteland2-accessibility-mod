@@ -37,6 +37,7 @@ namespace Wasteland2AccessibilityMod.States
             Equipment,
             Backpack,
             ContainerItems,
+
             // Ranger Locker only: the selected ranger's backpack, shown alongside the
             // locker by PopupLootDropoffMenu so items can go IN as well as out.
             PlayerItems
@@ -44,6 +45,7 @@ namespace Wasteland2AccessibilityMod.States
 
         // Current state
         private NavigationZone currentZone;
+
         // True only for a rebuild caused by something OTHER than the user's own action here,
         // which is the only case that should speak an unprompted notice.
         private bool announceExternalChange;
@@ -83,10 +85,13 @@ namespace Wasteland2AccessibilityMod.States
 
         private static readonly PrivateMethod<INV_DragDropItem> OpenContextMenu =
             new PrivateMethod<INV_DragDropItem>("OpenContextMenu");
+
         private static readonly PrivateField<CharacterInfoMenu, PC> SheetPC =
             new PrivateField<CharacterInfoMenu, PC>("currentPC");
+
         private static readonly PrivateField<PopupInventoryMenu, PC> LootingPC =
             new PrivateField<PopupInventoryMenu, PC>("pcSelected");
+
         private static readonly PrivateMethod<InventoryContainer> SetFilter =
             new PrivateMethod<InventoryContainer>("SetFilter", typeof(InventoryFilter));
 
@@ -154,7 +159,7 @@ namespace Wasteland2AccessibilityMod.States
             {
                 // Already dirty: an action in this screen asked for it.
                 announceExternalChange = !isDirty &&
-                    Time.realtimeSinceStartup - lastSelfInitiatedRebuild > SELF_CHANGE_GRACE;
+                                         Time.realtimeSinceStartup - lastSelfInitiatedRebuild > SELF_CHANGE_GRACE;
                 isDirty = true;
             }
 
@@ -204,7 +209,8 @@ namespace Wasteland2AccessibilityMod.States
             RebuildFromTop();
 
             // Only a Ranger Locker also takes things.
-            ScreenReaderManager.SpeakInterrupt(!loot ? CommonTexts.Inventory : GetDropoffMenu() == null ? CommonTexts.Loot
+            ScreenReaderManager.SpeakInterrupt(!loot ? CommonTexts.Inventory
+                : GetDropoffMenu() == null ? CommonTexts.Loot
                 : ItemTexts.RangerLockerLeftOrRight);
 
             // The first item at once, so that no key is needed to know what is there. The window of a
@@ -267,6 +273,7 @@ namespace Wasteland2AccessibilityMod.States
                 SwitchCharacterInfoTab(-1);
                 return true;
             }
+
             if (Input.GetKeyDown(KeyCode.PageDown))
             {
                 SwitchCharacterInfoTab(1);
@@ -295,6 +302,7 @@ namespace Wasteland2AccessibilityMod.States
                 SwitchContainer(-1);
                 return true;
             }
+
             if (Input.GetKeyDown(KeyCode.RightArrow))
             {
                 SwitchContainer(1);
@@ -589,8 +597,17 @@ namespace Wasteland2AccessibilityMod.States
 
             int newIdx = currentIdx + direction;
             bool wrapped = false;
-            if (newIdx < 0) { newIdx = stopCount - 1; wrapped = true; }
-            else if (newIdx >= stopCount) { newIdx = 0; wrapped = true; }
+            if (newIdx < 0)
+            {
+                newIdx = stopCount - 1;
+                wrapped = true;
+            }
+            else if (newIdx >= stopCount)
+            {
+                newIdx = 0;
+                wrapped = true;
+            }
+
             if (wrapped) MenuCue.PlayWrap();
 
             if (hasBackpack && newIdx == backpackIdx)
@@ -617,6 +634,7 @@ namespace Wasteland2AccessibilityMod.States
                     Language.Localize(pc.pcTemplate.displayName, false, false, string.Empty));
                 if (!string.IsNullOrEmpty(name)) return ItemTexts.SBackpack(name);
             }
+
             return ItemTexts.YourBackpack;
         }
 
@@ -627,6 +645,7 @@ namespace Wasteland2AccessibilityMod.States
                 ScreenReaderManager.SpeakInterrupt(zoneLabel + ", " + EmptyMessage);
                 return;
             }
+
             ScreenReaderManager.SpeakInterrupt(ItemTexts.ZoneLabelCountItemItems(zoneLabel, entries.Count));
             AnnounceCurrent(interrupt: false);
         }
@@ -657,6 +676,7 @@ namespace Wasteland2AccessibilityMod.States
                     ScreenReaderManager.SpeakInterrupt(ItemTexts.NoItemSelected);
                     return;
                 }
+
                 item.AttemptToEquip(false);
                 isDirty = true;
                 ModLog.Debug("[InventoryState] Attempted to equip item");
@@ -868,10 +888,12 @@ namespace Wasteland2AccessibilityMod.States
             // backpack the deposit zone is showing.
             PC actual = GetCurrentPC();
             string actualName = actual != null && actual.pcTemplate != null
-                ? UITextExtractor.CleanText(Language.Localize(actual.pcTemplate.displayName, false, false, string.Empty))
+                ? UITextExtractor.CleanText(
+                    Language.Localize(actual.pcTemplate.displayName, false, false, string.Empty))
                 : null;
             string requestedName = requested != null && requested.pcTemplate != null
-                ? UITextExtractor.CleanText(Language.Localize(requested.pcTemplate.displayName, false, false, string.Empty))
+                ? UITextExtractor.CleanText(Language.Localize(requested.pcTemplate.displayName, false, false,
+                    string.Empty))
                 : ItemTexts.PartyMember(index);
 
             if (actual != null && requested != null && actual != requested)
@@ -932,7 +954,8 @@ namespace Wasteland2AccessibilityMod.States
             PC pc = GetCurrentPC();
 
             // "Equipped in: X" — only when the focused element is an equipment slot.
-            string equippedSlotName = Current is INV_EquipmentSlot focusedSlot ? GetSlotName(focusedSlot.equipmentSlot) : null;
+            string equippedSlotName =
+                Current is INV_EquipmentSlot focusedSlot ? GetSlotName(focusedSlot.equipmentSlot) : null;
 
             // Comparison vs the equipped item — suppressed when the focused item is itself
             // equipped (Equipment zone), matching the prior behaviour.
@@ -1015,6 +1038,7 @@ namespace Wasteland2AccessibilityMod.States
                         return $"{GetSlotName(slot.equipmentSlot)}: {itemAnnouncement}";
                     }
                 }
+
                 return ItemTexts.Empty(GetSlotName(slot.equipmentSlot));
             }
 
@@ -1025,6 +1049,7 @@ namespace Wasteland2AccessibilityMod.States
                 {
                     return InventoryFormatting.FormatItemAnnouncement(item, detailed: true);
                 }
+
                 return ItemTexts.EmptyItem;
             }
 

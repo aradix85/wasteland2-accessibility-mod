@@ -11,6 +11,7 @@ namespace Wasteland2AccessibilityMod
     public class AudioAwareAnnouncementManager
     {
         private static AudioAwareAnnouncementManager _instance;
+
         public static AudioAwareAnnouncementManager Instance
         {
             get
@@ -19,6 +20,7 @@ namespace Wasteland2AccessibilityMod
                 {
                     _instance = new AudioAwareAnnouncementManager();
                 }
+
                 return _instance;
             }
         }
@@ -61,7 +63,8 @@ namespace Wasteland2AccessibilityMod
                 conversationEndTime = Time.time;
                 if (announcementQueue.Count > 0)
                 {
-                    ModLog.Debug($"[AudioAware] Conversation ended - will speak {announcementQueue.Count} queued announcement(s) after short delay");
+                    ModLog.Debug(
+                        $"[AudioAware] Conversation ended - will speak {announcementQueue.Count} queued announcement(s) after short delay");
                 }
             }
 
@@ -122,7 +125,7 @@ namespace Wasteland2AccessibilityMod
             if (bubbles.Count == 0)
             {
                 return (Drama.isConversationOn || Drama.isCutsceneOn)
-                    && Time.time - conversationStartTime < CONVERSATION_GRACE_PERIOD;
+                       && Time.time - conversationStartTime < CONVERSATION_GRACE_PERIOD;
             }
 
             // Calls from bystanders and the radio do not hold anything up.
@@ -152,6 +155,7 @@ namespace Wasteland2AccessibilityMod
                     ScreenReaderManager.SpeakDirect(text, interrupt);
                     ModLog.Debug($"[AudioAware] Speaking immediately (no voiceover): {text}");
                 }
+
                 return;
             }
 

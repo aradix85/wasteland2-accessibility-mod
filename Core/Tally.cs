@@ -16,8 +16,10 @@ namespace Wasteland2AccessibilityMod.Core
                     counts[name] = 0;
                     order.Add(name);
                 }
+
                 counts[name]++;
             }
+
             return order.ConvertAll(name => counts[name] > 1 ? counts[name] + " " + name : name);
         }
     }

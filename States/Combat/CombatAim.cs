@@ -34,7 +34,8 @@ namespace Wasteland2AccessibilityMod.States
         /// <summary>Rockets are fired, everything else with a blast is thrown.</summary>
         public static string Verb(PC pc, bool capitalized = false)
         {
-            if (pc.stats.GetWeaponType() == WeaponType.RPG) return capitalized ? FightTexts.Fire : FightTexts.FireInSentence;
+            if (pc.stats.GetWeaponType() == WeaponType.RPG)
+                return capitalized ? FightTexts.Fire : FightTexts.FireInSentence;
             return capitalized ? FightTexts.Throw : FightTexts.ThrowInSentence;
         }
 
@@ -61,7 +62,8 @@ namespace Wasteland2AccessibilityMod.States
                     // movable, so the user can pull the blast back to a tile they can reach.
                     string opening = AoeAimHelper.IsInThrowRange(user, cursor.CursorPosition)
                         ? AoeAimHelper.SummarizeBlast(user, cursor.CursorPosition).Describe(ObjectNames.OfMob(user))
-                        : FightTexts.OutOfRangeBlastRadius(verb, TileCoordinateSystem.GetRangeText(AoeAimHelper.GetBlastRadius(user)));
+                        : FightTexts.OutOfRangeBlastRadius(verb,
+                            TileCoordinateSystem.GetRangeText(AoeAimHelper.GetBlastRadius(user)));
 
                     ScreenReaderManager.SpeakInterrupt(
                         FightTexts.AimingAtEnterToArrows(ObjectNames.OfMob(aimedAt), opening, verb));
@@ -69,7 +71,8 @@ namespace Wasteland2AccessibilityMod.States
                 }
 
                 ScreenReaderManager.SpeakInterrupt(
-                    FightTexts.AreaAttackBlastRadiusMove(TileCoordinateSystem.GetRangeText(AoeAimHelper.GetBlastRadius(user))));
+                    FightTexts.AreaAttackBlastRadiusMove(
+                        TileCoordinateSystem.GetRangeText(AoeAimHelper.GetBlastRadius(user))));
                 return;
             }
 
@@ -128,6 +131,7 @@ namespace Wasteland2AccessibilityMod.States
                     ScreenReaderManager.SpeakInterrupt(FightTexts.IsOutOfRange(tName));
                     return;
                 }
+
                 if (!User.TargetVisible(target))
                 {
                     ScreenReaderManager.SpeakInterrupt(FightTexts.NoLineOfSightTo(tName));
@@ -242,7 +246,8 @@ namespace Wasteland2AccessibilityMod.States
             // (InputManager.cs:2029). Both matter: props routinely put the collider on a
             // child or sibling and point at the real Targetable indirectly, so a plain parent
             // walk finds nothing and free aim would fall through to a ground miss.
-            var destructibles = FreeAimHelper.FindDestructiblesAt(cursor.CursorPosition, GridCursorState.TileMatchRadius);
+            var destructibles =
+                FreeAimHelper.FindDestructiblesAt(cursor.CursorPosition, GridCursorState.TileMatchRadius);
             if (destructibles.Count > 0)
             {
                 ModLog.Debug($"[Combat] free-aim target: {destructibles[0].name} hp={destructibles[0].curHP}");

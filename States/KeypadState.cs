@@ -26,8 +26,10 @@ namespace Wasteland2AccessibilityMod.States
         public static bool Active;
 
         private KeypadMenu cachedMenu;
+
         private static readonly PrivateField<KeypadMenu, string> CurrentValue =
             new PrivateField<KeypadMenu, string>("currentValue");
+
         private static readonly PrivateMethod<KeypadMenu> AddToValue =
             new PrivateMethod<KeypadMenu>("AddToValue", typeof(int));
 

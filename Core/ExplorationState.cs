@@ -106,7 +106,8 @@ namespace Wasteland2AccessibilityMod.Core
             }
 
             // Announce party scrap (Shift+'); without Shift it is the game's key to stand up
-            if (Input.GetKeyDown(KeyCode.Quote) && (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)))
+            if (Input.GetKeyDown(KeyCode.Quote) &&
+                (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)))
             {
                 AnnouncePartyScrap();
                 return true;
@@ -234,7 +235,8 @@ namespace Wasteland2AccessibilityMod.Core
                     // Check if interaction is blocked (e.g. perception-gated objects)
                     if (nexus.drama.bInstigateBlocked)
                     {
-                        ModLog.Debug($"[ExplorationState] Interaction blocked on {nexus.name} (bInstigateBlocked=true)");
+                        ModLog.Debug(
+                            $"[ExplorationState] Interaction blocked on {nexus.name} (bInstigateBlocked=true)");
                         ScreenReaderManager.SpeakInterrupt(ExplorationTexts.CannotInteractWith(nexus.name));
                         return;
                     }
@@ -291,8 +293,10 @@ namespace Wasteland2AccessibilityMod.Core
                     ItemInstance item = member.inventory.inventory.GetInstanceOfTemplate(acceptor.desiredItemTemplate);
                     if (item != null)
                     {
-                        ModLog.Debug($"[Accessibility] Using item '{item.template.displayName}' from {member.name} on {nexus.name}");
-                        ScreenReaderManager.SpeakInterrupt(ExplorationTexts.UsingOn(item.template.displayName, nexus.name));
+                        ModLog.Debug(
+                            $"[Accessibility] Using item '{item.template.displayName}' from {member.name} on {nexus.name}");
+                        ScreenReaderManager.SpeakInterrupt(ExplorationTexts.UsingOn(item.template.displayName,
+                            nexus.name));
 
                         // Set up the use-item ASI state (this sets ASI name to "useItem")
                         UseASIManager.SetActiveASIItem(item, member);
@@ -308,9 +312,10 @@ namespace Wasteland2AccessibilityMod.Core
                         // Instigate(pc, "useItem", item) the mob branch would have reached.
                         var usableTemplate = item.template as ItemTemplate_Usable;
                         bool mobWouldBeDropped = targetable is Mob &&
-                            (usableTemplate == null || !usableTemplate.isUsableOnMobs);
+                                                 (usableTemplate == null || !usableTemplate.isUsableOnMobs);
 
-                        ModLog.Debug($"[Accessibility] useItem route: targetable={(targetable == null ? "null" : targetable.GetType().Name)}, " +
+                        ModLog.Debug(
+                            $"[Accessibility] useItem route: targetable={(targetable == null ? "null" : targetable.GetType().Name)}, " +
                             $"template={(usableTemplate == null ? item.template.GetType().Name : "Usable/" + item.template.GetType().Name)}, " +
                             $"isUsableOnMobs={(usableTemplate == null ? "n/a" : usableTemplate.isUsableOnMobs.ToString())}, " +
                             $"drama={(nexus.drama == null ? "null" : nexus.drama.GetType().Name)}, viaDrama={mobWouldBeDropped || targetable == null}");
@@ -324,6 +329,7 @@ namespace Wasteland2AccessibilityMod.Core
                             // Drama path: PrepareUseItemActions with a null Targetable
                             InputManager.PrepareUseItemActions(nexus.transform, nexus.drama, null, false);
                         }
+
                         return true;
                     }
                 }
@@ -389,6 +395,5 @@ namespace Wasteland2AccessibilityMod.Core
                 MelonLogger.Error($"Error announcing scrap: {ex.Message}");
             }
         }
-
     }
 }

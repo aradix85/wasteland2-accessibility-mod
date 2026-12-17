@@ -45,6 +45,7 @@ namespace Wasteland2AccessibilityMod.Core
 
         // id -> last realtime we saw it visible.
         private static readonly Dictionary<int, float> lastSeen = new Dictionary<int, float>();
+
         // Realtime until which scans stay silent (record-only). Armed on reset / load
         // / detected stall.
         private static float primeUntilTime = -1f;
@@ -56,12 +57,25 @@ namespace Wasteland2AccessibilityMod.Core
 
         public static void Tick()
         {
-            if (!ModConfig.ScannerCategorySounds) { ResetState(); return; }
+            if (!ModConfig.ScannerCategorySounds)
+            {
+                ResetState();
+                return;
+            }
 
-            if (!InExplorationContext()) { ResetState(); return; }
+            if (!InExplorationContext())
+            {
+                ResetState();
+                return;
+            }
+
             // FOW not yet converged after a load: stay quiet and keep the prime
             // window armed so the first real scan re-seeds silently.
-            if (!FOWHelper.IsFOWReady()) { ArmPrimeWindow(); return; }
+            if (!FOWHelper.IsFOWReady())
+            {
+                ArmPrimeWindow();
+                return;
+            }
 
             float now = Time.realtimeSinceStartup;
             float gap = now - lastScanTime;
@@ -143,6 +157,7 @@ namespace Wasteland2AccessibilityMod.Core
                 if (!currentIds.Contains(kv.Key) && (now - kv.Value) >= ForgetSeconds)
                     staleIds.Add(kv.Key);
             }
+
             for (int i = 0; i < staleIds.Count; i++)
                 lastSeen.Remove(staleIds[i]);
         }

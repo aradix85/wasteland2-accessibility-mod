@@ -90,6 +90,7 @@ namespace Wasteland2AccessibilityMod.Patches
                 return UITextExtractor.CleanText(
                     Language.Localize(mob.template.displayName, false, false, string.Empty));
             }
+
             if (mob.gameObject != null && !string.IsNullOrEmpty(mob.gameObject.name))
                 return mob.gameObject.name.Replace("_", " ").Replace("(Clone)", "").Trim();
             return FightTexts.Enemy;

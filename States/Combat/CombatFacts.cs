@@ -58,7 +58,10 @@ namespace Wasteland2AccessibilityMod.States
             var parts = new List<string>();
             if (mob.mobState == Mob.MobState.UNCONSCIOUS) parts.Add(FightTexts.Unconscious);
             if (mob.inCover)
-                parts.Add(FightTexts.CoverPrefixTallCover(coverPrefix, mob.coverType == Cover.CoverType.Tall ? CommonTexts.TallCoverInSentence : CommonTexts.ShortCoverInSentence));
+                parts.Add(FightTexts.CoverPrefixTallCover(coverPrefix,
+                    mob.coverType == Cover.CoverType.Tall
+                        ? CommonTexts.TallCoverInSentence
+                        : CommonTexts.ShortCoverInSentence));
             if (mob.isCrouching) parts.Add(CommonTexts.Crouching);
             if (mob.isHidden) parts.Add(CommonTexts.Hidden);
             return parts;
@@ -75,12 +78,14 @@ namespace Wasteland2AccessibilityMod.States
             {
                 if (mob != null && mob.gameObject != null) all.Add(mob);
             }
+
             foreach (PC pc in MonoBehaviourSingleton<Game>.GetInstance().party)
             {
                 if (pc != null && pc.mobState == Mob.MobState.UNCONSCIOUS && pc.gameObject.activeInHierarchy &&
                     !all.Contains(pc))
                     all.Add(pc);
             }
+
             return all;
         }
 
@@ -89,7 +94,8 @@ namespace Wasteland2AccessibilityMod.States
         {
             List<Mob> mobs = Combatants().FindAll(mob =>
             {
-                if (!mob.gameObject.activeInHierarchy || mob.mobState == Mob.MobState.DEAD || mob.isHidden) return false;
+                if (!mob.gameObject.activeInHierarchy || mob.mobState == Mob.MobState.DEAD || mob.isHidden)
+                    return false;
 
                 // Someone scripted to join later is not in the fight yet. Whether the party sees them is
                 // no reason to leave them out: that changes every frame, and the list would jump with it.
@@ -106,15 +112,18 @@ namespace Wasteland2AccessibilityMod.States
         {
             bool placed = from.currentSquare != null && to.currentSquare != null;
             return TilesAndDirection(
-                placed ? from.currentSquare.id : TileCoordinateSystem.GetGridId(from.transform.position), from.transform.position,
-                placed ? to.currentSquare.id : TileCoordinateSystem.GetGridId(to.transform.position), to.transform.position);
+                placed ? from.currentSquare.id : TileCoordinateSystem.GetGridId(from.transform.position),
+                from.transform.position,
+                placed ? to.currentSquare.id : TileCoordinateSystem.GetGridId(to.transform.position),
+                to.transform.position);
         }
 
         /// <summary>The distance in whole tiles and the direction, "4 tiles north".</summary>
         public static string TilesAndDirection(Vector3 fromId, Vector3 from, Vector3 toId, Vector3 to)
         {
             int tiles = Mathf.Max(Mathf.Abs((int)fromId.x - (int)toId.x), Mathf.Abs((int)fromId.z - (int)toId.z));
-            return FightTexts.TilesTileTilesDirectionDescription(tiles, DirectionHelper.GetDirectionDescription(from, to));
+            return FightTexts.TilesTileTilesDirectionDescription(tiles,
+                DirectionHelper.GetDirectionDescription(from, to));
         }
     }
 }

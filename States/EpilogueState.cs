@@ -70,6 +70,7 @@ namespace Wasteland2AccessibilityMod.States
             {
                 Object.FindObjectOfType<EpilogueMenu>().OnCloseClicked();
             }
+
             return true;
         }
 

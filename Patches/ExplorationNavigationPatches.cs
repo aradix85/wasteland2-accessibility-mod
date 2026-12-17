@@ -50,7 +50,8 @@ namespace Wasteland2AccessibilityMod.Patches
         [HarmonyPrefix]
         public static void Prefix(InteractableTeleporter __instance)
         {
-            ModLog.Debug($"[Teleporter] Event_ASI_Poked called on {__instance.name}, IgnorePokedEvent={__instance.IgnorePokedEvent}, targetTransform={((__instance.targetTransform != null) ? __instance.targetTransform.name : "NULL")}");
+            ModLog.Debug(
+                $"[Teleporter] Event_ASI_Poked called on {__instance.name}, IgnorePokedEvent={__instance.IgnorePokedEvent}, targetTransform={((__instance.targetTransform != null) ? __instance.targetTransform.name : "NULL")}");
         }
     }
 
@@ -60,7 +61,8 @@ namespace Wasteland2AccessibilityMod.Patches
         [HarmonyPrefix]
         public static void Prefix(InteractableTeleporter __instance)
         {
-            ModLog.Debug($"[Teleporter] Activate called on {__instance.name}, followRules={__instance.followRules}, mustActivateBeforeTeleport={__instance.mustActivateBeforeTeleport}, isActive={__instance.isActive}, isTeleporting={InteractableTeleporter.IsTeleporting()}, targetTransform={((__instance.targetTransform != null) ? __instance.targetTransform.name : "NULL")}");
+            ModLog.Debug(
+                $"[Teleporter] Activate called on {__instance.name}, followRules={__instance.followRules}, mustActivateBeforeTeleport={__instance.mustActivateBeforeTeleport}, isActive={__instance.isActive}, isTeleporting={InteractableTeleporter.IsTeleporting()}, targetTransform={((__instance.targetTransform != null) ? __instance.targetTransform.name : "NULL")}");
         }
     }
 
@@ -70,7 +72,8 @@ namespace Wasteland2AccessibilityMod.Patches
         [HarmonyPrefix]
         public static void Prefix(InteractableTeleporter __instance)
         {
-            ModLog.Debug($"[Teleporter] DoTeleport started on {__instance.name}, targetTransform={(__instance.targetTransform != null ? __instance.targetTransform.name : "NULL")}, targetPos={(__instance.targetTransform != null ? __instance.targetTransform.position.ToString() : "N/A")}");
+            ModLog.Debug(
+                $"[Teleporter] DoTeleport started on {__instance.name}, targetTransform={(__instance.targetTransform != null ? __instance.targetTransform.name : "NULL")}, targetPos={(__instance.targetTransform != null ? __instance.targetTransform.position.ToString() : "N/A")}");
         }
     }
 
@@ -115,6 +118,7 @@ namespace Wasteland2AccessibilityMod.Patches
                     total++;
                     if (nexus.isVisible) visible++;
                 }
+
                 ModLog.Debug($"[HiddenShortcut] InteractableNexus.interactables: {total} total, {visible} visible");
             }
             catch (Exception ex)
@@ -154,7 +158,8 @@ namespace Wasteland2AccessibilityMod.Patches
             var teleporter = door.GetComponent<InteractableTeleporter>();
             bool hasTeleporter = teleporter != null;
 
-            ModLog.Debug($"[HiddenShortcut] {label}: active={active}, pos={pos}, hasNexus={hasNexus}, nexusVisible={nexusVisible}, nexusHidden={nexusHidden}, fowVisible={fowVisible}, fowExplored={fowExplored}, passesIsVisibleThroughFOW={nearParty}, hasTeleporter={hasTeleporter}");
+            ModLog.Debug(
+                $"[HiddenShortcut] {label}: active={active}, pos={pos}, hasNexus={hasNexus}, nexusVisible={nexusVisible}, nexusHidden={nexusHidden}, fowVisible={fowVisible}, fowExplored={fowExplored}, passesIsVisibleThroughFOW={nearParty}, hasTeleporter={hasTeleporter}");
 
             // Check if nexus is in the interactables list
             if (hasNexus)
@@ -162,8 +167,13 @@ namespace Wasteland2AccessibilityMod.Patches
                 bool inList = false;
                 foreach (var n in InteractableNexus.interactables)
                 {
-                    if (n == nexus) { inList = true; break; }
+                    if (n == nexus)
+                    {
+                        inList = true;
+                        break;
+                    }
                 }
+
                 ModLog.Debug($"[HiddenShortcut] {label}: inInteractablesList={inList}");
             }
         }

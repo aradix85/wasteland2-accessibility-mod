@@ -24,7 +24,8 @@ namespace Wasteland2AccessibilityMod.Patches
     public class INV_DragDropItem_PopulateData_Patch
     {
         [HarmonyPostfix]
-        public static void Postfix(INV_DragDropItem __instance, ItemInstance newItem, Inventory newOwnerInventory, PC pc, EquipmentSlot newSlot)
+        public static void Postfix(INV_DragDropItem __instance, ItemInstance newItem, Inventory newOwnerInventory,
+            PC pc, EquipmentSlot newSlot)
         {
             if (InventoryState.IsManagedNavigation) return;
 
@@ -256,11 +257,13 @@ namespace Wasteland2AccessibilityMod.Patches
             }
 
             int required = modTemplate.requiredStatValues.ContainsKey("weaponSmith")
-                ? modTemplate.requiredStatValues["weaponSmith"] : 0;
+                ? modTemplate.requiredStatValues["weaponSmith"]
+                : 0;
 
             if (bestSkill < required)
             {
-                ScreenReaderManager.SpeakInterrupt(ItemTexts.InsufficientWeaponsmithingSkillRequiresLevel(required, bestSkill));
+                ScreenReaderManager.SpeakInterrupt(
+                    ItemTexts.InsufficientWeaponsmithingSkillRequiresLevel(required, bestSkill));
                 return false;
             }
 
@@ -275,7 +278,8 @@ namespace Wasteland2AccessibilityMod.Patches
             PC modOwner = __instance.ownerPC ?? bestSmith;
             MonoBehaviourSingleton<GUIManager>.GetInstance().OpenModItemMenu(item as ItemInstance_Mod, modOwner);
 
-            ModLog.Debug($"[InventoryPatches] Opened ModItemMenu for {UITextExtractor.CleanText(item.template.displayName)}");
+            ModLog.Debug(
+                $"[InventoryPatches] Opened ModItemMenu for {UITextExtractor.CleanText(item.template.displayName)}");
             return false; // skip original AttemptToUse
         }
     }
@@ -394,6 +398,7 @@ namespace Wasteland2AccessibilityMod.Patches
     {
         private static readonly PrivateMethod<INV_DragDropItem> OnDropClicked =
             new PrivateMethod<INV_DragDropItem>("OnDropClicked");
+
         private static readonly PrivateField<GUIManager, List<GUIScreen>> Screens =
             new PrivateField<GUIManager, List<GUIScreen>>("screens");
 
@@ -418,6 +423,7 @@ namespace Wasteland2AccessibilityMod.Patches
                 itemInfoMenu = screens[i] as ItemInfoMenu;
                 if (itemInfoMenu != null) break;
             }
+
             if (itemInfoMenu == null) return;
 
             // Capture reference for the closures
@@ -429,8 +435,8 @@ namespace Wasteland2AccessibilityMod.Patches
             // equipped gear (slot != None) and respect partyNoDrop so quest items stay put.
             ItemInstance item = __instance.GetItem();
             if (item != null && item.template != null
-                && __instance.slot == EquipmentSlot.None
-                && !item.template.partyNoDrop)
+                             && __instance.slot == EquipmentSlot.None
+                             && !item.template.partyNoDrop)
             {
                 itemInfoMenu.AddButton(ItemTexts.Drop, () => DropItem(dragDropItem));
             }
@@ -492,10 +498,7 @@ namespace Wasteland2AccessibilityMod.Patches
                         inRange = false;
                 }
 
-                partyMenu.AddButton(pcName, () =>
-                {
-                    OnPartyMemberSelected(dragDropItem, targetPC);
-                }, inRange);
+                partyMenu.AddButton(pcName, () => { OnPartyMemberSelected(dragDropItem, targetPC); }, inRange);
             }
         }
 
@@ -530,9 +533,9 @@ namespace Wasteland2AccessibilityMod.Patches
             qtyMenu.SetMessage(
                 Language.Localize("<@>How Many?", false, false, string.Empty),
                 itemName,
-                maxQty,    // default to full stack
-                1,         // min
-                maxQty,    // max
+                maxQty, // default to full stack
+                1, // min
+                maxQty, // max
                 Language.Localize("<@>Okay", false, false, string.Empty),
                 (ModalMessageMenu menu) =>
                 {
@@ -544,7 +547,7 @@ namespace Wasteland2AccessibilityMod.Patches
                     }
                 },
                 Language.Localize("<@>Cancel", false, false, string.Empty),
-                null   // no cancel callback needed
+                null // no cancel callback needed
             );
         }
 
@@ -571,7 +574,9 @@ namespace Wasteland2AccessibilityMod.Patches
                 Drama drama = cnpc.gameObject.GetComponent<Drama>();
                 if (drama != null && !Drama.NotifyOnTradeItemsEvent(cnpc, "WillGiveItem", dragDropItem, null))
                 {
-                    ScreenReaderManager.SpeakInterrupt(ItemTexts.RefusesToGiveThatItem(UITextExtractor.CleanText(Language.Localize(ownerPC.pcTemplate.displayName, false, false, string.Empty))));
+                    ScreenReaderManager.SpeakInterrupt(ItemTexts.RefusesToGiveThatItem(
+                        UITextExtractor.CleanText(Language.Localize(ownerPC.pcTemplate.displayName, false, false,
+                            string.Empty))));
                     ModLog.Debug("[GiveTo] CNPC refused to give item");
                     return;
                 }
@@ -618,7 +623,8 @@ namespace Wasteland2AccessibilityMod.Patches
             // Announce to screen reader
             string qtyText = transferQty > 1 ? ItemTexts.X(transferQty) : "";
             ScreenReaderManager.SpeakInterrupt(ItemTexts.GaveTo(itemName, qtyText, targetName));
-            ModLog.Debug($"[GiveTo] Transferred {itemName} (x{transferQty}) from {ownerPC?.name ?? "?"} to {targetName}");
+            ModLog.Debug(
+                $"[GiveTo] Transferred {itemName} (x{transferQty}) from {ownerPC?.name ?? "?"} to {targetName}");
 
             // Check encumbrance
             float maxWeight = targetPC.pcStats.GetMaxCarryWeight();

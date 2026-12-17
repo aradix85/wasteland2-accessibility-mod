@@ -9,7 +9,8 @@ namespace Wasteland2AccessibilityMod
     {
         private static readonly string[] Winds =
         {
-            ExplorationTexts.North, ExplorationTexts.Northeast, ExplorationTexts.East, ExplorationTexts.Southeast, ExplorationTexts.South, ExplorationTexts.Southwest, ExplorationTexts.West, ExplorationTexts.Northwest
+            ExplorationTexts.North, ExplorationTexts.Northeast, ExplorationTexts.East, ExplorationTexts.Southeast,
+            ExplorationTexts.South, ExplorationTexts.Southwest, ExplorationTexts.West, ExplorationTexts.Northwest
         };
 
         /// <summary>The wind from one place to another, or the hour with north at twelve, as the player set it.</summary>

@@ -13,6 +13,7 @@ namespace Wasteland2AccessibilityMod
     {
         /// <summary>World position the label was placed at (used for distance / direction).</summary>
         public Vector3 Position;
+
         /// <summary>The player's own text for this place.</summary>
         public string Text;
     }
@@ -135,6 +136,7 @@ namespace Wasteland2AccessibilityMod
                 if (entry.Scene != scene) continue;
                 result.Add(new LabeledLocation { Position = entry.World, Text = entry.Text });
             }
+
             return result;
         }
 
@@ -199,13 +201,17 @@ namespace Wasteland2AccessibilityMod
                     if (string.IsNullOrEmpty(line) || line[0] == '#') continue;
 
                     Entry entry = ParseLine(line);
-                    if (entry == null) { malformed++; continue; }
+                    if (entry == null)
+                    {
+                        malformed++;
+                        continue;
+                    }
 
                     entries[MakeKey(entry.Scene, entry.GridId)] = entry;
                 }
 
                 ModLog.Info($"[LocationLabels] Loaded {entries.Count} location labels"
-                    + (malformed > 0 ? ExplorationTexts.MalformedLinesSkipped(malformed) : ""));
+                            + (malformed > 0 ? ExplorationTexts.MalformedLinesSkipped(malformed) : ""));
             }
             catch (Exception ex)
             {

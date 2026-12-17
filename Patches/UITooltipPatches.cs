@@ -96,7 +96,8 @@ namespace Wasteland2AccessibilityMod.Patches
                     // Deduplication: don't announce same tooltip within debounce time
                     float currentTime = Time.unscaledTime;
                     bool isDifferentTooltip = cleanedText != UITooltipPatches.lastTooltipText;
-                    bool enoughTimePassed = (currentTime - UITooltipPatches.lastTooltipTime) >= UITooltipPatches.TOOLTIP_DEBOUNCE_TIME;
+                    bool enoughTimePassed = (currentTime - UITooltipPatches.lastTooltipTime) >=
+                                            UITooltipPatches.TOOLTIP_DEBOUNCE_TIME;
 
                     if (isDifferentTooltip || enoughTimePassed)
                     {

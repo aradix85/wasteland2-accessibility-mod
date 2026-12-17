@@ -18,8 +18,8 @@ namespace Wasteland2AccessibilityMod.Helpers
         public enum StepSize
         {
             Single,
-            Medium,  // Shift
-            Large    // Ctrl
+            Medium, // Shift
+            Large // Ctrl
         }
 
         /// <summary>Ctrl wins over Shift when both are held.</summary>

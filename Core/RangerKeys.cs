@@ -12,6 +12,7 @@ namespace Wasteland2AccessibilityMod.Core
             {
                 if (Input.GetKeyDown(KeyCode.F1 + i)) return i;
             }
+
             return -1;
         }
     }

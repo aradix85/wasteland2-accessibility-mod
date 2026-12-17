@@ -64,6 +64,7 @@ namespace Wasteland2AccessibilityMod.Core
                     Resume();
                     ModLog.Debug("[TacticalPause] Auto-resumed (inventory menu closed)");
                 }
+
                 menuSafetyPaused = false;
             }
         }

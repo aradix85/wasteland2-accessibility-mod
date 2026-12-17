@@ -13,8 +13,10 @@ namespace Wasteland2AccessibilityMod
     {
         /// <summary>Normal fog-of-war fidelity: only what a sighted player could see.</summary>
         Normal = 0,
+
         /// <summary>Reveal every loaded interactable, fogged or not, with real names.</summary>
         RevealAll = 1,
+
         /// <summary>Reveal fogged interactables but mask undiscovered ones as "unrevealed".</summary>
         RevealUnnamed = 2
     }
@@ -58,6 +60,7 @@ namespace Wasteland2AccessibilityMod
         /// after a perception check) and should bypass the teleporter destination filter.
         /// </summary>
         private static HashSet<InteractableNexus> seenInactive = new HashSet<InteractableNexus>();
+
         private static HashSet<InteractableNexus> recentlyActivated = new HashSet<InteractableNexus>();
 
         /// <summary>
@@ -177,6 +180,7 @@ namespace Wasteland2AccessibilityMod
                 float distSq = (pc.transform.position - position).sqrMagnitude;
                 if (distSq <= rangeSq) return true;
             }
+
             return false;
         }
 
@@ -199,12 +203,14 @@ namespace Wasteland2AccessibilityMod
                 if (!active)
                 {
                     if (!seenInactive.Contains(nexus))
-                        ModLog.Debug($"[ActivationTrack] Recording inactive teleporter: {nexus.name} at {nexus.transform.position}");
+                        ModLog.Debug(
+                            $"[ActivationTrack] Recording inactive teleporter: {nexus.name} at {nexus.transform.position}");
                     seenInactive.Add(nexus);
                 }
                 else if (seenInactive.Contains(nexus))
                 {
-                    ModLog.Debug($"[ActivationTrack] Teleporter activated (inactive→active): {nexus.name} at {nexus.transform.position}");
+                    ModLog.Debug(
+                        $"[ActivationTrack] Teleporter activated (inactive→active): {nexus.name} at {nexus.transform.position}");
                     recentlyActivated.Add(nexus);
                     seenInactive.Remove(nexus);
                 }
@@ -213,7 +219,8 @@ namespace Wasteland2AccessibilityMod
                     // Teleporter just appeared in the interactables list near the party.
                     // This handles doors that were never in the list while inactive
                     // (SetActive(false) prevented them from registering).
-                    ModLog.Debug($"[ActivationTrack] New teleporter near party: {nexus.name} at {nexus.transform.position}");
+                    ModLog.Debug(
+                        $"[ActivationTrack] New teleporter near party: {nexus.name} at {nexus.transform.position}");
                     recentlyActivated.Add(nexus);
                 }
 

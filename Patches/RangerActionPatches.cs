@@ -67,7 +67,9 @@ namespace Wasteland2AccessibilityMod.Patches
             if (pc.inCover)
                 ScreenReaderManager.SpeakInterrupt(FightTexts.InCoverNoOtherStance);
             else if (pc.isCrouching == (buttonName == "Crouch"))
-                ScreenReaderManager.SpeakInterrupt(pc.isCrouching ? FightTexts.AlreadyCrouching : FightTexts.AlreadyStanding);
+                ScreenReaderManager.SpeakInterrupt(pc.isCrouching
+                    ? FightTexts.AlreadyCrouching
+                    : FightTexts.AlreadyStanding);
             else if (RangerAction.InCombat && pc.combatActionPointsRemaining < cost)
                 ScreenReaderManager.SpeakInterrupt(FightTexts.NotEnoughApChangingStance(cost));
         }

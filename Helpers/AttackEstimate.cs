@@ -42,7 +42,12 @@ namespace Wasteland2AccessibilityMod.Helpers
         /// <summary>"12 to 18 damage", before a critical hit and after the target's armor.</summary>
         public string Damage
         {
-            get { return FightTexts.Damage(MinDamage == MaxDamage ? MinDamage.ToString() : FightTexts.MinDamageToMaxDamage(MinDamage, MaxDamage)); }
+            get
+            {
+                return FightTexts.Damage(MinDamage == MaxDamage
+                    ? MinDamage.ToString()
+                    : FightTexts.MinDamageToMaxDamage(MinDamage, MaxDamage));
+            }
         }
     }
 }

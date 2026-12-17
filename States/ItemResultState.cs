@@ -57,7 +57,7 @@ namespace Wasteland2AccessibilityMod.States
 
             // Enter / Space / Escape all dismiss the popup (mirrors its single "Back" action).
             if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)
-                || Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Escape))
+                                                 || Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Escape))
             {
                 cachedMenu.Close();
                 cachedMenu = null;

@@ -20,12 +20,12 @@ namespace Wasteland2AccessibilityMod.Helpers
     {
         public struct StepResult
         {
-            public bool Moved;          // false => fully blocked; caller speaks BlockReason and bails
-            public bool SingleStep;     // true => single-tile move (no count prefix)
-            public Vector3 GridId;      // new cursor grid id (only meaningful when Moved)
-            public Vector3 Position;    // new cursor world position (only meaningful when Moved)
-            public int ActualSteps;     // tiles actually advanced
-            public string BlockReason;  // why the move stopped early / was blocked (may be null)
+            public bool Moved; // false => fully blocked; caller speaks BlockReason and bails
+            public bool SingleStep; // true => single-tile move (no count prefix)
+            public Vector3 GridId; // new cursor grid id (only meaningful when Moved)
+            public Vector3 Position; // new cursor world position (only meaningful when Moved)
+            public int ActualSteps; // tiles actually advanced
+            public string BlockReason; // why the move stopped early / was blocked (may be null)
         }
 
         /// <param name="getNode">Resolves a grid id to its walkable node, or null if none.</param>

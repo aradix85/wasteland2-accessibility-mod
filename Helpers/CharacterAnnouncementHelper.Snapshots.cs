@@ -26,7 +26,9 @@ namespace Wasteland2AccessibilityMod.Helpers
         private static string DerivedStatValueText(PC pc, string statName)
         {
             float value = pc.pcStats.CalculateStat(statName, pc.GetSituationBitsWithCover()).total;
-            BaseStat unitStat = BaseStat.Get(statName == PCStatsManager.bonusRangedHitChance ? PCStatsManager.chanceToHit : statName);
+            BaseStat unitStat = BaseStat.Get(statName == PCStatsManager.bonusRangedHitChance
+                ? PCStatsManager.chanceToHit
+                : statName);
             return UITextExtractor.CleanText(
                 unitStat.GetValueTooltipString(value, StatCalc.Operation.Add, false, false, true));
         }
@@ -36,7 +38,8 @@ namespace Wasteland2AccessibilityMod.Helpers
             string[] names = DerivedStatNames;
             if (pc == null || index < 0 || index >= names.Length) return;
 
-            string announcement = CharacterTexts.DerivedStatLine(DerivedStatDisplayName(names[index]), DerivedStatValueText(pc, names[index]), index, names.Length);
+            string announcement = CharacterTexts.DerivedStatLine(DerivedStatDisplayName(names[index]),
+                DerivedStatValueText(pc, names[index]), index, names.Length);
             if (interrupt)
                 ScreenReaderManager.SpeakInterrupt(announcement);
             else
@@ -51,7 +54,9 @@ namespace Wasteland2AccessibilityMod.Helpers
 
             string statName = names[index];
             var parts = new List<string> { DerivedStatDisplayName(statName) };
-            BaseStat stat = BaseStat.Get(statName == PCStatsManager.bonusRangedHitChance ? PCStatsManager.chanceToHit : statName);
+            BaseStat stat = BaseStat.Get(statName == PCStatsManager.bonusRangedHitChance
+                ? PCStatsManager.chanceToHit
+                : statName);
             parts.AddRange(UITextExtractor.CleanLines(Language.Localize(stat.description)));
             if (pc != null)
                 parts.AddRange(UITextExtractor.CleanLines(stat.GetStatModifiersTooltipString(pc, 0)));
@@ -88,7 +93,8 @@ namespace Wasteland2AccessibilityMod.Helpers
             var tmpl = pc.pcTemplate;
             if (tmpl != null)
             {
-                string name = UITextExtractor.CleanText(Language.Localize(tmpl.displayName, false, false, string.Empty));
+                string name =
+                    UITextExtractor.CleanText(Language.Localize(tmpl.displayName, false, false, string.Empty));
                 int level = tmpl.GetLevel();
                 string rank = UITextExtractor.CleanText(
                     Language.Localize(Table_Leveling.GetRank(level), false, false, string.Empty));
@@ -115,6 +121,7 @@ namespace Wasteland2AccessibilityMod.Helpers
                     if (ratio >= 1f) note = CharacterTexts.OverEncumbered;
                     else if (ratio >= 0.8f) note = CharacterTexts.NearCapacity;
                 }
+
                 lines.Add(CharacterTexts.CapacityOfPounds(cur, max, note));
             }
 
@@ -172,6 +179,7 @@ namespace Wasteland2AccessibilityMod.Helpers
                         return CharacterTexts.PerkPointAvailable(tmpl.availableTraitPoints);
                     break;
             }
+
             return "";
         }
 
@@ -220,7 +228,8 @@ namespace Wasteland2AccessibilityMod.Helpers
 
             if (pc.pcTemplate != null)
             {
-                string name = UITextExtractor.CleanText(Language.Localize(pc.pcTemplate.displayName, false, false, string.Empty));
+                string name =
+                    UITextExtractor.CleanText(Language.Localize(pc.pcTemplate.displayName, false, false, string.Empty));
                 parts.Add(name);
 
                 string spec = pc.pcTemplate.GetLocalizedSpecialization();
@@ -249,7 +258,8 @@ namespace Wasteland2AccessibilityMod.Helpers
             // --- Health ---
             float maxHP = pc.stats.GetMaxHP();
             float hpPercent = maxHP > 0 ? (pc.curHP / maxHP) * 100f : 0;
-            string healthLine = CharacterTexts.HealthCurHPOfMaxHPHpPercent(Mathf.RoundToInt(pc.curHP), Mathf.RoundToInt(maxHP), hpPercent.ToString("F0"));
+            string healthLine = CharacterTexts.HealthCurHPOfMaxHPHpPercent(Mathf.RoundToInt(pc.curHP),
+                Mathf.RoundToInt(maxHP), hpPercent.ToString("F0"));
             if (pc.healthState != PC.HealthState.Healthy)
                 healthLine += ", " + pc.healthState.ToString();
             lines.Add(healthLine);
@@ -263,7 +273,9 @@ namespace Wasteland2AccessibilityMod.Helpers
                 var stanceParts = new List<string>();
                 if (pc.isCrouching) stanceParts.Add(CommonTexts.Crouching);
                 if (pc.inCover)
-                    stanceParts.Add(pc.coverType == Cover.CoverType.Tall ? CommonTexts.TallCoverInSentence : CommonTexts.ShortCoverInSentence);
+                    stanceParts.Add(pc.coverType == Cover.CoverType.Tall
+                        ? CommonTexts.TallCoverInSentence
+                        : CommonTexts.ShortCoverInSentence);
                 if (pc.isHidden) stanceParts.Add(CommonTexts.Hidden);
                 if (stanceParts.Count > 0)
                     lines.Add(CharacterTexts.Stance(string.Join(", ", stanceParts.ToArray())));
@@ -278,11 +290,12 @@ namespace Wasteland2AccessibilityMod.Helpers
 
             // --- Weapon ---
             string weapon = DescribeWeapon(pc);
-            if (weapon != null) lines.Add(CharacterTexts.WeaponJammed(weapon, combat && pc.IsJammed() ? CommonTexts.Jammed : ""));
+            if (weapon != null)
+                lines.Add(CharacterTexts.WeaponJammed(weapon, combat && pc.IsJammed() ? CommonTexts.Jammed : ""));
 
             // --- Status Effects ---
             if (pc.template != null && pc.template.statusEffects != null
-                && pc.template.statusEffects.Count > 0)
+                                    && pc.template.statusEffects.Count > 0)
             {
                 foreach (var effect in pc.template.statusEffects)
                 {
@@ -336,6 +349,7 @@ namespace Wasteland2AccessibilityMod.Helpers
                 ScreenReaderManager.SpeakInterrupt(CommonTexts.NoCharacterSelected);
                 return;
             }
+
             if (interrupt) ScreenReaderManager.SpeakInterrupt(msg);
             else ScreenReaderManager.Speak(msg);
         }

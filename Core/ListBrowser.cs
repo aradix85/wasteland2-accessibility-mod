@@ -64,6 +64,7 @@ namespace Wasteland2AccessibilityMod.Core
             {
                 Index = first ? 0 : total - 1;
             }
+
             announce();
             return true;
         }

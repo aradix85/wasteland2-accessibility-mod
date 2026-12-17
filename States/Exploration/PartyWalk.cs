@@ -18,6 +18,7 @@ namespace Wasteland2AccessibilityMod.States
             {
                 if (mob != null && mob.asPartyPC != null) input.activePCs.Add(mob.asPartyPC);
             }
+
             if (input.activePCs.Count == 0) input.activePCs.Add(Rangers.Selected());
 
             input.MoveInFormation(input.formation, place, false, null, 0f, null, true);
@@ -34,6 +35,7 @@ namespace Wasteland2AccessibilityMod.States
                 pc.navMeshAgent.ResetPath();
                 anyone = true;
             }
+
             if (anyone) PartyStopMonitor.SuppressNextStop();
             return anyone;
         }

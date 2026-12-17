@@ -55,16 +55,19 @@ namespace Wasteland2AccessibilityMod.Core
             string text = Places.NameOfArea();
             MinimapPointOfInterest nearest = Places.Nearest(position);
             if (nearest != null)
-                text += ExplorationTexts.NearThingWhere(Places.NameOf(nearest), Where(position, nearest.transform.position));
+                text += ExplorationTexts.NearThingWhere(Places.NameOf(nearest),
+                    Where(position, nearest.transform.position));
 
             foreach (SceneLoad exit in Places.Exits(position))
-                text += ". " + ObjectNames.ToExit(exit.GetDisplayName()) + ", " + Where(position, exit.transform.position);
+                text += ". " + ObjectNames.ToExit(exit.GetDisplayName()) + ", " +
+                        Where(position, exit.transform.position);
             return text;
         }
 
         private static string Where(Vector3 from, Vector3 to)
         {
-            return TileCoordinateSystem.GetDistanceText(from, to) + ", " + DirectionHelper.GetDirectionDescription(from, to);
+            return TileCoordinateSystem.GetDistanceText(from, to) + ", " +
+                   DirectionHelper.GetDirectionDescription(from, to);
         }
     }
 }

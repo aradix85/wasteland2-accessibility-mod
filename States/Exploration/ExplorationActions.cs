@@ -112,7 +112,9 @@ namespace Wasteland2AccessibilityMod.States
                     evt.pc = pc;
                     evt.crouch = !pc.isCrouching;
                     MonoBehaviourSingleton<EventManager>.GetInstance().Publish(evt);
-                    ScreenReaderManager.SpeakInterrupt(evt.crouch ? CommonTexts.CrouchingPhrase : ExplorationTexts.Standing);
+                    ScreenReaderManager.SpeakInterrupt(evt.crouch
+                        ? CommonTexts.CrouchingPhrase
+                        : ExplorationTexts.Standing);
                 }
             });
 
@@ -177,7 +179,8 @@ namespace Wasteland2AccessibilityMod.States
                         {
                             var modeInfo = rangedTemplate.firingModeInfos[modeIdx];
                             string modeName = UITextExtractor.CleanText(Language.Localize(modeInfo.DisplayName));
-                            int ammoCost = rangedWeapon.GetItemStat(PCStatsManager.shotsPerAttack, modeIdx).totalRoundedDown;
+                            int ammoCost = rangedWeapon.GetItemStat(PCStatsManager.shotsPerAttack, modeIdx)
+                                .totalRoundedDown;
 
                             int capturedModeIdx = modeIdx;
                             string asiName = (weaponTemplate is ItemTemplate_WeaponShotgun) ? "coneattack" : "attack";
@@ -202,7 +205,7 @@ namespace Wasteland2AccessibilityMod.States
                                     ScreenReaderManager.SpeakInterrupt(
                                         ExplorationTexts.FreeAimWithMoveTo(modeName, weaponName));
                                     ModLog.Debug("[ExplorationActions] Free aim activated: " +
-                                        modeName + " with " + weaponName);
+                                                 modeName + " with " + weaponName);
                                 }
                             });
                         }
@@ -213,7 +216,8 @@ namespace Wasteland2AccessibilityMod.States
                     // Area weapon (grenade / rocket) — aims at a tile, not a target.
                     string radiusText = TileCoordinateSystem.GetRangeText(AoeAimHelper.GetBlastRadius(pc));
                     string label = weaponTemplate.weaponType == WeaponType.RPG
-                        ? ExplorationTexts.FireAtTile : ExplorationTexts.ThrowAtTile;
+                        ? ExplorationTexts.FireAtTile
+                        : ExplorationTexts.ThrowAtTile;
 
                     actions.Add(new MenuAction
                     {

@@ -70,9 +70,9 @@ namespace Wasteland2AccessibilityMod.Helpers
         public struct BlastSummary
         {
             public List<Mob> Hostiles;
-            public List<Mob> Friendlies;   // party members and non-hostile NPCs, thrower excluded
+            public List<Mob> Friendlies; // party members and non-hostile NPCs, thrower excluded
             public List<TargetableObject> Objects;
-            public bool CatchesSelf;       // the thrower is inside their own blast
+            public bool CatchesSelf; // the thrower is inside their own blast
             public float Radius;
 
             /// <summary>Who of your own side it would hit, the thrower first.</summary>
@@ -90,9 +90,12 @@ namespace Wasteland2AccessibilityMod.Helpers
                 var parts = new List<string> { FightTexts.BlastRadius(TileCoordinateSystem.GetRangeText(Radius)) };
                 if (Hostiles.Count > 0)
                 {
-                    parts.Add(FightTexts.CountEnemyEnemiesList(Hostiles.Count, string.Join(", ", Hostiles.ConvertAll(ObjectNames.OfMob).ToArray())));
+                    parts.Add(FightTexts.CountEnemyEnemiesList(Hostiles.Count,
+                        string.Join(", ", Hostiles.ConvertAll(ObjectNames.OfMob).ToArray())));
                 }
-                if (CatchesSelf || Friendlies.Count > 0) parts.Add(FightTexts.FriendlyFireOn(DescribeFriendlyFire(thrower)));
+
+                if (CatchesSelf || Friendlies.Count > 0)
+                    parts.Add(FightTexts.FriendlyFireOn(DescribeFriendlyFire(thrower)));
                 if (Objects.Count > 0) parts.Add(FightTexts.CountObjectObjects(Objects.Count));
                 if (parts.Count == 1) parts.Add(FightTexts.NothingInRange);
                 return string.Join(", ", parts.ToArray());
@@ -190,6 +193,7 @@ namespace Wasteland2AccessibilityMod.Helpers
                     failureReason = FightTexts.NotEnoughApNeeds(cost);
                     return false;
                 }
+
                 if (pc.combatActionState != Mob.CombatActionState.THINKING)
                 {
                     failureReason = FightTexts.NotThisCharactersTurn;
@@ -199,7 +203,9 @@ namespace Wasteland2AccessibilityMod.Helpers
 
             if (!IsInThrowRange(pc, target))
             {
-                failureReason = FightTexts.OutOfRangeDistanceWeapon(TileCoordinateSystem.GetDistanceText(pc.transform.position, target), TileCoordinateSystem.GetRangeText(pc.stats.GetAttackRange()));
+                failureReason = FightTexts.OutOfRangeDistanceWeapon(
+                    TileCoordinateSystem.GetDistanceText(pc.transform.position, target),
+                    TileCoordinateSystem.GetRangeText(pc.stats.GetAttackRange()));
                 return false;
             }
 

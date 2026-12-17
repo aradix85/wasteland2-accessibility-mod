@@ -67,6 +67,7 @@ namespace Wasteland2AccessibilityMod.States
                 Rebuild();
                 AnnounceCurrent(interrupt: true);
             }
+
             base.OnActivated();
         }
 

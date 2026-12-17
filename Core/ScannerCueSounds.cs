@@ -30,7 +30,12 @@ namespace Wasteland2AccessibilityMod.Core
         private const float PlayVolume = 0.4f;
 
         /// <summary>Timbre of a cue — a strong distinguishing axis on its own.</summary>
-        private enum Wave { Sine, Square, Triangle }
+        private enum Wave
+        {
+            Sine,
+            Square,
+            Triangle
+        }
 
         /// <summary>A cue: a timbre plus a short note sequence (frequencies in Hz).</summary>
         private sealed class Cue
@@ -59,13 +64,13 @@ namespace Wasteland2AccessibilityMod.Core
         private static readonly Dictionary<InteractableCategory, Cue> Cues =
             new Dictionary<InteractableCategory, Cue>
             {
-                { InteractableCategory.Characters, new Cue(Wave.Triangle, 0.11f, 659.25f, 440.00f) },          // E5 -> A4
-                { InteractableCategory.Containers, new Cue(Wave.Square,   0.17f, 155.56f) },                   // Eb3 thunk
-                { InteractableCategory.Objects,    new Cue(Wave.Square,   0.07f, 493.88f, 493.88f) },          // B4 B4
-                { InteractableCategory.Exits,      new Cue(Wave.Sine,     0.15f, 698.46f, 523.25f) },          // F5 -> C5 doorbell
-                { InteractableCategory.Examine,    new Cue(Wave.Sine,     0.07f, 880.00f, 1108.73f, 880.00f) },// A5 C#6 A5
-                { InteractableCategory.Loot,       new Cue(Wave.Sine,     0.09f, 783.99f, 1046.50f) },         // G5 -> C6
-                { InteractableCategory.Misc,       new Cue(Wave.Triangle, 0.13f, 587.33f) },                   // D5
+                { InteractableCategory.Characters, new Cue(Wave.Triangle, 0.11f, 659.25f, 440.00f) }, // E5 -> A4
+                { InteractableCategory.Containers, new Cue(Wave.Square, 0.17f, 155.56f) }, // Eb3 thunk
+                { InteractableCategory.Objects, new Cue(Wave.Square, 0.07f, 493.88f, 493.88f) }, // B4 B4
+                { InteractableCategory.Exits, new Cue(Wave.Sine, 0.15f, 698.46f, 523.25f) }, // F5 -> C5 doorbell
+                { InteractableCategory.Examine, new Cue(Wave.Sine, 0.07f, 880.00f, 1108.73f, 880.00f) }, // A5 C#6 A5
+                { InteractableCategory.Loot, new Cue(Wave.Sine, 0.09f, 783.99f, 1046.50f) }, // G5 -> C6
+                { InteractableCategory.Misc, new Cue(Wave.Triangle, 0.13f, 587.33f) }, // D5
             };
 
         private static readonly Dictionary<InteractableCategory, AudioClip> clips =
@@ -128,6 +133,7 @@ namespace Wasteland2AccessibilityMod.Core
                     clip = GenerateCueClip(cue);
                     clips[category] = clip;
                 }
+
                 source.PlayOneShot(clip, PlayVolume);
             }
             catch (Exception ex)
@@ -147,7 +153,7 @@ namespace Wasteland2AccessibilityMod.Core
             source.playOnAwake = false;
             source.loop = false;
             source.spatialBlend = 0f; // 2D
-            source.volume = 1f;       // per-shot volume is passed to PlayOneShot
+            source.volume = 1f; // per-shot volume is passed to PlayOneShot
 
             audioReady = true;
             ModLog.Debug("[ScannerCueSounds] Audio initialized");

@@ -122,19 +122,33 @@ namespace Wasteland2AccessibilityMod.States
                 AnnounceOption();
                 return true;
             }
+
             if (Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.LeftArrow))
             {
                 index--;
-                if (index < 0) { index = options.Count - 1; if (options.Count > 1) MenuCue.PlayWrap(); }
+                if (index < 0)
+                {
+                    index = options.Count - 1;
+                    if (options.Count > 1) MenuCue.PlayWrap();
+                }
+
                 AnnounceOption();
                 return true;
             }
+
             if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
             {
                 var opt = options[index];
                 ScreenReaderManager.SpeakInterrupt(MenuTexts.Selected(opt.Label));
-                try { opt.Activate?.Invoke(); }
-                catch (Exception ex) { MelonLogger.Error($"[GameOverState] Option '{opt.Label}' failed: {ex.Message}"); }
+                try
+                {
+                    opt.Activate?.Invoke();
+                }
+                catch (Exception ex)
+                {
+                    MelonLogger.Error($"[GameOverState] Option '{opt.Label}' failed: {ex.Message}");
+                }
+
                 return true;
             }
 

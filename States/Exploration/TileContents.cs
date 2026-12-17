@@ -114,6 +114,7 @@ namespace Wasteland2AccessibilityMod.States
                 if (mob is PC && mob.mobState != Mob.MobState.DEAD)
                     result.Add(mob as PC);
             }
+
             return result;
         }
 
@@ -166,7 +167,8 @@ namespace Wasteland2AccessibilityMod.States
             var targets = new List<Targetable>();
             names = new List<string>();
 
-            foreach (var obj in FreeAimHelper.FindDestructiblesAt(cursor.CursorPosition, GridCursorState.TileMatchRadius))
+            foreach (var obj in FreeAimHelper.FindDestructiblesAt(cursor.CursorPosition,
+                         GridCursorState.TileMatchRadius))
             {
                 targets.Add(obj);
                 names.Add(ResolveDestructibleName(obj));

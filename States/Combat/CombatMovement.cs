@@ -1,4 +1,5 @@
 using Wasteland2AccessibilityMod.Texts;
+
 namespace Wasteland2AccessibilityMod.States
 {
     /// <summary>Walking on your turn, as the mouse click on a tile does it.</summary>
@@ -62,8 +63,8 @@ namespace Wasteland2AccessibilityMod.States
             // Search for a path
             var pathNodes = combatAStar.Search(
                 pc.currentSquare, targetNode,
-                true,   // useLadders
-                true,   // limitActionPoints
+                true, // useLadders
+                true, // limitActionPoints
                 availableAP,
                 pc.stats.GetCombatSpeed());
 

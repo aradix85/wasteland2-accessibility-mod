@@ -39,7 +39,8 @@ namespace Wasteland2AccessibilityMod.Patches
     }
 
     /// <summary>A line in the conversation window.</summary>
-    [HarmonyPatch(typeof(ConversationHUD), "AddText", new Type[] {
+    [HarmonyPatch(typeof(ConversationHUD), "AddText", new Type[]
+    {
         typeof(string), typeof(float), typeof(ConversationHUD.NotifyDone),
         typeof(bool), typeof(bool)
     })]
@@ -79,10 +80,13 @@ namespace Wasteland2AccessibilityMod.Patches
             try
             {
                 string name = __instance.npcNameLabel == null
-                    ? null : UITextExtractor.CleanText(__instance.npcNameLabel.text);
+                    ? null
+                    : UITextExtractor.CleanText(__instance.npcNameLabel.text);
                 // At once: behind the first line it says nothing new.
                 ScreenReaderManager.SpeakDirect(
-                    string.IsNullOrEmpty(name) ? ConversationTexts.Conversation : ConversationTexts.ConversationWith(name), false);
+                    string.IsNullOrEmpty(name)
+                        ? ConversationTexts.Conversation
+                        : ConversationTexts.ConversationWith(name), false);
             }
             catch (Exception ex)
             {

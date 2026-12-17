@@ -71,6 +71,7 @@ namespace Wasteland2AccessibilityMod.States
                 announcedVersion = true;
                 intro = MenuTexts.AccessibilityModForTheFan(BuildInfo.Version, intro);
             }
+
             ScreenReaderManager.SpeakInterrupt(intro);
         }
 
@@ -101,6 +102,7 @@ namespace Wasteland2AccessibilityMod.States
             {
                 Select(interrupt: true);
             }
+
             return false;
         }
 

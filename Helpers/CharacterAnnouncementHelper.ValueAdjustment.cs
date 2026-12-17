@@ -16,7 +16,8 @@ namespace Wasteland2AccessibilityMod.Helpers
         /// OnPlusClicked and OnMinusClicked still exist in the patch but pass +1 and -1 where an
         /// absolute level is expected, so on attributes they do nothing.
         /// </summary>
-        public static void AdjustAttribute(CHA_AttributeEditor editor, int direction, int repeats, Action announceCallback)
+        public static void AdjustAttribute(CHA_AttributeEditor editor, int direction, int repeats,
+            Action announceCallback)
         {
             if (editor == null) return;
             int before = editor.GetAdjustedBaseValue();
@@ -33,14 +34,17 @@ namespace Wasteland2AccessibilityMod.Helpers
             AnnounceAdjustment(before, editor.GetAdjustedBaseValue(), Skill.MaxValue, direction, announceCallback);
         }
 
-        private static void AnnounceAdjustment(int before, int after, int highest, int direction, Action announceCallback)
+        private static void AnnounceAdjustment(int before, int after, int highest, int direction,
+            Action announceCallback)
         {
             if (after == before)
             {
                 ScreenReaderManager.SpeakInterrupt(
-                    direction < 0 ? CharacterTexts.Minimum : after >= highest ? CharacterTexts.Maximum : CharacterTexts.NotEnoughPointsPhrase);
+                    direction < 0 ? CharacterTexts.Minimum :
+                    after >= highest ? CharacterTexts.Maximum : CharacterTexts.NotEnoughPointsPhrase);
                 return;
             }
+
             GlobalFxHandler sounds = MonoBehaviourSingleton<GlobalFxHandler>.GetInstance();
             if (direction > 0) sounds.CharacterCreation_Skill_Plus();
             else sounds.CharacterCreation_Skill_Minus();

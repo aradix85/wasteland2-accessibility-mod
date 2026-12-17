@@ -14,8 +14,10 @@ namespace Wasteland2AccessibilityMod
     {
         /// <summary>Speech only (Tolk_Speak). Braille display is not written by the mod.</summary>
         Speech = 0,
+
         /// <summary>Both speech and Braille (Tolk_Output).</summary>
         SpeechAndBraille = 1,
+
         /// <summary>Braille display only (Tolk_Braille), no speech.</summary>
         BrailleOnly = 2
     }
@@ -66,7 +68,8 @@ namespace Wasteland2AccessibilityMod
             catch (Exception ex)
             {
                 MelonLogger.Error($"Failed to initialize Tolk: {ex.Message}");
-                MelonLogger.Error("Screen reader support will be disabled. Make sure Tolk.dll is in the game directory.");
+                MelonLogger.Error(
+                    "Screen reader support will be disabled. Make sure Tolk.dll is in the game directory.");
                 isLoaded = false;
                 return false;
             }

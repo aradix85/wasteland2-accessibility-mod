@@ -55,11 +55,13 @@ namespace Wasteland2AccessibilityMod.States
                     string name = ObjectNames.OfMob(pc);
                     choices.Add(ExplorationTexts.PartyMember(name), () => partyInfo.Open(ranger, name));
                 }
+
                 foreach (InteractableNexus nexus in objects)
                 {
                     InteractableNexus target = nexus;
                     choices.Add(ObjectNames.Of(nexus), () => OpenOptions(target));
                 }
+
                 choices.Open(ExplorationTexts.CountCount2ThingsOnTile(choices.Count, pcs.Count, choices.Current));
             }
         }
@@ -72,7 +74,8 @@ namespace Wasteland2AccessibilityMod.States
             AddInteractions(target);
             AddMatchingItem(target);
 
-            if ((target.drama != null && CanExamine(target.drama)) || (choices.Count == 0 && HasPlainDescription(target)))
+            if ((target.drama != null && CanExamine(target.drama)) ||
+                (choices.Count == 0 && HasPlainDescription(target)))
                 choices.Add(CommonTexts.Examine, () => Examine(target));
 
             if (choices.Count == 0)
@@ -119,7 +122,7 @@ namespace Wasteland2AccessibilityMod.States
                     if (item == null) continue;
 
                     choices.Add(ExplorationTexts.Use(UITextExtractor.CleanText(
-                        Language.Localize(item.template.displayName, false, false, string.Empty))),
+                            Language.Localize(item.template.displayName, false, false, string.Empty))),
                         () => UseMatchingItem(target));
                     return;
                 }
@@ -168,7 +171,9 @@ namespace Wasteland2AccessibilityMod.States
             string name = ObjectNames.Of(target);
             if (asi != null) UseASIManager.SetActiveASIName(asi);
             ScreenReaderManager.SpeakInterrupt(
-                asi == null ? ExplorationTexts.InteractingWith(name) : ExplorationTexts.UsingThingOnName(SkillNames.Of(asi), name));
+                asi == null
+                    ? ExplorationTexts.InteractingWith(name)
+                    : ExplorationTexts.UsingThingOnName(SkillNames.Of(asi), name));
 
             if (target.drama.bInstigateBlocked)
             {
@@ -216,7 +221,7 @@ namespace Wasteland2AccessibilityMod.States
         {
             var examine = drama.GetComponent<SkillObject_Examine>();
             return examine != null && !examine.hidden
-                && Drama.ExamineDrama(drama, Rangers.Selected(), dontExecute: true);
+                                   && Drama.ExamineDrama(drama, Rangers.Selected(), dontExecute: true);
         }
 
         /// <summary>Without a script of its own: anyone may read it, or someone already noticed it.</summary>
@@ -224,7 +229,7 @@ namespace Wasteland2AccessibilityMod.States
         {
             SkillObject_Examine examine = nexus.skobExamine;
             return examine != null && !examine.hidden
-                && (examine.difficulty == SkillLevelCategory.None || examine.perceived);
+                                   && (examine.difficulty == SkillLevelCategory.None || examine.perceived);
         }
 
         private static void Examine(InteractableNexus target)
@@ -247,7 +252,8 @@ namespace Wasteland2AccessibilityMod.States
                 UseASIManager.GetActiveASIItem().template.displayName, false, false, string.Empty));
             var input = MonoBehaviourSingleton<InputManager>.GetInstance();
 
-            if (UseOnCreature(ExplorationTexts.UseOn(item), item, mob => input.HandleUsableItemClickOnTargetable(mob))) return;
+            if (UseOnCreature(ExplorationTexts.UseOn(item), item,
+                    mob => input.HandleUsableItemClickOnTargetable(mob))) return;
 
             List<InteractableNexus> objects = contents.FindInteractables();
             if (objects.Count == 0)
@@ -271,6 +277,7 @@ namespace Wasteland2AccessibilityMod.States
                 ScreenReaderManager.SpeakInterrupt(ExplorationTexts.CannotUseItemHere);
                 return;
             }
+
             SayUsing(item, ObjectNames.OfObject(first) ?? first.name);
             InputManager.PrepareUseItemActions(first.transform, first.drama, null, false);
         }
@@ -280,7 +287,8 @@ namespace Wasteland2AccessibilityMod.States
             string skill = SkillNames.Of(asi);
             var input = MonoBehaviourSingleton<InputManager>.GetInstance();
 
-            if (UseOnCreature(ExplorationTexts.On(skill), skill, mob => input.HandleSkillClick(mob.transform, doubleClick: false)))
+            if (UseOnCreature(ExplorationTexts.On(skill), skill,
+                    mob => input.HandleSkillClick(mob.transform, doubleClick: false)))
                 return;
 
             foreach (InteractableNexus nexus in contents.FindInteractables())
@@ -306,6 +314,7 @@ namespace Wasteland2AccessibilityMod.States
                     PC ranger = pc;
                     choices.Add(ObjectNames.OfMob(pc), () => UseOn(ranger, what, use));
                 }
+
                 choices.Open(ExplorationTexts.PartyMembers(question, choices.Current, pcs.Count));
                 return true;
             }

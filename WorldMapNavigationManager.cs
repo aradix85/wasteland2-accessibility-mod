@@ -28,6 +28,7 @@ namespace Wasteland2AccessibilityMod
         private static object selectedItem;
 
         private static WorldMapCategory currentCategory = WorldMapCategory.All;
+
         private static readonly WorldMapCategory[] categoryOrder =
         {
             WorldMapCategory.All,
@@ -78,7 +79,8 @@ namespace Wasteland2AccessibilityMod
         {
             UpdateFilteredList(relativeTo);
 
-            ModLog.Debug($"[WorldMapNav] CycleNext: category={currentCategory}, filteredItems={filteredItems.Count}, relativeTo={relativeTo}");
+            ModLog.Debug(
+                $"[WorldMapNav] CycleNext: category={currentCategory}, filteredItems={filteredItems.Count}, relativeTo={relativeTo}");
 
             if (filteredItems.Count == 0)
             {
@@ -116,6 +118,7 @@ namespace Wasteland2AccessibilityMod
                 ScreenReaderManager.SpeakInterrupt(WorldMapTexts.NoLocationSelected);
                 return;
             }
+
             ScreenReaderManager.SpeakInterrupt(lastAnnouncement);
         }
 
@@ -233,7 +236,8 @@ namespace Wasteland2AccessibilityMod
             if (WorldMapInput.Instance != null)
             {
                 pois = WorldMapInput.Instance.pois;
-                ModLog.Debug($"[WorldMapNav] AddPOIs: WorldMapInput.Instance.pois has {(pois != null ? pois.Length : 0)} entries");
+                ModLog.Debug(
+                    $"[WorldMapNav] AddPOIs: WorldMapInput.Instance.pois has {(pois != null ? pois.Length : 0)} entries");
             }
             else
             {
@@ -243,7 +247,8 @@ namespace Wasteland2AccessibilityMod
             if (pois == null || pois.Length == 0)
             {
                 pois = Object.FindObjectsOfType(typeof(WorldMapPOI)) as WorldMapPOI[];
-                ModLog.Debug($"[WorldMapNav] AddPOIs: FindObjectsOfType found {(pois != null ? pois.Length : 0)} WorldMapPOI objects");
+                ModLog.Debug(
+                    $"[WorldMapNav] AddPOIs: FindObjectsOfType found {(pois != null ? pois.Length : 0)} WorldMapPOI objects");
             }
 
             if (pois == null) return;
@@ -260,7 +265,9 @@ namespace Wasteland2AccessibilityMod
 
                 filteredItems.Add(poi);
             }
-            ModLog.Debug($"[WorldMapNav] AddPOIs: {visibleCount} visible, {categoryMatchCount} matching category {currentCategory}");
+
+            ModLog.Debug(
+                $"[WorldMapNav] AddPOIs: {visibleCount} visible, {categoryMatchCount} matching category {currentCategory}");
         }
 
         private static void AddRadiationClouds()
@@ -376,6 +383,5 @@ namespace Wasteland2AccessibilityMod
             // waterCost is always 1.0 per the decompiled code
             return Mathf.CeilToInt(distance / sampleDistance);
         }
-
     }
 }

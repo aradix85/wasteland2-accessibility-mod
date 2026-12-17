@@ -19,7 +19,7 @@ namespace Wasteland2AccessibilityMod.States
             if (pc == null || target == null) return;
 
             bool isThinking = pc.combatActionState == Mob.CombatActionState.THINKING
-                           || pc.combatActionState == Mob.CombatActionState.STARTED;
+                              || pc.combatActionState == Mob.CombatActionState.STARTED;
 
             // Get weapon info
             var weaponInstance = pc.pcStats.GetWeaponInstance();
@@ -50,8 +50,10 @@ namespace Wasteland2AccessibilityMod.States
 
                 actions.Add(new MenuAction
                 {
-                    Label = FightTexts.VerbWeaponNameAtWho(CombatAim.Verb(pc, capitalized: true), weaponName, ObjectNames.OfMob(target)),
-                    Status = FightTexts.ApCostApBlastRadiusRangeText(apCost, TileCoordinateSystem.GetRangeText(AoeAimHelper.GetBlastRadius(pc))),
+                    Label = FightTexts.VerbWeaponNameAtWho(CombatAim.Verb(pc, capitalized: true), weaponName,
+                        ObjectNames.OfMob(target)),
+                    Status = FightTexts.ApCostApBlastRadiusRangeText(apCost,
+                        TileCoordinateSystem.GetRangeText(AoeAimHelper.GetBlastRadius(pc))),
                     IsEnabled = isThinking && pc.combatActionPointsRemaining >= apCost,
                     Execute = () => aim.Enter(pc, target)
                 });
@@ -144,10 +146,10 @@ namespace Wasteland2AccessibilityMod.States
 
             var zones = new[]
             {
-                new { Zone = PrecisionShotZone.Head,  Name = CommonTexts.Head,  Effect = FightTexts.StunsOrConfuses },
+                new { Zone = PrecisionShotZone.Head, Name = CommonTexts.Head, Effect = FightTexts.StunsOrConfuses },
                 new { Zone = PrecisionShotZone.Torso, Name = CommonTexts.Torso, Effect = FightTexts.ReducesArmor },
-                new { Zone = PrecisionShotZone.Arms,  Name = FightTexts.Arms,  Effect = FightTexts.ReducesChanceToHit },
-                new { Zone = PrecisionShotZone.Legs,  Name = CommonTexts.Legs,  Effect = FightTexts.ReducesSpeed },
+                new { Zone = PrecisionShotZone.Arms, Name = FightTexts.Arms, Effect = FightTexts.ReducesChanceToHit },
+                new { Zone = PrecisionShotZone.Legs, Name = CommonTexts.Legs, Effect = FightTexts.ReducesSpeed },
             };
 
             foreach (var z in zones)
@@ -203,7 +205,7 @@ namespace Wasteland2AccessibilityMod.States
                     dmgInfo = FightTexts.XDamage(precisionAttack.damageMultiplier.ToString("0.##"));
 
                 bool canDo = isThinking && weaponReady && zoneAllowed && weaponCompatible
-                    && pc.combatActionPointsRemaining >= totalAP && npc != null;
+                             && pc.combatActionPointsRemaining >= totalAP && npc != null;
 
                 string status = FightTexts.TotalAPAp(totalAP);
                 if (!weaponCompatible)

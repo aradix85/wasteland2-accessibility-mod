@@ -108,11 +108,13 @@ namespace Wasteland2AccessibilityMod.States
                 heard.Clear();
                 running = false;
             }
+
             if (running && KeyPressed())
             {
                 stoppedInFrame = Time.frameCount;
                 Stop(ExplorationTexts.SearchStopped);
             }
+
             float since = Time.unscaledTime - lastLook;
             if (since < SecondsBetweenLooks) return;
             lastLook = Time.unscaledTime;
@@ -132,6 +134,7 @@ namespace Wasteland2AccessibilityMod.States
                 Stop(ExplorationTexts.SearchStopped);
                 return;
             }
+
             if (StopForHurt() || StopForEnemies()) return;
 
             if (PartyWalk.IsWalking(scout)) standingSince = Time.time;
@@ -149,6 +152,7 @@ namespace Wasteland2AccessibilityMod.States
                 if (pc.healthState != PC.HealthState.Healthy) continue;
                 if (best == null || pc.pcStats.GetPerceptionRadius() > best.pcStats.GetPerceptionRadius()) best = pc;
             }
+
             return best;
         }
 
@@ -157,13 +161,15 @@ namespace Wasteland2AccessibilityMod.States
             Tiles tiles = CombatGrid.Area;
             Vector3 from, next;
             if (TryTileOf(tiles, scout.transform.position, out from) &&
-                progress.TryNext(from, id => Neighbours(tiles[id]), id => CanReach(scout, tiles[id].position), out next))
+                progress.TryNext(from, id => Neighbours(tiles[id]), id => CanReach(scout, tiles[id].position),
+                    out next))
             {
                 target = next;
                 standingSince = Time.time;
                 PartyWalk.To(tiles[next].position);
                 return;
             }
+
             Stop(Finished(scout, tiles));
         }
 
@@ -182,17 +188,23 @@ namespace Wasteland2AccessibilityMod.States
             {
                 shut.Add(ExplorationTexts.Past(danger.Trap != null
                     ? NavigationManager.Describe(danger.Trap)
-                    : ExplorationTexts.APassageThatLeadsElsewhere(TileCoordinateSystem.GetDistanceText(scout.transform.position, danger.Place), DirectionHelper.GetDirectionDescription(scout.transform.position, danger.Place))));
+                    : ExplorationTexts.APassageThatLeadsElsewhere(
+                        TileCoordinateSystem.GetDistanceText(scout.transform.position, danger.Place),
+                        DirectionHelper.GetDirectionDescription(scout.transform.position, danger.Place))));
             }
+
             foreach (Vector3 id in progress.Closed)
             {
                 string obstacle = Reachability.Obstacle(scout, tiles[id].position);
                 if (obstacle != null && !shut.Contains(obstacle)) shut.Add(obstacle);
             }
+
             string found = string.Join(", ",
                 Tally.Of(finds.FindAll(nexus => nexus != null).ConvertAll(ObjectNames.Of)).ToArray());
             finds.Clear();
-            return ExplorationTexts.SearchedEverythingWithinReach(found.Length > 0 ? ExplorationTexts.Found(found) : string.Empty, shut.Count > 0 ? ExplorationTexts.NotSearched(string.Join("; ", shut.ToArray())) : string.Empty);
+            return ExplorationTexts.SearchedEverythingWithinReach(
+                found.Length > 0 ? ExplorationTexts.Found(found) : string.Empty,
+                shut.Count > 0 ? ExplorationTexts.NotSearched(string.Join("; ", shut.ToArray())) : string.Empty);
         }
 
         // ----- What the party passes -----
@@ -241,6 +253,7 @@ namespace Wasteland2AccessibilityMod.States
                     }
                 }
             }
+
             return nearest < float.MaxValue;
         }
 
@@ -250,6 +263,7 @@ namespace Wasteland2AccessibilityMod.States
             {
                 if (neighbour != null) yield return neighbour.id;
             }
+
             if (tile.linkedNeighbor != null) yield return tile.linkedNeighbor.id;
         }
 
@@ -271,6 +285,7 @@ namespace Wasteland2AccessibilityMod.States
                     });
                 }
             }
+
             foreach (TeleportTrigger spot in Object.FindObjectsOfType<TeleportTrigger>())
             {
                 Bounds bounds = spot.GetComponent<Collider>().bounds;
@@ -292,11 +307,13 @@ namespace Wasteland2AccessibilityMod.States
                 {
                     Vector3 along = corners[i] - corners[i - 1];
                     float part = Mathf.Clamp01(Vector3.Dot(danger.Place - corners[i - 1], along) / along.sqrMagnitude);
-                    if (Vector3.Distance(corners[i - 1] + along * part, danger.Place) >= danger.Radius + PartyWidth) continue;
+                    if (Vector3.Distance(corners[i - 1] + along * part, danger.Place) >=
+                        danger.Radius + PartyWidth) continue;
                     inTheWay.Add(danger);
                     return false;
                 }
             }
+
             return true;
         }
 
@@ -311,6 +328,7 @@ namespace Wasteland2AccessibilityMod.States
                 Stop(ExplorationTexts.SearchStoppedCondition(Rangers.Condition(pc)));
                 return true;
             }
+
             return false;
         }
 
@@ -325,6 +343,7 @@ namespace Wasteland2AccessibilityMod.States
                 if (mob != null && mob.HatesParty()) enemy = nexus;
                 else ScreenReaderManager.Speak(NavigationManager.Describe(nexus));
             }
+
             if (enemy == null) return false;
 
             NavigationManager.Select(enemy);
@@ -352,10 +371,10 @@ namespace Wasteland2AccessibilityMod.States
         private static bool KeyPressed()
         {
             return Input.anyKeyDown &&
-                !Input.GetKeyDown(KeyCode.LeftControl) && !Input.GetKeyDown(KeyCode.RightControl) &&
-                !Input.GetKeyDown(KeyCode.LeftShift) && !Input.GetKeyDown(KeyCode.RightShift) &&
-                !Input.GetKeyDown(KeyCode.LeftAlt) && !Input.GetKeyDown(KeyCode.RightAlt) &&
-                !Input.GetKeyDown(KeyCode.CapsLock) && !Input.GetKeyDown(KeyCode.Insert);
+                   !Input.GetKeyDown(KeyCode.LeftControl) && !Input.GetKeyDown(KeyCode.RightControl) &&
+                   !Input.GetKeyDown(KeyCode.LeftShift) && !Input.GetKeyDown(KeyCode.RightShift) &&
+                   !Input.GetKeyDown(KeyCode.LeftAlt) && !Input.GetKeyDown(KeyCode.RightAlt) &&
+                   !Input.GetKeyDown(KeyCode.CapsLock) && !Input.GetKeyDown(KeyCode.Insert);
         }
     }
 }

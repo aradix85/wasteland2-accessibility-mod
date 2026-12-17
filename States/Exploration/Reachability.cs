@@ -39,11 +39,11 @@ namespace Wasteland2AccessibilityMod.States
             probe = PathReachabilityHelper.Probe(pc, target);
 
             ModLog.Debug($"[Reachability] pos={target} "
-                + $"approach={probe.ApproachFound} sampleOffset={probe.SampleOffset:F2} "
-                + $"queried={probe.Queried} agentQuery={probe.UsedAgentQuery} status={probe.Status} "
-                + $"corners={probe.CornerCount} hops={probe.Hops} frontierGap={probe.FrontierGap:F2} "
-                + $"regionGap={probe.RegionGap:F2} separate={probe.SeparateRegion} "
-                + $"complete={probe.Complete} inconclusive={probe.Inconclusive}");
+                         + $"approach={probe.ApproachFound} sampleOffset={probe.SampleOffset:F2} "
+                         + $"queried={probe.Queried} agentQuery={probe.UsedAgentQuery} status={probe.Status} "
+                         + $"corners={probe.CornerCount} hops={probe.Hops} frontierGap={probe.FrontierGap:F2} "
+                         + $"regionGap={probe.RegionGap:F2} separate={probe.SeparateRegion} "
+                         + $"complete={probe.Complete} inconclusive={probe.Inconclusive}");
 
             if (!probe.ApproachFound) return ExplorationTexts.NothingWalkableNearby;
 
@@ -59,7 +59,7 @@ namespace Wasteland2AccessibilityMod.States
             if (probe.Complete) return ExplorationTexts.Reachable;
 
             return ObstacleOf(probe, target) ??
-                (probe.SeparateRegion ? ExplorationTexts.SeparateAreaNoWayThere : ExplorationTexts.NoRoute);
+                   (probe.SeparateRegion ? ExplorationTexts.SeparateAreaNoWayThere : ExplorationTexts.NoRoute);
         }
 
         /// <summary>"behind Cell door, closed, locked, 6 tiles, west" or "through Ladder, 12 tiles, north"; null when nothing known shuts it off.</summary>
@@ -134,7 +134,9 @@ namespace Wasteland2AccessibilityMod.States
             candidates.Sort((a, b) => a.Key.CompareTo(b.Key));
 
             ModLog.Debug($"[Reachability] teleporter candidates={candidates.Count}"
-                + (candidates.Count > 0 ? $" nearestDest={candidates[0].Key:F1}m ({candidates[0].Value.name})" : ""));
+                         + (candidates.Count > 0
+                             ? $" nearestDest={candidates[0].Key:F1}m ({candidates[0].Value.name})"
+                             : ""));
 
             int tested = 0;
             foreach (var candidate in candidates)

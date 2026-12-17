@@ -12,7 +12,9 @@ namespace Wasteland2AccessibilityMod.States
     public class CombatantScanner
     {
         private const int All = 0, Enemies = 1, Allies = 2, CoverSpots = 3;
-        private static readonly string[] CategoryNames = { CommonTexts.All, FightTexts.Enemies, FightTexts.Allies, CommonTexts.Cover };
+
+        private static readonly string[] CategoryNames =
+            { CommonTexts.All, FightTexts.Enemies, FightTexts.Allies, CommonTexts.Cover };
 
         // Cover further away than this does not matter this turn, and a big map is full of it.
         private const float CoverRange = 50 * TileCoordinateSystem.SquareSize;
@@ -92,7 +94,8 @@ namespace Wasteland2AccessibilityMod.States
         public void AnnounceDistanceToSelected()
         {
             if (!CheckSelection()) return;
-            if (category == CoverSpots) ScreenReaderManager.SpeakInterrupt(Describe(covers[index], cursor.CursorPosition));
+            if (category == CoverSpots)
+                ScreenReaderManager.SpeakInterrupt(Describe(covers[index], cursor.CursorPosition));
             else cursor.AnnounceDistanceTo(mobs[index]);
         }
 
@@ -121,6 +124,7 @@ namespace Wasteland2AccessibilityMod.States
                         FOWHelper.IsVisibleThroughFOW(cover.transform.position))
                         covers.Add(cover);
                 }
+
                 covers.Sort((a, b) => Nearer(origin, a, b));
                 return;
             }
@@ -170,7 +174,9 @@ namespace Wasteland2AccessibilityMod.States
         private string Describe(Cover cover, Vector3 from)
         {
             Vector3 to = cover.transform.position;
-            return FightTexts.CoverAt(cover.type == Cover.CoverType.Tall ? CommonTexts.TallCover : CommonTexts.ShortCover, CombatFacts.TilesAndDirection(
+            return FightTexts.CoverAt(
+                cover.type == Cover.CoverType.Tall ? CommonTexts.TallCover : CommonTexts.ShortCover,
+                CombatFacts.TilesAndDirection(
                     TileCoordinateSystem.GetGridId(from), from, TileCoordinateSystem.GetGridId(to), to), Place);
         }
     }

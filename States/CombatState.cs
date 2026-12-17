@@ -79,6 +79,7 @@ namespace Wasteland2AccessibilityMod.States
                 SuppressAllInput();
                 return true;
             }
+
             if (HandleGameKeys()) return true;
 
             SuppressHeldArrows();
@@ -107,6 +108,7 @@ namespace Wasteland2AccessibilityMod.States
                     if (chosen != null) scanner.JumpTo(chosen);
                 }
                 else if (Input.GetKeyDown(KeyCode.Escape)) CloseByEscape(initiative.Close);
+
                 return true;
             }
 
@@ -166,6 +168,7 @@ namespace Wasteland2AccessibilityMod.States
                 CloseByEscape(cancel);
                 return true;
             }
+
             if (!EnterPressed) return false;
 
             if (cursorInitialized) carryOut();
@@ -211,6 +214,7 @@ namespace Wasteland2AccessibilityMod.States
             {
                 AnnounceDistanceTo(actor);
             }
+
             return true;
         }
 
@@ -277,7 +281,8 @@ namespace Wasteland2AccessibilityMod.States
             }
 
             var pc = CombatFacts.CurrentActor() as PC;
-            actions.Open(FightTexts.CombatActionsActions(pc != null ? FightTexts.ApRemainingSuffix(pc.combatActionPointsRemaining) : "", actions.Actions.Count));
+            actions.Open(FightTexts.CombatActionsActions(
+                pc != null ? FightTexts.ApRemainingSuffix(pc.combatActionPointsRemaining) : "", actions.Actions.Count));
         }
 
         public override void OnActivated()
@@ -363,7 +368,7 @@ namespace Wasteland2AccessibilityMod.States
             Vector3 place = mob.transform.position;
             Vector3 id = mob.currentSquare != null ? mob.currentSquare.id : TileCoordinateSystem.GetGridId(place);
             ScreenReaderManager.SpeakInterrupt(ObjectNames.OfMob(mob) + ", " +
-                CombatFacts.TilesAndDirection(CursorGridId, CursorPosition, id, place));
+                                               CombatFacts.TilesAndDirection(CursorGridId, CursorPosition, id, place));
         }
 
         private CombatAStarNode GetNodeAtGridId(Vector3 gridId)
@@ -375,7 +380,8 @@ namespace Wasteland2AccessibilityMod.States
         {
             // The dead count too, although the game may have switched them off.
             return CombatFacts.Combatants().FindAll(mob => IsOnCurrentTile(mob.transform.position) &&
-                (mob.gameObject.activeInHierarchy || mob.mobState == Mob.MobState.DEAD));
+                                                           (mob.gameObject.activeInHierarchy ||
+                                                            mob.mobState == Mob.MobState.DEAD));
         }
 
         internal Mob FindAliveMob()
@@ -394,9 +400,9 @@ namespace Wasteland2AccessibilityMod.States
         private static bool HasTargetableAt(Vector3 place)
         {
             return CombatFacts.Combatants().Exists(mob =>
-                    Mathf.Abs(mob.transform.position.x - place.x) <= TileMatchRadius &&
-                    Mathf.Abs(mob.transform.position.z - place.z) <= TileMatchRadius)
-                || FreeAimHelper.FindDestructiblesAt(place, TileMatchRadius).Count > 0;
+                       Mathf.Abs(mob.transform.position.x - place.x) <= TileMatchRadius &&
+                       Mathf.Abs(mob.transform.position.z - place.z) <= TileMatchRadius)
+                   || FreeAimHelper.FindDestructiblesAt(place, TileMatchRadius).Count > 0;
         }
 
         private bool TryEnsureCombatMap()
@@ -410,6 +416,7 @@ namespace Wasteland2AccessibilityMod.States
                 fullMap = CombatGrid.Area;
                 cursorInitialized = false;
             }
+
             return true;
         }
 
@@ -466,6 +473,7 @@ namespace Wasteland2AccessibilityMod.States
                     bestNode = kvp.Value;
                 }
             }
+
             return bestNode;
         }
 
@@ -559,7 +567,8 @@ namespace Wasteland2AccessibilityMod.States
                 if (!AoeAimHelper.IsInThrowRange(aim.User, CursorPosition))
                     parts.Add(CommonTexts.OutOfThrowingRange);
                 else
-                    parts.Add(AoeAimHelper.SummarizeBlast(aim.User, CursorPosition).Describe(ObjectNames.OfMob(aim.User)));
+                    parts.Add(AoeAimHelper.SummarizeBlast(aim.User, CursorPosition)
+                        .Describe(ObjectNames.OfMob(aim.User)));
             }
             // While free-aiming a normal weapon, flag static scenery cover (P_CoverLow_* etc.)
             // so the user knows before pressing Enter that there's nothing shootable here —
@@ -581,7 +590,8 @@ namespace Wasteland2AccessibilityMod.States
                 if (node.linkedNeighbor != null)
                 {
                     string linkType = node.linkedNodeType == CombatAStarNode.LinkedNodeType.Door
-                        ? CommonTexts.Door : CommonTexts.Ladder;
+                        ? CommonTexts.Door
+                        : CommonTexts.Ladder;
                     parts.Add(linkType);
                 }
             }
@@ -613,6 +623,7 @@ namespace Wasteland2AccessibilityMod.States
                 if (heightChange != null)
                     parts.Add(heightChange);
             }
+
             if (actor != null)
             {
                 float actorY = actor.currentSquare != null
@@ -679,9 +690,9 @@ namespace Wasteland2AccessibilityMod.States
 
             var combatAStar = MonoBehaviourSingleton<CombatAStar>.GetInstance();
             CombatAStarNode sourceNode = actor.currentSquare
-                ?? combatAStar.GetNode(actor.transform.position, null);
+                                         ?? combatAStar.GetNode(actor.transform.position, null);
             CombatAStarNode targetNode = GetNodeAtGridId(CursorGridId)
-                ?? combatAStar.GetNode(CursorPosition, null);
+                                         ?? combatAStar.GetNode(CursorPosition, null);
             if (sourceNode == null || targetNode == null)
                 return false;
 
@@ -732,6 +743,5 @@ namespace Wasteland2AccessibilityMod.States
 
             return result;
         }
-
     }
 }

@@ -47,26 +47,43 @@ namespace Wasteland2AccessibilityMod
 
         private static readonly Switch useClockPositions = new Switch("UseClockPositions", false, "Use Clock Positions",
             "If true, uses clock positions (12 o'clock = North). If false, uses cardinal directions (North, South, etc.).");
+
         private static readonly Switch sayCoordinates = new Switch("SayCoordinates", false, "Coordinates Of Every Tile",
             "If true, the cursor says the coordinates of every tile it comes to. If false, only Backslash does.");
+
         private static readonly Switch useTileDistances = new Switch("UseTileDistances", true, "Use Tile Distances",
             "If true, reports distances in grid tiles (1 tile = 1.6 meters) when a combat grid is available in the current scene. If false, always reports meters.");
+
         private static readonly Switch conveyElevation = new Switch("ConveyElevation", true, "Convey Elevation",
             "If true, announces terrain height changes and height relative to the party as the exploration cursor moves (for finding ramps and edges). Combat always announces elevation regardless of this setting.");
-        private static readonly Switch announceLineOfSight = new Switch("AnnounceLineOfSight", false, "Announce Line Of Sight",
+
+        private static readonly Switch announceLineOfSight = new Switch("AnnounceLineOfSight", false,
+            "Announce Line Of Sight",
             "If true, the exploration tile cursor also announces whether the tile is within line of sight of the selected character (clear physics LOS within that character's perception range).");
-        private static readonly Switch announceReachability = new Switch("AnnounceReachability", false, "Announce Reachability",
+
+        private static readonly Switch announceReachability = new Switch("AnnounceReachability", false,
+            "Announce Reachability",
             "If true, the exploration tile cursor also announces whether the selected ranger could get to the tile, and names the shut door blocking the way, with its coordinates, when there is one. Reaching means being able to walk up to it within the game's own interact range, so a container or corpse you can stand beside counts as reachable even though its own tile is not walkable.");
-        private static readonly Switch announcePartyStopped = new Switch("AnnouncePartyStopped", true, "Announce Party Stopped",
+
+        private static readonly Switch announcePartyStopped = new Switch("AnnouncePartyStopped", true,
+            "Announce Party Stopped",
             "If true, announces when the party finishes an ordered move and comes to rest during exploration or on the world map. When party members move separately (ungrouped), the member that stopped is named.");
-        private static readonly Switch cameraFollowsCursor = new Switch("CameraFollowsCursor", true, "Camera Follows Cursor",
+
+        private static readonly Switch cameraFollowsCursor = new Switch("CameraFollowsCursor", true,
+            "Camera Follows Cursor",
             "If true, the camera goes along with the tile cursor, which a sighted companion can then follow. If false, it stays where it is.");
-        private static readonly Switch scannerCategorySounds = new Switch("ScannerCategorySounds", false, "Scanner Category Sounds",
+
+        private static readonly Switch scannerCategorySounds = new Switch("ScannerCategorySounds", false,
+            "Scanner Category Sounds",
             "If true, plays a short sound cue when a new item appears in the exploration scanner, with a distinct sound per category (characters, containers, objects, exits, examine, loot, and a generic cue for miscellaneous). Party members have no cue.");
+
         private static readonly Switch wallTones = new Switch("WallTones", false, "Wall Tones",
             "If true, four continuous tones around the exploration cursor get louder and higher the nearer a wall is in that direction.");
-        private static readonly Switch cursorBlockedByTerrain = new Switch("CursorBlockedByTerrain", false, "Cursor Stops At Walls",
+
+        private static readonly Switch cursorBlockedByTerrain = new Switch("CursorBlockedByTerrain", false,
+            "Cursor Stops At Walls",
             "If true, the exploration grid cursor cannot move onto wall or terrain tiles that have no walkable ground; it stops at them and says what's blocking. If false, the cursor can step onto any tile to inspect it. Moving several tiles at once always stops at walls regardless.");
+
         private static readonly Switch debugLogging = new Switch("DebugLogging", false, "Debug Logging",
             "If true, the mod writes its routine per-announcement / per-navigation traces (ModLog.Debug) to the MelonLoader log. Leave false for normal play so the log stays quiet and real warnings/errors are easy to spot. Turn on only when diagnosing an issue.");
 
@@ -153,7 +170,8 @@ namespace Wasteland2AccessibilityMod
                 scannerCategorySounds.InMenu("Scanner category sounds", "on", "off"),
                 wallTones.InMenu("Wall tones", "on", "off"),
                 cursorBlockedByTerrain.InMenu("Cursor stops at walls", "on", "off"),
-                new Setting("Scanner reveal mode", () => FOWHelper.RevealModeText(FOWHelper.RevealMode), CycleRevealMode),
+                new Setting("Scanner reveal mode", () => FOWHelper.RevealModeText(FOWHelper.RevealMode),
+                    CycleRevealMode),
                 new Setting("Output mode", () => OutputModeText(OutputMode), CycleOutputMode),
                 debugLogging.InMenu("Debug logging", "on", "off"),
             };

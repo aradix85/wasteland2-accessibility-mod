@@ -30,7 +30,10 @@ namespace Wasteland2AccessibilityMod.Helpers
 
         public static void Bump()
         {
-            unchecked { Version++; }
+            unchecked
+            {
+                Version++;
+            }
         }
 
         /// <summary>

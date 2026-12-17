@@ -228,9 +228,9 @@ namespace Wasteland2AccessibilityMod.Helpers
             probe.AreaMask = hopMask;
 
             while (probe.Status != NavMeshPathStatus.PathComplete
-                && probe.HasFrontier
-                && probe.FrontierGap > ArrivalTolerance
-                && probe.Hops < MaxHops)
+                   && probe.HasFrontier
+                   && probe.FrontierGap > ArrivalTolerance
+                   && probe.Hops < MaxHops)
             {
                 Vector3 resumeFrom = probe.Frontier;
                 float gapBefore = probe.FrontierGap;
@@ -257,7 +257,7 @@ namespace Wasteland2AccessibilityMod.Helpers
             }
 
             probe.Complete = probe.Status == NavMeshPathStatus.PathComplete
-                || (probe.HasFrontier && probe.FrontierGap <= ArrivalTolerance);
+                             || (probe.HasFrontier && probe.FrontierGap <= ArrivalTolerance);
 
             // Ran out of hops while still closing on the target: the route may well exist,
             // we just stopped looking. Neither verdict is earned.
@@ -329,6 +329,5 @@ namespace Wasteland2AccessibilityMod.Helpers
 
             return scratchPath.status == NavMeshPathStatus.PathComplete;
         }
-
     }
 }
