@@ -27,12 +27,6 @@ namespace Wasteland2AccessibilityMod.States
                    "goodbye options announce as ends conversation.";
         }
 
-        /// <summary>
-        /// When true, passive ConversationPatches should not announce
-        /// button additions or hover events (this state handles announcements).
-        /// </summary>
-        public static bool IsManagingNavigation { get; private set; }
-
         private int selectedIndex = -1;
         private readonly List<ConversationOption> currentOptions = new List<ConversationOption>();
         private int lastKnownButtonCount = 0;
@@ -350,7 +344,6 @@ namespace Wasteland2AccessibilityMod.States
 
         public override void OnActivated()
         {
-            IsManagingNavigation = true;
             lastKnownButtonCount = 0;
 
             // Only refresh options if in input mode (buttons exist)
@@ -381,7 +374,6 @@ namespace Wasteland2AccessibilityMod.States
 
         public override void OnDeactivated()
         {
-            IsManagingNavigation = false;
             selectedIndex = -1;
             currentOptions.Clear();
             lastKnownButtonCount = 0;
@@ -531,7 +523,7 @@ namespace Wasteland2AccessibilityMod.States
                 MonoBehaviourSingleton<BubbleTextManager>.GetInstance().FlushCurrentBark();
                 // Cancel any pending voiceover-wait read for the line we're skipping, so it
                 // doesn't speak late over the next line on multi-step dialogue.
-                Patches.ConversationHUD_AddText_Patch.CancelPendingSpeak();
+                ConversationReader.Cancel();
                 ScreenReaderManager.SpeakInterrupt("Skipped");
                 ModLog.Debug("[ConversationState] Skipped current dialogue");
             }

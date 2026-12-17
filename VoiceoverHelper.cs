@@ -37,6 +37,20 @@ namespace Wasteland2AccessibilityMod
             return audio != null && audio.IsPlaying();
         }
 
+        /// <summary>It names a voice the game knows. Whether that voice ever plays is another matter.</summary>
+        internal static bool HasVoice(Bubble bubble)
+        {
+            return !string.IsNullOrEmpty(bubble.audioName) && bubble.audioName != "__" &&
+                AudioManager.IsValidAudioID(bubble.audioName);
+        }
+
+        /// <summary>It describes someone or something in a conversation; nobody says it.</summary>
+        internal static bool IsDescription(Bubble bubble)
+        {
+            return bubble.textKind == BubbleTextKind.DescConversation ||
+                bubble.textKind == BubbleTextKind.DescPercConversation;
+        }
+
         public static bool IsVoiceoverPlaying()
         {
             return Bubbles.Exists(IsPlaying);
@@ -45,9 +59,8 @@ namespace Wasteland2AccessibilityMod
         /// <summary>A voiced line of a conversation that sounds or is still to come.</summary>
         public static bool HasPendingOrActiveVoicedAudio()
         {
-            return Bubbles.Exists(bubble => bubble.textKind == BubbleTextKind.AudioConversation &&
-                !string.IsNullOrEmpty(bubble.audioName) && bubble.audioName != "__" &&
-                AudioManager.IsValidAudioID(bubble.audioName));
+            return Bubbles.Exists(bubble =>
+                bubble.textKind == BubbleTextKind.AudioConversation && HasVoice(bubble));
         }
 
         /// <summary>
@@ -56,8 +69,7 @@ namespace Wasteland2AccessibilityMod
         /// </summary>
         public static bool HasActiveDescriptionBubbles()
         {
-            return Bubbles.Exists(bubble => bubble.textKind == BubbleTextKind.DescConversation ||
-                bubble.textKind == BubbleTextKind.DescPercConversation);
+            return Bubbles.Exists(IsDescription);
         }
 
         /// <summary>
