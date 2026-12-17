@@ -23,7 +23,7 @@ namespace Wasteland2AccessibilityMod.States
     /// over, Escape cancels. Its priority keeps it above ConversationState, which is
     /// otherwise still "active" (waiting) behind the popup.
     /// </summary>
-    public class ItemDropoffState : AccessibilityStateBase
+    public class ItemDropoffState : ItemListState
     {
         public override string Name => "ItemDropoff";
         public override int Priority => 54;
@@ -46,16 +46,6 @@ namespace Wasteland2AccessibilityMod.States
         private const string FinalizeMarker = "__GIVE_FINALIZE__";
 
         private Zone currentZone;
-        private readonly List<object> currentList = new List<object>(); // Entry or FinalizeMarker
-        private int currentIndex = -1;
-        private bool isDirty = false;
-        // Last inventory version this state rebuilt against.
-        private int seenInventoryVersion = 0;
-        private string lastAnnouncedText;
-
-        // Info browser (mirrors ShopState).
-        private readonly ItemInfoPanel itemInfo = new ItemInfoPanel();
-
         private ItemDropoffMenu cachedMenu = null;
 
         /// <summary>An inventory or escrow item, tagged with which side it currently sits on.</summary>
@@ -82,25 +72,9 @@ namespace Wasteland2AccessibilityMod.States
             InputSuppressor.ShouldSuppressUINavigation = true;
             InputSuppressor.ShouldSuppressButtonEvents = true;
 
-            if (itemInfo.IsOpen)
-            {
-                itemInfo.HandleInput();
-                return true;
-            }
-
-            // Any inventory change anywhere — including ones this mod did not perform —
-            // invalidates the cached list. See Helpers/InventoryChangeTracker.
-            if (Helpers.InventoryChangeTracker.HasChanged(ref seenInventoryVersion))
-                isDirty = true;
-
-            if (isDirty)
-            {
-                isDirty = false;
-                RebuildList();
-            }
-
-            if (Input.GetKeyDown(KeyCode.UpArrow)) { NavigateList(-1); return true; }
-            if (Input.GetKeyDown(KeyCode.DownArrow)) { NavigateList(1); return true; }
+            if (HandleItemInfo()) return true;
+            if (InventoryChanged() || isDirty) Rebuild();
+            if (HandleListKeys()) return true;
 
             if (Input.GetKeyDown(KeyCode.Tab)) { SayZone(); return true; }
             if (Input.GetKeyDown(KeyCode.LeftArrow)) { SwitchZone(-1); return true; }
@@ -115,12 +89,6 @@ namespace Wasteland2AccessibilityMod.States
             // G - give the staged items (shortcut for the finalize entry).
             if (Input.GetKeyDown(KeyCode.G)) { GiveStagedItems(); return true; }
 
-            if (Input.GetKeyDown(KeyCode.I)) { OpenInfoBrowser(); return true; }
-            if (Input.GetKeyDown(KeyCode.R)) { ItemInfoPanel.SayDescription(GetCurrentItemInstance(), "No item selected"); return true; }
-
-            // F1-F7 - switch which party member's inventory is shown.
-            if (HandlePartySwitch()) return true;
-
             if (Input.GetKeyDown(KeyCode.Escape)) { CloseMenu(); return true; }
 
             return false;
@@ -129,15 +97,12 @@ namespace Wasteland2AccessibilityMod.States
         public override void OnActivated()
         {
             IsManagedNavigation = true;
-            lastAnnouncedText = null;
-            isDirty = false;
             itemInfo.Reset();
             cachedMenu = null;
             currentZone = Zone.Inventory;
 
-            RebuildList();
-            if (currentList.Count > 0)
-                currentIndex = 0;
+            browser.Index = 0;
+            Rebuild();
 
             string vendorName = GetVendorName();
             string requirements = BuildRequirementsText();
@@ -147,20 +112,19 @@ namespace Wasteland2AccessibilityMod.States
                 : $"Give items to {vendorName}.";
             if (!string.IsNullOrEmpty(requirements))
                 announcement += $" {requirements}.";
-            announcement += $" Your inventory, {currentList.Count} items.";
+            announcement += $" Your inventory, {entries.Count} items.";
 
             ScreenReaderManager.SpeakInterrupt(announcement);
-            if (currentList.Count > 0)
-                AnnounceCurrentItem(interrupt: false);
+            if (entries.Count > 0)
+                AnnounceCurrent(interrupt: false);
 
-            ModLog.Debug($"[ItemDropoffState] Activated, {currentList.Count} items, requires: {requirements ?? "nothing specific"}");
+            ModLog.Debug($"[ItemDropoffState] Activated, {entries.Count} items, requires: {requirements ?? "nothing specific"}");
         }
 
         public override void OnDeactivated()
         {
             IsManagedNavigation = false;
-            currentList.Clear();
-            currentIndex = -1;
+            entries.Clear();
             isDirty = false;
             itemInfo.Reset();
             cachedMenu = null;
@@ -169,11 +133,8 @@ namespace Wasteland2AccessibilityMod.States
 
         #region List building / navigation
 
-        private void RebuildList()
+        protected override void FillEntries()
         {
-            int previousIndex = currentIndex;
-            currentList.Clear();
-
             Escrow escrow = GetActiveEscrow();
 
             if (currentZone == Zone.Inventory)
@@ -188,7 +149,7 @@ namespace Wasteland2AccessibilityMod.States
                         foreach (ItemInstance item in items)
                         {
                             if (item == null || item.template == null) continue;
-                            currentList.Add(new Entry { Item = item, IsGive = false });
+                            entries.Add(new Entry { Item = item, IsGive = false });
                         }
                     }
                 }
@@ -201,37 +162,11 @@ namespace Wasteland2AccessibilityMod.States
                     {
                         ItemInstance item = escrow.invEscrowPlayer[i];
                         if (item == null || item.template == null) continue;
-                        currentList.Add(new Entry { Item = item, IsGive = true });
+                        entries.Add(new Entry { Item = item, IsGive = true });
                     }
                 }
-                currentList.Add(FinalizeMarker);
+                entries.Add(FinalizeMarker);
             }
-
-            // Preserve index across a rebuild.
-            if (previousIndex >= 0 && previousIndex < currentList.Count)
-                currentIndex = previousIndex;
-            else if (currentList.Count > 0)
-                currentIndex = Math.Min(Math.Max(previousIndex, 0), currentList.Count - 1);
-            else
-                currentIndex = -1;
-        }
-
-        private void NavigateList(int direction)
-        {
-            if (currentList.Count == 0)
-            {
-                ScreenReaderManager.SpeakInterrupt(GetZoneEmptyMessage());
-                return;
-            }
-
-            int newIndex = currentIndex + direction;
-            bool wrapped = false;
-            if (newIndex < 0) { newIndex = currentList.Count - 1; wrapped = true; }
-            else if (newIndex >= currentList.Count) { newIndex = 0; wrapped = true; }
-            if (wrapped && currentList.Count > 1) MenuCue.PlayWrap();
-
-            currentIndex = newIndex;
-            AnnounceCurrentItem(interrupt: true);
         }
 
         private void SwitchZone(int direction)
@@ -244,12 +179,12 @@ namespace Wasteland2AccessibilityMod.States
             if (wrapped) MenuCue.PlayWrap();
 
             currentZone = ZoneOrder[newIdx];
-            currentIndex = 0;
-            RebuildList();
+            browser.Index = 0;
+            Rebuild();
 
             SayZone();
-            if (currentList.Count > 0)
-                AnnounceCurrentItem(interrupt: false);
+            if (entries.Count > 0)
+                AnnounceCurrent(interrupt: false);
         }
 
         private void SayZone()
@@ -261,15 +196,13 @@ namespace Wasteland2AccessibilityMod.States
         private int CountItems()
         {
             int n = 0;
-            foreach (var o in currentList)
+            foreach (var o in entries)
                 if (o is Entry) n++;
             return n;
         }
 
-        private string GetZoneEmptyMessage()
-        {
-            return currentZone == Zone.Inventory ? "Your inventory is empty" : "No items staged to give";
-        }
+        protected override string EmptyMessage =>
+            currentZone == Zone.Inventory ? "Your inventory is empty" : "No items staged to give";
 
         #endregion
 
@@ -277,13 +210,7 @@ namespace Wasteland2AccessibilityMod.States
 
         private void ActOnCurrent()
         {
-            if (currentIndex < 0 || currentIndex >= currentList.Count)
-            {
-                ScreenReaderManager.SpeakInterrupt("Nothing selected");
-                return;
-            }
-
-            object current = currentList[currentIndex];
+            object current = Current;
 
             if (current is string marker && marker == FinalizeMarker)
             {
@@ -371,16 +298,7 @@ namespace Wasteland2AccessibilityMod.States
             ModLog.Debug("[ItemDropoffState] Closed dropoff menu");
         }
 
-        private bool HandlePartySwitch()
-        {
-            int place = RangerKeys.Pressed();
-            if (place < 0) return false;
-
-            SwitchToPartyMember(place);
-            return true;
-        }
-
-        private void SwitchToPartyMember(int index)
+        protected override void SwitchToPartyMember(int index)
         {
             ItemDropoffMenu menu = GetMenu();
             if (menu == null) return;
@@ -395,7 +313,7 @@ namespace Wasteland2AccessibilityMod.States
             // "Select Player N" handles range checks and the too-far modal for us.
             menu.OnButtonDown("Select Player " + (index + 1));
             isDirty = true;
-            currentIndex = 0;
+            browser.Index = 0;
 
             PC pc = MonoBehaviourSingleton<Game>.GetInstance().GetFirstSelectedPC();
             if (pc != null && pc.pcTemplate != null)
@@ -411,59 +329,23 @@ namespace Wasteland2AccessibilityMod.States
 
         #region Info browser
 
-        private static List<string> BuildInfoLines(ItemInstance item, PC pc)
+        protected override List<string> InfoLines(ItemInstance item)
         {
+            PC pc = GetCurrentPC();
             return InventoryFormatting.BuildItemInfoLines(item, pc, equippedSlotName: null,
                 comparisonEquipped: InventoryFormatting.ResolveEquippedComparisonItem(item, pc));
-        }
-
-        private void OpenInfoBrowser()
-        {
-            ItemInstance item = GetCurrentItemInstance();
-            if (item == null || item.template == null)
-                ScreenReaderManager.SpeakInterrupt("No item selected");
-            else
-                itemInfo.Open(BuildInfoLines(item, GetCurrentPC()));
         }
 
         #endregion
 
         #region Announcements
 
-        private void AnnounceCurrentItem(bool interrupt)
+        protected override string Describe(object entry)
         {
-            if (currentIndex < 0 || currentIndex >= currentList.Count)
-            {
-                string empty = GetZoneEmptyMessage();
-                if (interrupt) ScreenReaderManager.SpeakInterrupt(empty); else ScreenReaderManager.Speak(empty);
-                return;
-            }
+            if (!(entry is Entry line)) return "Give these items, press Enter to hand them over";
 
-            string announcement = FormatCurrentAnnouncement();
-            if (string.IsNullOrEmpty(announcement)) return;
-
-            announcement += $", {currentIndex + 1} of {currentList.Count}";
-            if (announcement == lastAnnouncedText) return;
-            lastAnnouncedText = announcement;
-
-            if (interrupt) ScreenReaderManager.SpeakInterrupt(announcement);
-            else ScreenReaderManager.Speak(announcement);
-        }
-
-        private string FormatCurrentAnnouncement()
-        {
-            object current = currentList[currentIndex];
-
-            if (current is string marker && marker == FinalizeMarker)
-                return "Give these items, press Enter to hand them over";
-
-            if (current is Entry entry && entry.Item != null)
-            {
-                string text = InventoryFormatting.FormatItemAnnouncement(entry.Item, detailed: true);
-                if (entry.IsGive) text += ", staged to give";
-                return text;
-            }
-            return null;
+            string text = InventoryFormatting.FormatItemAnnouncement(line.Item, detailed: true);
+            return line.IsGive ? text + ", staged to give" : text;
         }
 
         private string BuildRequirementsText()
@@ -539,10 +421,9 @@ namespace Wasteland2AccessibilityMod.States
             return null;
         }
 
-        private ItemInstance GetCurrentItemInstance()
+        protected override ItemInstance ItemOf(object entry)
         {
-            if (currentIndex < 0 || currentIndex >= currentList.Count) return null;
-            return currentList[currentIndex] is Entry entry ? entry.Item : null;
+            return entry is Entry line ? line.Item : null;
         }
 
         private PC GetCurrentPC()

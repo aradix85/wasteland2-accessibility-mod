@@ -14,7 +14,7 @@ namespace Wasteland2AccessibilityMod.States
     /// Handles buying and selling with NPCs via the VendorScreen.
     /// Four navigation zones: PlayerInventory, Escrow, VendorInventory, Filters.
     /// </summary>
-    public class ShopState : AccessibilityStateBase
+    public class ShopState : ItemListState
     {
         public override string Name => "Shop";
         public override int Priority => 49;
@@ -52,22 +52,11 @@ namespace Wasteland2AccessibilityMod.States
 
         // Current state
         private ShopZone currentZone;
-        private List<object> currentList = new List<object>(); // ShopItemEntry, EscrowEntry, string (escrow markers), or GameObject (filters)
-        private int currentIndex = -1;
-        private bool isDirty = false;
-        // Last inventory version this state rebuilt against.
-        private int seenInventoryVersion = 0;
 
         // Suspended state for overlays (quantity dialogs, modals)
         private ShopZone suspendedZone;
         private int suspendedIndex = -1;
         private bool hasSuspendedState = false;
-
-        // Info browser mode (reuses InventoryState's pattern)
-        private readonly ItemInfoPanel itemInfo = new ItemInfoPanel();
-
-        // Announcement tracking
-        private string lastAnnouncedText = null;
 
         // Sentinel values for escrow list
         private const string EscrowSummaryMarker = "__ESCROW_SUMMARY__";
@@ -127,41 +116,14 @@ namespace Wasteland2AccessibilityMod.States
             InputSuppressor.ShouldSuppressUINavigation = true;
             InputSuppressor.ShouldSuppressButtonEvents = true;
 
-            // Info browser mode intercepts all input
-            if (itemInfo.IsOpen)
-            {
-                itemInfo.HandleInput();
-                return true;
-            }
-
-            // Any inventory change anywhere — including ones this mod did not perform —
-            // invalidates the cached list. See Helpers/InventoryChangeTracker.
-            if (Helpers.InventoryChangeTracker.HasChanged(ref seenInventoryVersion))
-                isDirty = true;
-
-            // Rebuild lists if dirty
-            if (isDirty)
-            {
-                isDirty = false;
-                RebuildCurrentList();
-            }
-
-            // Up/Down - navigate within current zone
-            if (Input.GetKeyDown(KeyCode.UpArrow))
-            {
-                NavigateList(-1);
-                return true;
-            }
-            if (Input.GetKeyDown(KeyCode.DownArrow))
-            {
-                NavigateList(1);
-                return true;
-            }
+            if (HandleItemInfo()) return true;
+            if (InventoryChanged() || isDirty) Rebuild();
+            if (HandleListKeys()) return true;
 
             // Left/Right - switch zones
             if (Input.GetKeyDown(KeyCode.Tab))
             {
-                ScreenReaderManager.SpeakInterrupt(GetZoneName(currentZone) + ", " + (currentIndex + 1) + " of " + currentList.Count);
+                ScreenReaderManager.SpeakInterrupt(GetZoneName(currentZone) + ", " + Place);
                 return true;
             }
 
@@ -180,20 +142,6 @@ namespace Wasteland2AccessibilityMod.States
             if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
             {
                 PerformAction();
-                return true;
-            }
-
-            // I - detailed item info browser
-            if (Input.GetKeyDown(KeyCode.I))
-            {
-                OpenInfoBrowser();
-                return true;
-            }
-
-            // R - read description
-            if (Input.GetKeyDown(KeyCode.R))
-            {
-                ItemInfoPanel.SayDescription(GetCurrentItemInstance(), "No item selected");
                 return true;
             }
 
@@ -218,10 +166,6 @@ namespace Wasteland2AccessibilityMod.States
                 return true;
             }
 
-            // F1-F7 - switch party member
-            if (HandlePartySwitch())
-                return true;
-
             // Escape - close shop
             if (Input.GetKeyDown(KeyCode.Escape))
             {
@@ -236,8 +180,6 @@ namespace Wasteland2AccessibilityMod.States
         {
             IsManagedNavigation = true;
 
-            lastAnnouncedText = null;
-            isDirty = false;
             itemInfo.Reset();
             cachedVendorScreen = null;
 
@@ -246,17 +188,10 @@ namespace Wasteland2AccessibilityMod.States
             {
                 hasSuspendedState = false;
                 currentZone = suspendedZone;
-                RebuildCurrentList();
-
-                if (suspendedIndex >= 0 && suspendedIndex < currentList.Count)
-                    currentIndex = suspendedIndex;
-                else if (currentList.Count > 0)
-                    currentIndex = Math.Min(suspendedIndex, currentList.Count - 1);
-                else
-                    currentIndex = -1;
-
-                AnnounceCurrentItem(interrupt: true);
-                ModLog.Debug($"[ShopState] Restored from suspend, zone={currentZone}, index={currentIndex}");
+                browser.Index = suspendedIndex;
+                Rebuild();
+                AnnounceCurrent(interrupt: true);
+                ModLog.Debug($"[ShopState] Restored from suspend, zone={currentZone}, index={browser.Index}");
                 return;
             }
 
@@ -274,33 +209,29 @@ namespace Wasteland2AccessibilityMod.States
                 int scrap = MonoBehaviourSingleton<Game>.GetInstance().partyCurrency;
 
                 currentZone = ShopZone.VendorInventory;
-                BuildVendorItemList();
+                Rebuild();
 
-                string announcement = $"Shop, {vendorName}, {scrap} scrap, {currentList.Count} items";
+                string announcement = $"Shop, {vendorName}, {scrap} scrap, {entries.Count} items";
                 ScreenReaderManager.SpeakInterrupt(announcement);
             }
             else
             {
                 currentZone = ShopZone.VendorInventory;
-                currentList.Clear();
+                entries.Clear();
                 ScreenReaderManager.SpeakInterrupt("Shop");
             }
 
-            if (currentList.Count > 0 && currentIndex < 0)
-                currentIndex = 0;
-
-            ModLog.Debug($"[ShopState] Activated, zone={currentZone}, items={currentList.Count}");
+            ModLog.Debug($"[ShopState] Activated, zone={currentZone}, items={entries.Count}");
         }
 
         public override void OnDeactivated()
         {
             suspendedZone = currentZone;
-            suspendedIndex = currentIndex;
+            suspendedIndex = browser.Index;
             hasSuspendedState = true;
 
             IsManagedNavigation = false;
-            lastAnnouncedText = null;
-            currentList.Clear();
+            entries.Clear();
             isDirty = false;
             itemInfo.Reset();
             cachedVendorScreen = null;
@@ -339,16 +270,16 @@ namespace Wasteland2AccessibilityMod.States
             }
 
             currentZone = newZone;
-            RebuildCurrentList();
+            Rebuild();
 
             string zoneName = GetZoneName(currentZone);
-            string zoneAnnouncement = $"{zoneName}, {currentList.Count} items";
+            string zoneAnnouncement = $"{zoneName}, {entries.Count} items";
 
             if (currentZone == ShopZone.Escrow)
             {
                 // Count actual items (not summary/finalize markers)
                 int itemCount = 0;
-                foreach (var entry in currentList)
+                foreach (var entry in entries)
                 {
                     if (entry is EscrowEntry)
                         itemCount++;
@@ -358,9 +289,9 @@ namespace Wasteland2AccessibilityMod.States
 
             ScreenReaderManager.SpeakInterrupt(zoneAnnouncement);
 
-            if (currentList.Count > 0 && currentIndex >= 0)
+            if (entries.Count > 0)
             {
-                AnnounceCurrentItem(interrupt: false);
+                AnnounceCurrent(interrupt: false);
             }
         }
 
@@ -382,9 +313,6 @@ namespace Wasteland2AccessibilityMod.States
 
         private void BuildPlayerItemList()
         {
-            currentList.Clear();
-            currentZone = ShopZone.PlayerInventory;
-
             var vendorScreen = GetVendorScreen();
             if (vendorScreen == null) return;
 
@@ -415,15 +343,11 @@ namespace Wasteland2AccessibilityMod.States
                 }
             }
 
-            ClampIndex();
-            ModLog.Debug($"[ShopState] Built player item list: {currentList.Count} items (filter={filter})");
+            ModLog.Debug($"[ShopState] Built player item list: {entries.Count} items (filter={filter})");
         }
 
         private void BuildVendorItemList()
         {
-            currentList.Clear();
-            currentZone = ShopZone.VendorInventory;
-
             var vendorScreen = GetVendorScreen();
             if (vendorScreen == null) return;
 
@@ -437,8 +361,7 @@ namespace Wasteland2AccessibilityMod.States
                 AddInventoryItemsToList(container.inventory, filter, null, isVendor: true, excludeNoDrop: false);
             }
 
-            ClampIndex();
-            ModLog.Debug($"[ShopState] Built vendor item list: {currentList.Count} items (filter={filter})");
+            ModLog.Debug($"[ShopState] Built vendor item list: {entries.Count} items (filter={filter})");
         }
 
         private void AddInventoryItemsToList(Inventory inv, InventoryFilter filter, PC ownerPC, bool isVendor, bool excludeNoDrop)
@@ -461,7 +384,7 @@ namespace Wasteland2AccessibilityMod.States
                 // Player inventory in vendor view excludes partyNoDrop items (matches game's ConsistencyCheck)
                 if (excludeNoDrop && item.template.partyNoDrop) continue;
 
-                currentList.Add(new ShopItemEntry
+                entries.Add(new ShopItemEntry
                 {
                     Item = item,
                     OwnerInventory = inv,
@@ -487,9 +410,6 @@ namespace Wasteland2AccessibilityMod.States
 
         private void BuildEscrowList()
         {
-            currentList.Clear();
-            currentZone = ShopZone.Escrow;
-
             // Read directly from the Escrow data model — the container UI may not be populated
             for (int e = 0; e < Escrow.escrowList.Count; e++)
             {
@@ -501,7 +421,7 @@ namespace Wasteland2AccessibilityMod.States
                     ItemInstance item = escrow.invEscrowPlayer[i];
                     if (item != null)
                     {
-                        currentList.Add(new EscrowEntry
+                        entries.Add(new EscrowEntry
                         {
                             Item = item,
                             IsSelling = true,
@@ -516,7 +436,7 @@ namespace Wasteland2AccessibilityMod.States
                     ItemInstance item = escrow.invEscrowVendor[i];
                     if (item != null)
                     {
-                        currentList.Add(new EscrowEntry
+                        entries.Add(new EscrowEntry
                         {
                             Item = item,
                             IsSelling = false,
@@ -527,19 +447,15 @@ namespace Wasteland2AccessibilityMod.States
             }
 
             // Add summary and finalize markers at the end
-            currentList.Add(EscrowSummaryMarker);
-            currentList.Add(EscrowFinalizeMarker);
+            entries.Add(EscrowSummaryMarker);
+            entries.Add(EscrowFinalizeMarker);
 
-            ClampIndex();
-            int itemCount = currentList.Count - 2; // exclude markers
+            int itemCount = entries.Count - 2; // exclude markers
             ModLog.Debug($"[ShopState] Built escrow list: {itemCount} items + 2 markers");
         }
 
         private void BuildFilterList()
         {
-            currentList.Clear();
-            currentZone = ShopZone.Filters;
-
             var vendorScreen = GetVendorScreen();
             if (vendorScreen == null) return;
 
@@ -555,17 +471,15 @@ namespace Wasteland2AccessibilityMod.States
             {
                 if (child != null && child.gameObject.activeSelf)
                 {
-                    currentList.Add(child.gameObject);
+                    entries.Add(child.gameObject);
                 }
             }
 
-            ClampIndex();
-            ModLog.Debug($"[ShopState] Built filter list: {currentList.Count} filters");
+            ModLog.Debug($"[ShopState] Built filter list: {entries.Count} filters");
         }
 
-        private void RebuildCurrentList()
+        protected override void FillEntries()
         {
-            int previousIndex = currentIndex;
             switch (currentZone)
             {
                 case ShopZone.PlayerInventory:
@@ -581,65 +495,23 @@ namespace Wasteland2AccessibilityMod.States
                     BuildFilterList();
                     break;
             }
-
-            // Preserve index
-            if (previousIndex >= 0 && previousIndex < currentList.Count)
-                currentIndex = previousIndex;
-            else if (currentList.Count > 0)
-                currentIndex = Math.Min(previousIndex, currentList.Count - 1);
-            else
-                currentIndex = -1;
-        }
-
-        private void ClampIndex()
-        {
-            if (currentIndex >= currentList.Count)
-                currentIndex = currentList.Count > 0 ? currentList.Count - 1 : -1;
-            if (currentIndex < 0 && currentList.Count > 0)
-                currentIndex = 0;
         }
 
         #endregion
 
         #region Navigation
 
-        private void NavigateList(int direction)
+        protected override string EmptyMessage
         {
-            if (currentList.Count == 0)
+            get
             {
-                ScreenReaderManager.SpeakInterrupt(GetZoneEmptyMessage());
-                return;
-            }
-
-            int newIndex = currentIndex + direction;
-
-            // Wrap around
-            bool wrapped = false;
-            if (newIndex < 0)
-            {
-                newIndex = currentList.Count - 1;
-                wrapped = true;
-            }
-            else if (newIndex >= currentList.Count)
-            {
-                newIndex = 0;
-                wrapped = true;
-            }
-
-            if (wrapped && newIndex != currentIndex) MenuCue.PlayWrap();
-            currentIndex = newIndex;
-            AnnounceCurrentItem(interrupt: true);
-        }
-
-        private string GetZoneEmptyMessage()
-        {
-            switch (currentZone)
-            {
-                case ShopZone.PlayerInventory: return "Your inventory is empty";
-                case ShopZone.VendorInventory: return "Vendor has no items";
-                case ShopZone.Escrow: return "Escrow is empty";
-                case ShopZone.Filters: return "No filters available";
-                default: return "Empty";
+                switch (currentZone)
+                {
+                    case ShopZone.PlayerInventory: return "Your inventory is empty";
+                    case ShopZone.VendorInventory: return "Vendor has no items";
+                    case ShopZone.Escrow: return "Escrow is empty";
+                    default: return "No filters available";
+                }
             }
         }
 
@@ -649,13 +521,12 @@ namespace Wasteland2AccessibilityMod.States
 
         private void PerformAction()
         {
-            if (currentIndex < 0 || currentIndex >= currentList.Count)
+            object current = Current;
+            if (current == null)
             {
                 ScreenReaderManager.SpeakInterrupt("Nothing selected");
                 return;
             }
-
-            object current = currentList[currentIndex];
 
             // Escrow summary marker - just re-announce it
             if (current is string str && str == EscrowSummaryMarker)
@@ -1013,16 +884,7 @@ namespace Wasteland2AccessibilityMod.States
 
         #region Party Switching
 
-        private bool HandlePartySwitch()
-        {
-            int place = RangerKeys.Pressed();
-            if (place < 0) return false;
-
-            SwitchToPartyMember(place);
-            return true;
-        }
-
-        private void SwitchToPartyMember(int index)
+        protected override void SwitchToPartyMember(int index)
         {
             var vendorScreen = GetVendorScreen();
             if (vendorScreen == null) return;
@@ -1065,17 +927,9 @@ namespace Wasteland2AccessibilityMod.States
 
         #region Info Browser
 
-        private void OpenInfoBrowser()
+        protected override List<string> InfoLines(ItemInstance item)
         {
-            ItemInstance item = GetCurrentItemInstance();
-            if (item == null || item.template == null)
-                ScreenReaderManager.SpeakInterrupt("No item selected");
-            else
-                itemInfo.Open(BuildInfoLines(item, GetCurrentPC()));
-        }
-
-        private List<string> BuildInfoLines(ItemInstance item, PC pc)
-        {
+            PC pc = GetCurrentPC();
             // Shop-specific trade price lines, inserted where the default "Value" line
             // would otherwise appear in the shared block.
             List<string> priceLines = BuildPriceInfoLines(item);
@@ -1124,37 +978,8 @@ namespace Wasteland2AccessibilityMod.States
 
         #region Announcements
 
-        private void AnnounceCurrentItem(bool interrupt)
+        protected override string Describe(object current)
         {
-            if (currentIndex < 0 || currentIndex >= currentList.Count)
-            {
-                string emptyMsg = GetZoneEmptyMessage();
-                if (interrupt)
-                    ScreenReaderManager.SpeakInterrupt(emptyMsg);
-                else
-                    ScreenReaderManager.Speak(emptyMsg);
-                return;
-            }
-
-            string announcement = FormatCurrentItemAnnouncement();
-            if (string.IsNullOrEmpty(announcement)) return;
-
-            // Add position info
-            announcement += $", {currentIndex + 1} of {currentList.Count}";
-
-            if (announcement == lastAnnouncedText) return;
-            lastAnnouncedText = announcement;
-
-            if (interrupt)
-                ScreenReaderManager.SpeakInterrupt(announcement);
-            else
-                ScreenReaderManager.Speak(announcement);
-        }
-
-        private string FormatCurrentItemAnnouncement()
-        {
-            object current = currentList[currentIndex];
-
             // Escrow summary
             if (current is string str && str == EscrowSummaryMarker)
             {
@@ -1341,25 +1166,15 @@ namespace Wasteland2AccessibilityMod.States
             return MonoBehaviourSingleton<Game>.GetInstance().GetFirstSelectedPC();
         }
 
-        private ItemInstance GetCurrentItemInstance()
+        protected override ItemInstance ItemOf(object entry)
         {
-            if (currentIndex < 0 || currentIndex >= currentList.Count) return null;
-
-            object current = currentList[currentIndex];
-
-            if (current is EscrowEntry escrowEntry)
-                return escrowEntry.Item;
-
-            if (current is ShopItemEntry shopEntry)
-                return shopEntry.Item;
-
-            return null;
+            if (entry is EscrowEntry traded) return traded.Item;
+            return entry is ShopItemEntry offered ? offered.Item : null;
         }
 
         private Inventory GetCurrentOwnerInventory()
         {
-            if (currentIndex < 0 || currentIndex >= currentList.Count) return null;
-            object current = currentList[currentIndex];
+            object current = Current;
             if (current is ShopItemEntry shopEntry) return shopEntry.OwnerInventory;
             if (current is EscrowEntry escrowEntry)
                 return escrowEntry.IsSelling ? (Inventory)escrowEntry.ParentEscrow.invEscrowPlayer : escrowEntry.ParentEscrow.invEscrowVendor;

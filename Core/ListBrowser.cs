@@ -12,15 +12,28 @@ namespace Wasteland2AccessibilityMod.Core
     {
         private readonly Func<int> count;
         private readonly Action announce;
+        private readonly Action announceEmpty;
         private readonly bool sideways;
 
         public int Index { get; set; }
 
         public ListBrowser(Func<int> count, Action announce, bool sideways = true)
+            : this(count, announce, () => { }, sideways)
+        {
+        }
+
+        public ListBrowser(Func<int> count, Action announce, Action announceEmpty, bool sideways)
         {
             this.count = count;
             this.announce = announce;
+            this.announceEmpty = announceEmpty;
             this.sideways = sideways;
+        }
+
+        /// <summary>Back to an entry that exists, after the list changed; -1 when there is none.</summary>
+        public void KeepInside()
+        {
+            Index = Math.Min(Math.Max(Index, 0), count() - 1);
         }
 
         /// <summary>Handles this frame's key press. True when it was one of the list's keys.</summary>
@@ -35,7 +48,11 @@ namespace Wasteland2AccessibilityMod.Core
             if (step == 0 && !first && !last) return false;
 
             int total = count();
-            if (total == 0) return true;
+            if (total == 0)
+            {
+                announceEmpty();
+                return true;
+            }
 
             if (step != 0)
             {

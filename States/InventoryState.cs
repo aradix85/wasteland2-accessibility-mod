@@ -15,7 +15,7 @@ namespace Wasteland2AccessibilityMod.States
     /// 1. CharacterInfoMenu inventory panel (equipment + backpack)
     /// 2. PopupInventoryMenu (loot containers)
     /// </summary>
-    public class InventoryState : AccessibilityStateBase
+    public class InventoryState : ItemListState
     {
         public override string Name => "Inventory";
         public override int Priority => 50;
@@ -50,11 +50,6 @@ namespace Wasteland2AccessibilityMod.States
 
         // Current state
         private NavigationZone currentZone;
-        private List<object> currentList = new List<object>(); // INV_EquipmentSlot or INV_DragDropItem
-        private int currentIndex = -1;
-        private bool isDirty = false;
-        // Last inventory version this state rebuilt against.
-        private int seenInventoryVersion = 0;
         // True only for a rebuild caused by something OTHER than the user's own action here,
         // which is the only case that should speak an unprompted notice.
         private bool announceExternalChange = false;
@@ -72,12 +67,6 @@ namespace Wasteland2AccessibilityMod.States
         private bool suspendedWasCharacterInfo = false;
         private bool suspendedWasPopupInventory = false;
         private int suspendedPopupInstanceId = 0;
-
-        // Item info browser mode
-        private readonly ItemInfoPanel itemInfo = new ItemInfoPanel();
-
-        // Announcement tracking
-        private string lastAnnouncedText = null;
 
         // Detects back-to-back loot windows (old popup destroyed, new created on same/next frame
         // without IsActive flipping false). When the instance id changes we reset announcement
@@ -159,22 +148,17 @@ namespace Wasteland2AccessibilityMod.States
             InputSuppressor.ShouldSuppressUINavigation = true;
             InputSuppressor.ShouldSuppressButtonEvents = true;
 
-            // Info browser mode intercepts all input
-            if (itemInfo.IsOpen)
-            {
-                itemInfo.HandleInput();
-                return true;
-            }
+            if (HandleItemInfo()) return true;
 
             // Any inventory change anywhere — including ones this mod did not perform —
-            // invalidates the cached list. See Helpers/InventoryChangeTracker.
+            // makes the list stale. See Helpers/InventoryChangeTracker.
             //
             // A change the user just made through this state also bumps the version, and the
             // bump lands a frame or two later (the container reconciles from its own Update).
             // Those actions already announced their own result ("Took X", "Stored X"), so a
             // short grace period after a self-initiated rebuild keeps the external-change
             // notice from talking over them.
-            if (Helpers.InventoryChangeTracker.HasChanged(ref seenInventoryVersion))
+            if (InventoryChanged())
             {
                 isDirty = true;
                 announceExternalChange =
@@ -185,8 +169,7 @@ namespace Wasteland2AccessibilityMod.States
             if (isDirty)
             {
                 if (!announceExternalChange) lastSelfInitiatedRebuild = Time.realtimeSinceStartup;
-                isDirty = false;
-                RebuildCurrentList();
+                Rebuild();
                 announceExternalChange = false;
             }
 
@@ -197,18 +180,20 @@ namespace Wasteland2AccessibilityMod.States
 
             // Retry if list was empty — the game may populate the loot grid
             // after the popup becomes active (async container setup)
-            if (currentList.Count == 0 && IsPopupZone())
+            if (entries.Count == 0 && IsPopupZone())
             {
-                RebuildPopupZoneList();
-                if (currentList.Count > 0)
+                Rebuild();
+                if (entries.Count > 0)
                 {
-                    ModLog.Debug($"[InventoryState] Late grid population detected, found {currentList.Count} items");
-                    AnnounceCurrentItem(interrupt: false);
+                    ModLog.Debug($"[InventoryState] Late grid population detected, found {entries.Count} items");
+                    AnnounceCurrent(interrupt: false);
                 }
             }
 
             // Detect context
             DetectContext();
+
+            if (HandleListKeys()) return true;
 
             if (isCharacterInfoMenu)
                 return HandleCharacterInfoInput();
@@ -223,7 +208,6 @@ namespace Wasteland2AccessibilityMod.States
         {
             IsManagedNavigation = true;
 
-            lastAnnouncedText = null;
             isDirty = false;
             itemInfo.Reset();
 
@@ -260,34 +244,27 @@ namespace Wasteland2AccessibilityMod.States
             {
                 hasSuspendedState = false;
                 currentZone = suspendedZone;
-                RebuildCurrentList();
-
-                // Clamp index to valid range
-                if (suspendedIndex >= 0 && suspendedIndex < currentList.Count)
-                    currentIndex = suspendedIndex;
-                else if (currentList.Count > 0)
-                    currentIndex = Math.Min(suspendedIndex, currentList.Count - 1);
-                else
-                    currentIndex = -1;
+                browser.Index = suspendedIndex;
+                Rebuild();
 
                 if (isPopupInventoryMenu)
                     trackedPopupInstanceId = GetPopupInstanceId();
 
-                AnnounceCurrentItem(interrupt: true);
-                ModLog.Debug($"[InventoryState] Restored from suspend, zone={currentZone}, index={currentIndex}, items={currentList.Count}");
+                AnnounceCurrent(interrupt: true);
+                ModLog.Debug($"[InventoryState] Restored from suspend, zone={currentZone}, index={browser.Index}, items={entries.Count}");
                 return;
             }
 
             if (isCharacterInfoMenu)
             {
                 currentZone = NavigationZone.Equipment;
-                BuildEquipmentSlotList();
+                Rebuild();
                 ScreenReaderManager.SpeakInterrupt("Inventory");
             }
             else if (isPopupInventoryMenu)
             {
                 currentZone = NavigationZone.ContainerItems;
-                BuildContainerItemList();
+                Rebuild();
                 trackedPopupInstanceId = GetPopupInstanceId();
                 // A Ranger Locker is two-way; every other container is take-only, so only
                 // advertise the deposit side when it actually exists.
@@ -297,31 +274,27 @@ namespace Wasteland2AccessibilityMod.States
                         : "Loot");
             }
 
-            if (currentList.Count > 0 && currentIndex < 0)
-                currentIndex = 0;
-
             // Announce the first item after the zone header so users don't need to press
             // an arrow to hear what's in the container / inventory.
-            if (currentList.Count > 0 && currentIndex >= 0)
-                AnnounceCurrentItem(interrupt: false);
+            if (entries.Count > 0)
+                AnnounceCurrent(interrupt: false);
 
-            ModLog.Debug($"[InventoryState] Activated, zone={currentZone}, items={currentList.Count}");
+            ModLog.Debug($"[InventoryState] Activated, zone={currentZone}, items={entries.Count}");
         }
 
         public override void OnDeactivated()
         {
             // Suspend state so we can restore on reactivation (e.g. after context menu closes)
             suspendedZone = currentZone;
-            suspendedIndex = currentIndex;
+            suspendedIndex = browser.Index;
             hasSuspendedState = true;
             suspendedWasCharacterInfo = isCharacterInfoMenu;
             suspendedWasPopupInventory = isPopupInventoryMenu;
             suspendedPopupInstanceId = trackedPopupInstanceId;
 
             IsManagedNavigation = false;
-            lastAnnouncedText = null;
             trackedPopupInstanceId = 0;
-            currentList.Clear();
+            entries.Clear();
             isDirty = false;
             itemInfo.Reset();
             ModLog.Debug($"[InventoryState] Deactivated (suspended zone={suspendedZone}, index={suspendedIndex})");
@@ -359,28 +332,6 @@ namespace Wasteland2AccessibilityMod.States
 
         private bool HandleCharacterInfoInput()
         {
-            // Up/Down - navigate within current zone
-            if (Input.GetKeyDown(KeyCode.UpArrow))
-            {
-                NavigateList(-1);
-                return true;
-            }
-            if (Input.GetKeyDown(KeyCode.DownArrow))
-            {
-                NavigateList(1);
-                return true;
-            }
-            if (Input.GetKeyDown(KeyCode.Home))
-            {
-                JumpToListEdge(toFirst: true);
-                return true;
-            }
-            if (Input.GetKeyDown(KeyCode.End))
-            {
-                JumpToListEdge(toFirst: false);
-                return true;
-            }
-
             // Left/Right - switch zones
             if (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.RightArrow))
             {
@@ -408,24 +359,10 @@ namespace Wasteland2AccessibilityMod.States
                 return true;
             }
 
-            // R - read description
-            if (Input.GetKeyDown(KeyCode.R))
-            {
-                ItemInfoPanel.SayDescription(GetCurrentItemInstance(), "No description available");
-                return true;
-            }
-
             // F - cycle filter
             if (Input.GetKeyDown(KeyCode.F))
             {
                 CycleFilter();
-                return true;
-            }
-
-            // I - open item info browser
-            if (Input.GetKeyDown(KeyCode.I))
-            {
-                OpenInfoBrowser();
                 return true;
             }
 
@@ -439,10 +376,6 @@ namespace Wasteland2AccessibilityMod.States
                 DismissCurrentCompanion();
                 return true;
             }
-
-            // F1-F7 - switch party member
-            if (HandlePartySwitch())
-                return true;
 
             // PageUp/PageDown - switch CharacterInfoMenu tabs
             if (Input.GetKeyDown(KeyCode.PageUp))
@@ -472,28 +405,6 @@ namespace Wasteland2AccessibilityMod.States
 
         private bool HandlePopupInventoryInput()
         {
-            // Up/Down - navigate items
-            if (Input.GetKeyDown(KeyCode.UpArrow))
-            {
-                NavigateList(-1);
-                return true;
-            }
-            if (Input.GetKeyDown(KeyCode.DownArrow))
-            {
-                NavigateList(1);
-                return true;
-            }
-            if (Input.GetKeyDown(KeyCode.Home))
-            {
-                JumpToListEdge(toFirst: true);
-                return true;
-            }
-            if (Input.GetKeyDown(KeyCode.End))
-            {
-                JumpToListEdge(toFirst: false);
-                return true;
-            }
-
             // Left/Right - switch container
             if (Input.GetKeyDown(KeyCode.LeftArrow))
             {
@@ -519,30 +430,12 @@ namespace Wasteland2AccessibilityMod.States
                 return true;
             }
 
-            // R - read description
-            if (Input.GetKeyDown(KeyCode.R))
-            {
-                ItemInfoPanel.SayDescription(GetCurrentItemInstance(), "No description available");
-                return true;
-            }
-
             // F - cycle filter
             if (Input.GetKeyDown(KeyCode.F))
             {
                 CycleFilter();
                 return true;
             }
-
-            // I - open item info browser
-            if (Input.GetKeyDown(KeyCode.I))
-            {
-                OpenInfoBrowser();
-                return true;
-            }
-
-            // F1-F7 - switch destination party member
-            if (HandlePartySwitch())
-                return true;
 
             // T - take all
             if (Input.GetKeyDown(KeyCode.T))
@@ -574,9 +467,6 @@ namespace Wasteland2AccessibilityMod.States
 
         private void BuildEquipmentSlotList()
         {
-            currentList.Clear();
-            currentZone = NavigationZone.Equipment;
-
             var mainPanel = GetINV_MainPanel();
             if (mainPanel == null)
             {
@@ -586,22 +476,14 @@ namespace Wasteland2AccessibilityMod.States
 
             foreach (INV_EquipmentSlot slot in EquipmentSlots(mainPanel))
             {
-                if (slot != null && slot.gameObject.activeInHierarchy) currentList.Add(slot);
+                if (slot != null && slot.gameObject.activeInHierarchy) entries.Add(slot);
             }
 
-            if (currentIndex >= currentList.Count)
-                currentIndex = currentList.Count > 0 ? currentList.Count - 1 : -1;
-            if (currentIndex < 0 && currentList.Count > 0)
-                currentIndex = 0;
-
-            ModLog.Debug($"[InventoryState] Built equipment list: {currentList.Count} slots");
+            ModLog.Debug($"[InventoryState] Built equipment list: {entries.Count} slots");
         }
 
         private void BuildBackpackItemList()
         {
-            currentList.Clear();
-            currentZone = NavigationZone.Backpack;
-
             var mainPanel = GetINV_MainPanel();
             if (mainPanel == null) return;
 
@@ -616,7 +498,7 @@ namespace Wasteland2AccessibilityMod.States
                     var item = t.GetComponent<INV_DragDropItem>();
                     if (item != null && item.GetItem() != null)
                     {
-                        currentList.Add(item);
+                        entries.Add(item);
                     }
                 }
             }
@@ -633,25 +515,17 @@ namespace Wasteland2AccessibilityMod.States
                         var item = child.GetComponent<INV_DragDropItem>();
                         if (item != null && item.GetItem() != null)
                         {
-                            currentList.Add(item);
+                            entries.Add(item);
                         }
                     }
                 }
             }
 
-            if (currentIndex >= currentList.Count)
-                currentIndex = currentList.Count > 0 ? currentList.Count - 1 : -1;
-            if (currentIndex < 0 && currentList.Count > 0)
-                currentIndex = 0;
-
-            ModLog.Debug($"[InventoryState] Built backpack list: {currentList.Count} items");
+            ModLog.Debug($"[InventoryState] Built backpack list: {entries.Count} items");
         }
 
         private void BuildContainerItemList()
         {
-            currentList.Clear();
-            currentZone = NavigationZone.ContainerItems;
-
             var popupInv = UnityEngine.Object.FindObjectOfType<PopupInventoryMenu>();
             if (popupInv == null) return;
 
@@ -659,7 +533,7 @@ namespace Wasteland2AccessibilityMod.States
             var container = popupInv.inventoryContainer;
             FillFromContainer(container);
 
-            ModLog.Debug($"[InventoryState] Built container item list: {currentList.Count} items");
+            ModLog.Debug($"[InventoryState] Built container item list: {entries.Count} items");
         }
 
         /// <summary>
@@ -671,15 +545,12 @@ namespace Wasteland2AccessibilityMod.States
         /// </summary>
         private void BuildPlayerItemList()
         {
-            currentList.Clear();
-            currentZone = NavigationZone.PlayerItems;
-
             var dropoff = GetDropoffMenu();
             if (dropoff == null) return;
 
             FillFromContainer(dropoff.playerInventoryContainer);
 
-            ModLog.Debug($"[InventoryState] Built player item list: {currentList.Count} items");
+            ModLog.Debug($"[InventoryState] Built player item list: {entries.Count} items");
         }
 
         private void FillFromContainer(InventoryContainer container)
@@ -693,14 +564,16 @@ namespace Wasteland2AccessibilityMod.States
                 var item = t.GetComponent<INV_DragDropItem>();
                 if (item != null && item.GetItem() != null)
                 {
-                    currentList.Add(item);
+                    entries.Add(item);
                 }
             }
+        }
 
-            if (currentIndex >= currentList.Count)
-                currentIndex = currentList.Count > 0 ? currentList.Count - 1 : -1;
-            if (currentIndex < 0 && currentList.Count > 0)
-                currentIndex = 0;
+        /// <summary>A popup-side zone whose grid the game may still be populating.</summary>
+        private bool IsPopupZone()
+        {
+            return currentZone == NavigationZone.ContainerItems
+                   || currentZone == NavigationZone.PlayerItems;
         }
 
         /// <summary>
@@ -709,19 +582,6 @@ namespace Wasteland2AccessibilityMod.States
         /// that InteractableInventoryObject passes as isRangerLocker
         /// (InteractableInventoryObject.cs:191, GUIManager.cs:1254).
         /// </summary>
-        /// <summary>A popup-side zone whose grid the game may still be populating.</summary>
-        private bool IsPopupZone()
-        {
-            return currentZone == NavigationZone.ContainerItems
-                   || currentZone == NavigationZone.PlayerItems;
-        }
-
-        private void RebuildPopupZoneList()
-        {
-            if (currentZone == NavigationZone.PlayerItems) BuildPlayerItemList();
-            else BuildContainerItemList();
-        }
-
         private PopupLootDropoffMenu GetDropoffMenu()
         {
             var popupInv = UnityEngine.Object.FindObjectOfType<PopupInventoryMenu>();
@@ -729,141 +589,54 @@ namespace Wasteland2AccessibilityMod.States
             return (dropoff != null && dropoff.gameObject.activeInHierarchy) ? dropoff : null;
         }
 
-        private void RebuildCurrentList()
+        protected override void FillEntries()
         {
-            int previousIndex = currentIndex;
+            switch (currentZone)
+            {
+                case NavigationZone.Equipment: BuildEquipmentSlotList(); break;
+                case NavigationZone.Backpack: BuildBackpackItemList(); break;
+                case NavigationZone.ContainerItems: BuildContainerItemList(); break;
+                case NavigationZone.PlayerItems: BuildPlayerItemList(); break;
+            }
+        }
 
+        protected override void Rebuild()
+        {
             // Remember WHAT was focused, not just where. Now that any inventory change
             // rebuilds this list, holding the numeric index would silently move the cursor
             // onto a different item whenever something ahead of it was added or removed —
             // and the user would have no way to notice.
-            ItemInstance previousItem = null;
-            var previousSlot = GetCurrentEquipmentSlotComponent();
-            if (previousSlot == null)
-            {
-                var previousDrag = GetCurrentDragDropItem();
-                if (previousDrag != null) previousItem = previousDrag.GetItem();
-            }
+            ItemInstance previousItem = Current is INV_DragDropItem loose ? loose.GetItem() : null;
 
-            switch (currentZone)
-            {
-                case NavigationZone.Equipment:
-                    BuildEquipmentSlotList();
-                    break;
-                case NavigationZone.Backpack:
-                    BuildBackpackItemList();
-                    break;
-                case NavigationZone.ContainerItems:
-                    BuildContainerItemList();
-                    break;
-                case NavigationZone.PlayerItems:
-                    BuildPlayerItemList();
-                    break;
-            }
+            base.Rebuild();
 
             // Follow the same item to its new position if it is still here.
             if (previousItem != null)
             {
-                for (int i = 0; i < currentList.Count; i++)
+                for (int i = 0; i < entries.Count; i++)
                 {
-                    var drag = currentList[i] as INV_DragDropItem;
+                    var drag = entries[i] as INV_DragDropItem;
                     if (drag != null && drag.GetItem() == previousItem)
                     {
-                        currentIndex = i;
+                        browser.Index = i;
                         return;
                     }
                 }
             }
-
-            // Equipment slots are positional and never reorder, so the index is the identity.
-            if (previousIndex >= 0 && previousIndex < currentList.Count)
-                currentIndex = previousIndex;
-            else if (currentList.Count > 0)
-                currentIndex = Math.Min(previousIndex, currentList.Count - 1);
-            else
-                currentIndex = -1;
 
             // The focused item is gone. Say so once rather than let the next arrow key read
             // out something the user never selected — but only when the change came from
             // outside; the user's own take/store/equip already announced its result.
             if (announceExternalChange && previousItem != null && currentZone != NavigationZone.Equipment)
             {
-                lastAnnouncedText = null;
-                ScreenReaderManager.SpeakInterrupt(
-                    currentList.Count == 0 ? GetZoneEmptyMessage() : "Item gone");
-                AnnounceCurrentItem(interrupt: false);
+                ScreenReaderManager.SpeakInterrupt(entries.Count == 0 ? EmptyMessage : "Item gone");
+                AnnounceCurrent(interrupt: false);
             }
-        }
-
-        /// <summary>The focused entry as an equipment slot, or null when it is a loose item.</summary>
-        private INV_EquipmentSlot GetCurrentEquipmentSlotComponent()
-        {
-            if (currentIndex < 0 || currentIndex >= currentList.Count) return null;
-            return currentList[currentIndex] as INV_EquipmentSlot;
         }
 
         #endregion
 
         #region Navigation
-
-        private void JumpToListEdge(bool toFirst)
-        {
-            if (currentList.Count == 0 && IsPopupZone())
-            {
-                RebuildPopupZoneList();
-            }
-            if (currentList.Count == 0)
-            {
-                ScreenReaderManager.SpeakInterrupt(GetZoneEmptyMessage());
-                return;
-            }
-
-            currentIndex = toFirst ? 0 : currentList.Count - 1;
-            // User pressed Home/End — always speak, even if unchanged.
-            lastAnnouncedText = null;
-            AnnounceCurrentItem(interrupt: true);
-        }
-
-        private void NavigateList(int direction)
-        {
-            // If the list is empty but the loot grid hasn't populated yet, try to rebuild
-            // before giving up — keeps us from announcing "Container is empty" in the brief
-            // window between popup open and item population.
-            if (currentList.Count == 0 && IsPopupZone())
-            {
-                RebuildPopupZoneList();
-                if (currentList.Count > 0 && currentIndex < 0)
-                    currentIndex = 0;
-            }
-
-            if (currentList.Count == 0)
-            {
-                ScreenReaderManager.SpeakInterrupt(GetZoneEmptyMessage());
-                return;
-            }
-
-            int newIndex = currentIndex + direction;
-
-            // Wrap around
-            bool wrapped = false;
-            if (newIndex < 0)
-            {
-                newIndex = currentList.Count - 1;
-                wrapped = true;
-            }
-            else if (newIndex >= currentList.Count)
-            {
-                newIndex = 0;
-                wrapped = true;
-            }
-
-            if (wrapped && newIndex != currentIndex) MenuCue.PlayWrap();
-            currentIndex = newIndex;
-            // User pressed an arrow — always speak, even if the new item matches the
-            // previous announcement (e.g. wrapping in a 1-item list).
-            lastAnnouncedText = null;
-            AnnounceCurrentItem(interrupt: true);
-        }
 
         private void SwitchZone()
         {
@@ -871,20 +644,22 @@ namespace Wasteland2AccessibilityMod.States
 
             if (currentZone == NavigationZone.Equipment)
             {
-                BuildBackpackItemList();
-                string announcement = $"Backpack, {currentList.Count} items";
+                currentZone = NavigationZone.Backpack;
+                Rebuild();
+                string announcement = $"Backpack, {entries.Count} items";
                 ScreenReaderManager.SpeakInterrupt(announcement);
             }
             else
             {
-                BuildEquipmentSlotList();
+                currentZone = NavigationZone.Equipment;
+                Rebuild();
                 ScreenReaderManager.SpeakInterrupt("Equipment slots");
             }
 
-            if (currentList.Count > 0 && currentIndex >= 0)
+            if (entries.Count > 0)
             {
                 // Queue the first item announcement after the zone announcement
-                AnnounceCurrentItem(interrupt: false);
+                AnnounceCurrent(interrupt: false);
             }
         }
 
@@ -942,9 +717,9 @@ namespace Wasteland2AccessibilityMod.States
 
             if (hasBackpack && newIdx == backpackIdx)
             {
-                currentIndex = -1;
-                BuildPlayerItemList();
-                isDirty = false;
+                currentZone = NavigationZone.PlayerItems;
+                browser.Index = 0;
+                Rebuild();
                 AnnounceZoneChange(GetPlayerBackpackLabel());
                 return;
             }
@@ -955,9 +730,9 @@ namespace Wasteland2AccessibilityMod.States
 
             if (leavingBackpack)
             {
-                currentIndex = -1;
-                BuildContainerItemList();
-                isDirty = false;
+                currentZone = NavigationZone.ContainerItems;
+                browser.Index = 0;
+                Rebuild();
                 AnnounceZoneChange("Container: " + GetContainerName());
                 return;
             }
@@ -982,14 +757,14 @@ namespace Wasteland2AccessibilityMod.States
 
         private void AnnounceZoneChange(string zoneLabel)
         {
-            if (currentList.Count == 0)
+            if (entries.Count == 0)
             {
-                ScreenReaderManager.SpeakInterrupt(zoneLabel + ", " + GetZoneEmptyMessage());
+                ScreenReaderManager.SpeakInterrupt(zoneLabel + ", " + EmptyMessage);
                 return;
             }
-            ScreenReaderManager.SpeakInterrupt(zoneLabel + ", " + currentList.Count +
-                                               (currentList.Count == 1 ? " item" : " items"));
-            AnnounceCurrentItem(interrupt: false);
+            ScreenReaderManager.SpeakInterrupt(zoneLabel + ", " + entries.Count +
+                                               (entries.Count == 1 ? " item" : " items"));
+            AnnounceCurrent(interrupt: false);
         }
 
         #endregion
@@ -998,7 +773,7 @@ namespace Wasteland2AccessibilityMod.States
 
         private void OpenContextMenuOnCurrentItem()
         {
-            var dragDropItem = GetCurrentDragDropItem();
+            var dragDropItem = DragDropItemOf(Current);
             if (dragDropItem == null)
             {
                 ScreenReaderManager.SpeakInterrupt("No item selected");
@@ -1014,7 +789,7 @@ namespace Wasteland2AccessibilityMod.States
 
             if (currentZone == NavigationZone.Backpack)
             {
-                var item = GetCurrentDragDropItem();
+                var item = DragDropItemOf(Current);
                 if (item == null)
                 {
                     ScreenReaderManager.SpeakInterrupt("No item selected");
@@ -1026,8 +801,7 @@ namespace Wasteland2AccessibilityMod.States
             }
             else if (currentZone == NavigationZone.Equipment)
             {
-                if (currentIndex < 0 || currentIndex >= currentList.Count) return;
-                var slot = currentList[currentIndex] as INV_EquipmentSlot;
+                var slot = Current as INV_EquipmentSlot;
                 if (slot == null) return;
 
                 var equipped = slot.GetCurrentItem(false);
@@ -1046,7 +820,7 @@ namespace Wasteland2AccessibilityMod.States
 
         private void TransferCurrentItem()
         {
-            var dragDropItem = GetCurrentDragDropItem();
+            var dragDropItem = DragDropItemOf(Current);
             if (dragDropItem == null)
             {
                 ScreenReaderManager.SpeakInterrupt("No item selected");
@@ -1155,16 +929,7 @@ namespace Wasteland2AccessibilityMod.States
             ModLog.Debug($"[InventoryState] Switched tab, direction={direction}");
         }
 
-        private bool HandlePartySwitch()
-        {
-            int place = RangerKeys.Pressed();
-            if (place < 0) return false;
-
-            SwitchToPartyMember(place);
-            return true;
-        }
-
-        private void SwitchToPartyMember(int index)
+        protected override void SwitchToPartyMember(int index)
         {
             if (isCharacterInfoMenu)
             {
@@ -1302,25 +1067,12 @@ namespace Wasteland2AccessibilityMod.States
 
         #region Info Browser
 
-        private void OpenInfoBrowser()
+        protected override List<string> InfoLines(ItemInstance item)
         {
-            ItemInstance item = GetCurrentItemInstance();
-            if (item == null || item.template == null)
-                ScreenReaderManager.SpeakInterrupt("No item selected");
-            else
-                itemInfo.Open(BuildInfoLines(item, GetCurrentPC()));
-        }
+            PC pc = GetCurrentPC();
 
-        private List<string> BuildInfoLines(ItemInstance item, PC pc)
-        {
             // "Equipped in: X" — only when the focused element is an equipment slot.
-            string equippedSlotName = null;
-            if (currentZone == NavigationZone.Equipment && currentIndex >= 0 && currentIndex < currentList.Count)
-            {
-                var focusedSlot = currentList[currentIndex] as INV_EquipmentSlot;
-                if (focusedSlot != null)
-                    equippedSlotName = GetSlotName(focusedSlot.equipmentSlot);
-            }
+            string equippedSlotName = Current is INV_EquipmentSlot focusedSlot ? GetSlotName(focusedSlot.equipmentSlot) : null;
 
             // Comparison vs the equipped item — suppressed when the focused item is itself
             // equipped (Equipment zone), matching the prior behaviour.
@@ -1402,24 +1154,10 @@ namespace Wasteland2AccessibilityMod.States
             return null;
         }
 
-        private ItemInstance GetCurrentItemInstance()
+        protected override ItemInstance ItemOf(object entry)
         {
-            if (currentIndex < 0 || currentIndex >= currentList.Count) return null;
-
-            object current = currentList[currentIndex];
-
-            if (current is INV_EquipmentSlot slot)
-            {
-                var equipped = slot.GetCurrentItem(false);
-                return equipped?.GetItem();
-            }
-
-            if (current is INV_DragDropItem dragDropItem)
-            {
-                return dragDropItem.GetItem();
-            }
-
-            return null;
+            INV_DragDropItem item = DragDropItemOf(entry);
+            return item == null ? null : item.GetItem();
         }
 
         #endregion
@@ -1434,7 +1172,7 @@ namespace Wasteland2AccessibilityMod.States
                 : "Unknown";
 
             string zoneName = currentZone == NavigationZone.Equipment ? "Equipment" : "Backpack";
-            string info = $"{pcName}, {zoneName}, {currentIndex + 1} of {currentList.Count}";
+            string info = $"{pcName}, {zoneName}, {Place}";
 
             // Add current filter
             var container = GetActiveInventoryContainer();
@@ -1460,51 +1198,19 @@ namespace Wasteland2AccessibilityMod.States
             if (currentZone == NavigationZone.PlayerItems)
             {
                 ScreenReaderManager.SpeakInterrupt(
-                    $"{GetPlayerBackpackLabel()}, {currentIndex + 1} of {currentList.Count}, " +
+                    $"{GetPlayerBackpackLabel()}, {Place}, " +
                     $"Enter stores into {GetContainerName()}");
                 return;
             }
 
-            string info = $"{GetContainerName()}, {currentIndex + 1} of {currentList.Count}, goes to {pcName}";
+            string info = $"{GetContainerName()}, {Place}, goes to {pcName}";
             if (GetDropoffMenu() != null)
                 info += ", Left or Right for " + GetPlayerBackpackLabel() + " to store items";
             ScreenReaderManager.SpeakInterrupt(info);
         }
 
-        private void AnnounceCurrentItem(bool interrupt)
+        protected override string Describe(object current)
         {
-            if (currentIndex < 0 || currentIndex >= currentList.Count)
-            {
-                string emptyMsg = GetZoneEmptyMessage();
-                if (interrupt)
-                    ScreenReaderManager.SpeakInterrupt(emptyMsg);
-                else
-                    ScreenReaderManager.Speak(emptyMsg);
-                return;
-            }
-
-            string announcement = FormatCurrentItemAnnouncement();
-            if (string.IsNullOrEmpty(announcement)) return;
-
-            // Add position info
-            announcement += $", {currentIndex + 1} of {currentList.Count}";
-
-            if (announcement == lastAnnouncedText) return;
-            lastAnnouncedText = announcement;
-
-            if (interrupt)
-                ScreenReaderManager.SpeakInterrupt(announcement);
-            else
-                ScreenReaderManager.Speak(announcement);
-        }
-
-        private string FormatCurrentItemAnnouncement()
-        {
-            if (currentIndex < 0 || currentIndex >= currentList.Count)
-                return null;
-
-            object current = currentList[currentIndex];
-
             if (current is INV_EquipmentSlot slot)
             {
                 var equipped = slot.GetCurrentItem(false);
@@ -1545,17 +1251,10 @@ namespace Wasteland2AccessibilityMod.States
             return charInfoMenu.GetComponentInChildren<INV_MainPanel>();
         }
 
-        private INV_DragDropItem GetCurrentDragDropItem()
+        /// <summary>The loose item, or what is in the slot.</summary>
+        private static INV_DragDropItem DragDropItemOf(object entry)
         {
-            if (currentIndex < 0 || currentIndex >= currentList.Count) return null;
-
-            if (currentList[currentIndex] is INV_DragDropItem item)
-                return item;
-
-            if (currentList[currentIndex] is INV_EquipmentSlot slot)
-                return slot.GetCurrentItem(false);
-
-            return null;
+            return entry is INV_EquipmentSlot slot ? slot.GetCurrentItem(false) : entry as INV_DragDropItem;
         }
 
         /// <summary>
@@ -1724,26 +1423,24 @@ namespace Wasteland2AccessibilityMod.States
 
             ModLog.Debug($"[InventoryState] Popup swap detected (old={trackedPopupInstanceId}, new={currentId}), re-announcing");
             trackedPopupInstanceId = currentId;
-            lastAnnouncedText = null;
             currentZone = NavigationZone.ContainerItems;
-            BuildContainerItemList();
-            if (currentList.Count > 0 && currentIndex < 0)
-                currentIndex = 0;
+            Rebuild();
 
             ScreenReaderManager.SpeakInterrupt("Loot");
-            if (currentList.Count > 0 && currentIndex >= 0)
-                AnnounceCurrentItem(interrupt: false);
+            if (entries.Count > 0)
+                AnnounceCurrent(interrupt: false);
         }
 
-        private string GetZoneEmptyMessage()
+        protected override string EmptyMessage
         {
-            switch (currentZone)
+            get
             {
-                case NavigationZone.Equipment: return "No equipment slots available";
-                case NavigationZone.Backpack: return "Backpack is empty";
-                case NavigationZone.ContainerItems: return "Container is empty";
-                case NavigationZone.PlayerItems: return "Backpack is empty";
-                default: return "Empty";
+                switch (currentZone)
+                {
+                    case NavigationZone.Equipment: return "No equipment slots available";
+                    case NavigationZone.ContainerItems: return "Container is empty";
+                    default: return "Backpack is empty";
+                }
             }
         }
 

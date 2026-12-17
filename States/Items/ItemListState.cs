@@ -1,0 +1,104 @@
+using System.Collections.Generic;
+using UnityEngine;
+using Wasteland2AccessibilityMod.Core;
+using Wasteland2AccessibilityMod.Helpers;
+
+namespace Wasteland2AccessibilityMod.States
+{
+    /// <summary>
+    /// A screen that shows items in lists: the backpack and loot, the shop, and giving things away.
+    /// Holds what those have in common: the list of the zone one is in, the keys that walk it, saying
+    /// an entry with its place, and the details of an item. Subclasses fill the list and act on it.
+    /// </summary>
+    public abstract class ItemListState : AccessibilityStateBase
+    {
+        protected readonly List<object> entries = new List<object>();
+        protected readonly ListBrowser browser;
+        protected readonly ItemInfoPanel itemInfo = new ItemInfoPanel();
+
+        // The list no longer matches the game and is filled again before the next key.
+        protected bool isDirty;
+        private int seenInventoryVersion;
+
+        protected ItemListState()
+        {
+            browser = new ListBrowser(() => entries.Count, () => AnnounceCurrent(interrupt: true),
+                () => ScreenReaderManager.SpeakInterrupt(EmptyMessage), sideways: false);
+        }
+
+        /// <summary>What to say when the zone holds nothing.</summary>
+        protected abstract string EmptyMessage { get; }
+
+        /// <summary>Fills the list for the zone one is in.</summary>
+        protected abstract void FillEntries();
+
+        protected abstract string Describe(object entry);
+
+        /// <summary>The item an entry stands for; null when it is something else, such as a button.</summary>
+        protected abstract ItemInstance ItemOf(object entry);
+
+        protected abstract List<string> InfoLines(ItemInstance item);
+
+        protected abstract void SwitchToPartyMember(int place);
+
+        protected object Current => browser.Index >= 0 && browser.Index < entries.Count ? entries[browser.Index] : null;
+
+        protected ItemInstance CurrentItem => Current == null ? null : ItemOf(Current);
+
+        protected string Place => (browser.Index + 1) + " of " + entries.Count;
+
+        /// <summary>Any change to any inventory, also one the mod did not make, makes the list stale.</summary>
+        protected bool InventoryChanged()
+        {
+            return InventoryChangeTracker.HasChanged(ref seenInventoryVersion);
+        }
+
+        protected virtual void Rebuild()
+        {
+            isDirty = false;
+            entries.Clear();
+            FillEntries();
+            browser.KeepInside();
+        }
+
+        /// <summary>The details of an item have all keys while they are open.</summary>
+        protected bool HandleItemInfo()
+        {
+            if (!itemInfo.IsOpen) return false;
+            itemInfo.HandleInput();
+            return true;
+        }
+
+        /// <summary>The keys that do the same in every list of items.</summary>
+        protected bool HandleListKeys()
+        {
+            if (browser.HandleKeys()) return true;
+
+            if (Input.GetKeyDown(KeyCode.I))
+            {
+                ItemInstance item = CurrentItem;
+                if (item == null || item.template == null) ScreenReaderManager.SpeakInterrupt("No item selected");
+                else itemInfo.Open(InfoLines(item));
+                return true;
+            }
+
+            if (Input.GetKeyDown(KeyCode.R))
+            {
+                ItemInfoPanel.SayDescription(CurrentItem, "No item selected");
+                return true;
+            }
+
+            int place = RangerKeys.Pressed();
+            if (place < 0) return false;
+            SwitchToPartyMember(place);
+            return true;
+        }
+
+        protected void AnnounceCurrent(bool interrupt)
+        {
+            string text = Current == null ? EmptyMessage : Describe(Current) + ", " + Place;
+            if (interrupt) ScreenReaderManager.SpeakInterrupt(text);
+            else ScreenReaderManager.Speak(text);
+        }
+    }
+}
