@@ -21,6 +21,7 @@ namespace Wasteland2AccessibilityMod.States
         public override string Name => "Help";
         public override int Priority => 96;
         public override bool IsActive => Lines.Count > 0;
+        public override bool IsOverlay => true;
 
         public override string GetHelpText()
         {

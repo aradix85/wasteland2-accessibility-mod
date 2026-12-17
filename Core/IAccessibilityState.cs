@@ -14,12 +14,7 @@ namespace Wasteland2AccessibilityMod.Core
 
         /// <summary>
         /// Priority for input routing. Higher values are checked first.
-        /// Dialog=70, MainMenu=60, Keypad=58, GenericMenu=55,
-        /// CharacterInfo=54, Character=53, Conversation=52, Inventory=51, Shop=50,
-        /// Combat=45, MapCursor=30, WorldMap=20, Exploration=10.
-        /// The 50-54 cluster is mutually exclusive in practice via IsActive;
-        /// values are spread (alphabetical descending) because List&lt;T&gt;.Sort
-        /// is not stable, so identical priorities can reorder between runs.
+        /// Each state has its own: a test compares them.
         /// </summary>
         int Priority { get; }
 
@@ -28,6 +23,11 @@ namespace Wasteland2AccessibilityMod.Core
         /// Checked every frame by InputRouter before calling HandleInput.
         /// </summary>
         bool IsActive { get; }
+
+        /// <summary>
+        /// Lies over whatever is there, such as the help, and leaves open whose screen that is.
+        /// </summary>
+        bool IsOverlay { get; }
 
         /// <summary>
         /// Process keyboard input for this frame.

@@ -36,6 +36,7 @@ namespace Wasteland2AccessibilityMod.States
         private bool inClearLabelsConfirm;
 
         public override bool IsActive => isOpen;
+        public override bool IsOverlay => true;
 
         public override string GetHelpText()
         {

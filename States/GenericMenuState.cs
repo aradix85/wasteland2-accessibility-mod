@@ -90,79 +90,12 @@ namespace Wasteland2AccessibilityMod.States
         /// </summary>
         internal static bool blockUIInput;
 
-        public override bool IsActive
-        {
-            get
-            {
-                if (!MonoBehaviourSingleton<GUIManager>.HasInstance()) return false;
-
-                var guiManager = MonoBehaviourSingleton<GUIManager>.GetInstance();
-
-                // Not active if no menus open
-                if (!guiManager.IsAnyMenuActive()) return false;
-
-                // Not active during conversations (ConversationState handles that)
-                if (Drama.isConversationOn) return false;
-
-                // Check if MainMenu exists and is the top menu - if so, MainMenuState handles it
-                MainMenu mainMenu = guiManager.GetMainMenu();
-                if (mainMenu != null && mainMenu.isTopMenu) return false;
-
-                // Not active when CharacterScreen (creation) is showing - CharacterState handles that
-                if (CharacterScreen.instance != null && CharacterScreen.instance.gameObject.activeInHierarchy)
-                    return false;
-
-                // Active when ModItemMenu (weapon mod attachment popup) is open, even over inventory
-                var modItemMenu = SceneQueryCache.Find<ModItemMenu>();
-                bool modItemMenuOpen = modItemMenu != null && modItemMenu.gameObject.activeInHierarchy;
-
-                // Not active when CharacterInfoMenu (in-game) inventory is showing (unless an overlay like ItemInfoMenu is open)
-                var charInfoMenu = SceneQueryCache.Find<CharacterInfoMenu>();
-                if (charInfoMenu != null && charInfoMenu.gameObject.activeInHierarchy
-                    && !guiManager.IsItemInfoScreenOpen() && !modItemMenuOpen)
-                    return false;
-
-                // Not active when PopupInventoryMenu is showing (unless an overlay like ItemInfoMenu is open)
-                var popupInv = SceneQueryCache.Find<PopupInventoryMenu>();
-                if (popupInv != null && popupInv.gameObject.activeInHierarchy
-                    && !guiManager.IsItemInfoScreenOpen() && !modItemMenuOpen)
-                    return false;
-
-                // Not active when ModalMessageMenu is the top screen - DialogState handles that
-                GUIScreen topScreen = FindTopScreen();
-                if (topScreen is ModalMessageMenu)
-                    return false;
-
-                // Not active when the safe / passcode keypad is the top screen - KeypadState handles that
-                if (topScreen is KeypadMenu)
-                    return false;
-
-                // Not active for the Snake Easter-egg computer - ComputerGameState sonifies it
-                if (topScreen is ComputerMenu)
-                    return false;
-
-                // Not active for the game-over screen - GameOverState reads its options
-                if (topScreen is GameOverScreen)
-                    return false;
-
-                // Not active for the shop - ShopState handles that
-                if (topScreen is VendorScreen)
-                    return false;
-
-                // Not active for the companion join / dismiss roster - CNPCInfoState names
-                // each follower. Generic navigation reads every row as a bare "Dismiss".
-                if (topScreen is CNPCInfoMenu)
-                    return false;
-
-                // These have a state of their own, also while they are closing.
-                if (topScreen is EpilogueMenu || topScreen is CreditsScreen || topScreen is HUD_HotkeySetter ||
-                    topScreen is ItemDropoffMenu)
-                    return false;
-
-                // Active when any other menu is on top (including submenus over MainMenu)
-                return true;
-            }
-        }
+        /// <summary>Any menu that has no state of its own.</summary>
+        public override bool IsActive =>
+            MonoBehaviourSingleton<GUIManager>.HasInstance() &&
+            MonoBehaviourSingleton<GUIManager>.GetInstance().IsAnyMenuActive() &&
+            !Drama.isConversationOn &&
+            !InputRouter.BelongsToAnother(this);
 
         public override bool HandleInput()
         {

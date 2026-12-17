@@ -1,6 +1,7 @@
 using HarmonyLib;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
+using Wasteland2AccessibilityMod.Helpers;
 
 namespace Wasteland2AccessibilityMod.States
 {
@@ -17,7 +18,7 @@ namespace Wasteland2AccessibilityMod.States
 
         public override string Name => "Epilogue";
         public override int Priority => 62;
-        public override bool IsActive => EpilogueMenu.isActive;
+        public override bool IsActive => SceneQueryCache.Find<EpilogueMenu>() != null;
 
         public override string GetHelpText()
         {

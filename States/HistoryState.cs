@@ -26,6 +26,7 @@ namespace Wasteland2AccessibilityMod.States
         public override string Name => "History";
         public override int Priority => 95;
         public override bool IsActive => isOpen;
+        public override bool IsOverlay => true;
 
         public override string GetHelpText()
         {

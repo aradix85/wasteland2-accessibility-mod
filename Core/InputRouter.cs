@@ -228,5 +228,11 @@ namespace Wasteland2AccessibilityMod.Core
             }
             return false;
         }
+
+        /// <summary>True when the screen the player sees belongs to a state other than this one.</summary>
+        public static bool BelongsToAnother(IAccessibilityState asking)
+        {
+            return states.Exists(state => state != asking && !state.IsOverlay && state.IsActive);
+        }
     }
 }

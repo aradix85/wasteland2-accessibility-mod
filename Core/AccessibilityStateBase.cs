@@ -17,6 +17,7 @@ namespace Wasteland2AccessibilityMod.Core
         public abstract string Name { get; }
         public abstract int Priority { get; }
         public abstract bool IsActive { get; }
+        public virtual bool IsOverlay => false;
         public abstract bool HandleInput();
 
         public virtual void OnActivated()
