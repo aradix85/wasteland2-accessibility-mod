@@ -74,6 +74,9 @@ namespace Wasteland2AccessibilityMod.Texts
         public static string NextLevel(int level, string notEnoughPoints) => $"Next level {level}" + notEnoughPoints;
         public const string Minimum = "Minimum";
         public const string Maximum = "Maximum";
+        public const string ActionPointsName = "Action Points";
+        public const string Constitution = "Constitution";
+        public const string HitPoints = "Hit Points";
         public const string NotEnoughPointsPhrase = "Not enough points";
         public const string CannotSelect = "Cannot select";
 

@@ -16,10 +16,11 @@
     <Compile Include="..\Core\CreditsText.cs" Link="SourceUnderTest\CreditsText.cs" />
     <Compile Include="..\Core\Tally.cs" Link="SourceUnderTest\Tally.cs" />
     <Compile Include="..\Core\SearchProgress.cs" Link="SourceUnderTest\SearchProgress.cs" />
-    <Compile Include="..\Helpers\PrefabNames.cs" Link="SourceUnderTest\PrefabNames.cs" />
+    <Compile Include="..\Texts\*.cs" LinkBase="SourceUnderTest" />
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.11.0" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
     <PackageReference Include="xunit" Version="2.9.2" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />

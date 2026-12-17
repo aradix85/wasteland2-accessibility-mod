@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using Xunit;
 
@@ -15,14 +14,10 @@ namespace Wasteland2AccessibilityMod.Tests
     {
         private static readonly Regex Priority = new Regex(@"override int Priority => (\d+);");
 
-        private static string Root([CallerFilePath] string here = "") =>
-            Path.GetDirectoryName(Path.GetDirectoryName(here));
-
         [Fact]
         public void EveryScreenHasItsOwnPriority()
         {
-            Dictionary<string, int> screens = new[] { "Core", "States" }
-                .SelectMany(folder => Directory.GetFiles(Path.Combine(Root(), folder), "*.cs", SearchOption.AllDirectories))
+            Dictionary<string, int> screens = Sources.Files()
                 .Select(file => (Name: Path.GetFileName(file), Found: Priority.Match(File.ReadAllText(file))))
                 .Where(screen => screen.Found.Success)
                 .ToDictionary(screen => screen.Name, screen => int.Parse(screen.Found.Groups[1].Value));

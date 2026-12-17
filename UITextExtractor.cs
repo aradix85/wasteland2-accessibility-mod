@@ -1,4 +1,5 @@
 using UnityEngine;
+using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod
 {
@@ -99,20 +100,20 @@ namespace Wasteland2AccessibilityMod
             // Context-aware type detection - only announce for non-obvious elements
             if (go.GetComponent<UISlider>() != null)
             {
-                elementType = "Slider";
+                elementType = MenuTexts.SliderPhrase;
             }
             else if (go.GetComponent<UIToggle>() != null)
             {
                 UIToggle toggle = go.GetComponent<UIToggle>();
-                elementType = toggle.value ? "Checked" : "Unchecked";
+                elementType = toggle.value ? MenuTexts.CheckedPhrase : MenuTexts.UncheckedPhrase;
             }
             else if (go.GetComponent<UIInput>() != null)
             {
-                elementType = "Text Field";
+                elementType = MenuTexts.TextFieldPhrase;
             }
             else if (go.GetComponent<UIPopupList>() != null)
             {
-                elementType = "Dropdown";
+                elementType = MenuTexts.DropdownPhrase;
             }
             // Skip type for UIButton - it's obvious from context
 

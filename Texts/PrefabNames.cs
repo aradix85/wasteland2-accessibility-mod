@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 
-namespace Wasteland2AccessibilityMod.Helpers
+namespace Wasteland2AccessibilityMod.Texts
 {
     /// <summary>
     /// Turns what a level designer called an object into what it is. Most objects in the game have no

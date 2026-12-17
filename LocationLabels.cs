@@ -211,7 +211,7 @@ namespace Wasteland2AccessibilityMod
                 }
 
                 ModLog.Info($"[LocationLabels] Loaded {entries.Count} location labels"
-                            + (malformed > 0 ? ExplorationTexts.MalformedLinesSkipped(malformed) : ""));
+                            + (malformed > 0 ? $" ({malformed} malformed lines skipped)" : ""));
             }
             catch (Exception ex)
             {

@@ -16,7 +16,6 @@ namespace Wasteland2AccessibilityMod.Texts
         public const string RevealAll = "reveal all";
         public const string UnrevealedNames = "unrevealed names";
         public const string Off = "off";
-        public static string MalformedLinesSkipped(int malformed) => $" ({malformed} malformed lines skipped)";
         public const string People = "People";
         public const string Things = "Things";
         public const string ExitsAndPlaces = "Exits and places";

@@ -122,8 +122,8 @@ namespace Wasteland2AccessibilityMod.Texts
         public const string Throw = "Throw";
         public const string ThrowInSentence = "throw";
 
-        public static string OutOfRangeBlastRadius(string verb, string rangeText) =>
-            "out of " + (verb == "fire" ? "firing" : "throwing") + " range, blast radius " + rangeText;
+        public static string OutOfRangeBlastRadius(bool isRocket, string rangeText) =>
+            "out of " + (isRocket ? "firing" : "throwing") + " range, blast radius " + rangeText;
 
         public static string AimingAtEnterToArrows(string who, string opening, string verb) =>
             "Aiming at " + who + ", " + opening + ". Enter to " + verb +

@@ -1,4 +1,4 @@
-using Wasteland2AccessibilityMod.Helpers;
+using Wasteland2AccessibilityMod.Texts;
 using Xunit;
 
 namespace Wasteland2AccessibilityMod.Tests

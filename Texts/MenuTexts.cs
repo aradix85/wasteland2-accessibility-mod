@@ -146,6 +146,11 @@ namespace Wasteland2AccessibilityMod.Texts
         public const string Unchecked = "unchecked";
         public const string Checkbox = "checkbox";
         public const string Slider = "slider";
+        public const string SliderPhrase = "Slider";
+        public const string TextFieldPhrase = "Text Field";
+        public const string DropdownPhrase = "Dropdown";
+        public const string CheckedPhrase = "Checked";
+        public const string UncheckedPhrase = "Unchecked";
         public const string SaveName = "Save name";
         public const string Edit = "edit";
         public const string ButtonInSentence = "button";

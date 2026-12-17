@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace Wasteland2AccessibilityMod.Helpers
+namespace Wasteland2AccessibilityMod.Texts
 {
     /// <summary>How the game's interactions with an object are called when spoken.</summary>
     public static class SkillNames

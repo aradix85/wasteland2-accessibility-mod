@@ -25,9 +25,9 @@ namespace Wasteland2AccessibilityMod.Patches
             statName = UITextExtractor.CleanText(statName);
 
             // Replace common abbreviations
-            statName = statName.Replace("AP", "Action Points")
-                .Replace("CON", "Constitution")
-                .Replace("HP", "Hit Points");
+            statName = statName.Replace("AP", CharacterTexts.ActionPointsName)
+                .Replace("CON", CharacterTexts.Constitution)
+                .Replace("HP", CharacterTexts.HitPoints);
 
             return statName;
         }

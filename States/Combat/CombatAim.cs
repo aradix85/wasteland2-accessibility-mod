@@ -34,9 +34,13 @@ namespace Wasteland2AccessibilityMod.States
         /// <summary>Rockets are fired, everything else with a blast is thrown.</summary>
         public static string Verb(PC pc, bool capitalized = false)
         {
-            if (pc.stats.GetWeaponType() == WeaponType.RPG)
-                return capitalized ? FightTexts.Fire : FightTexts.FireInSentence;
+            if (IsRocket(pc)) return capitalized ? FightTexts.Fire : FightTexts.FireInSentence;
             return capitalized ? FightTexts.Throw : FightTexts.ThrowInSentence;
+        }
+
+        private static bool IsRocket(PC pc)
+        {
+            return pc.stats.GetWeaponType() == WeaponType.RPG;
         }
 
         /// <param name="aimedAt">
@@ -62,7 +66,7 @@ namespace Wasteland2AccessibilityMod.States
                     // movable, so the user can pull the blast back to a tile they can reach.
                     string opening = AoeAimHelper.IsInThrowRange(user, cursor.CursorPosition)
                         ? AoeAimHelper.SummarizeBlast(user, cursor.CursorPosition).Describe(ObjectNames.OfMob(user))
-                        : FightTexts.OutOfRangeBlastRadius(verb,
+                        : FightTexts.OutOfRangeBlastRadius(IsRocket(user),
                             TileCoordinateSystem.GetRangeText(AoeAimHelper.GetBlastRadius(user)));
 
                     ScreenReaderManager.SpeakInterrupt(
