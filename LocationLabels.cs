@@ -4,7 +4,6 @@ using System.Globalization;
 using System.IO;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Helpers;
-using Wasteland2AccessibilityMod.Texts;
 
 namespace Wasteland2AccessibilityMod
 {

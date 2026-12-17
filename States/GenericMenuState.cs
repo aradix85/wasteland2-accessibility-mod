@@ -74,13 +74,13 @@ namespace Wasteland2AccessibilityMod.States
         // typed into and avoid hijacking the keystroke for the global settings hotkey.
         // Only one GenericMenuState instance is ever registered, so the static mirror
         // is unambiguous.
-        private static bool s_isEditingTextField;
-        public static bool IsEditingTextField => s_isEditingTextField;
+        private static bool editingTextField;
+        public static bool IsEditingTextField => editingTextField;
 
         private bool isEditingTextField
         {
-            get => s_isEditingTextField;
-            set => s_isEditingTextField = value;
+            get => editingTextField;
+            set => editingTextField = value;
         }
 
         private string editingOriginalValue = "";
@@ -89,7 +89,7 @@ namespace Wasteland2AccessibilityMod.States
         /// When true, UIInput.ProcessEvent and UIInput.Update are blocked by Harmony patch.
         /// Prevents accidental text entry while navigating controls.
         /// </summary>
-        internal static bool blockUIInput;
+        internal static bool BlockUIInput;
 
         /// <summary>Any menu that has no state of its own.</summary>
         public override bool IsActive =>
@@ -108,7 +108,7 @@ namespace Wasteland2AccessibilityMod.States
             InputSuppressor.ShouldSuppressButtonEvents = true;
 
             // If user has entered editing mode on a text field, handle input directly.
-            // We keep blockUIInput=true and process typed characters ourselves rather than
+            // We keep BlockUIInput=true and process typed characters ourselves rather than
             // relying on UIInput's Update/ProcessEvent, which have complex timing dependencies
             // with our suppression patches.
             if (isEditingTextField)
@@ -337,7 +337,7 @@ namespace Wasteland2AccessibilityMod.States
 
         public override void OnActivated()
         {
-            blockUIInput = true;
+            BlockUIInput = true;
             isEditingTextField = false;
             GUIScreen topScreen = FindTopScreen();
             ReinitializeForScreen(topScreen);
@@ -360,7 +360,7 @@ namespace Wasteland2AccessibilityMod.States
             cachedSaveLoadScreen = null;
             cachedSkillUseMenu = null;
             cachedTopScreen = null;
-            blockUIInput = false;
+            BlockUIInput = false;
             isEditingTextField = false;
             base.OnDeactivated();
         }
@@ -380,7 +380,7 @@ namespace Wasteland2AccessibilityMod.States
             optionsControlIndex = -1;
             cachedOptionsMenu = null;
             isEditingTextField = false;
-            blockUIInput = true;
+            BlockUIInput = true;
             cachedTopScreen = topScreen;
 
             // Detect specialized screens
@@ -1483,7 +1483,7 @@ namespace Wasteland2AccessibilityMod.States
                 if (cachedSaveLoadScreen.nameInput != null && current == cachedSaveLoadScreen.nameInput.gameObject)
                 {
                     // Enter editing mode - we handle typed characters directly in HandleInput
-                    // rather than relying on UIInput, so blockUIInput stays true
+                    // rather than relying on UIInput, so BlockUIInput stays true
                     isEditingTextField = true;
                     editingOriginalValue = cachedSaveLoadScreen.nameInput.value ?? "";
                     // Start with an empty field.

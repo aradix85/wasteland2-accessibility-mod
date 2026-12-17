@@ -46,7 +46,7 @@ namespace Wasteland2AccessibilityMod.Patches
                 // Set the sort function to time descending (newest first)
                 // SetSortFunction also triggers repositionNow, but PopulateData
                 // calls Reposition() explicitly at the end, so the sort will apply.
-                grid.SetSortFunction(new Comparison<Transform>(SaveGameListEntry.SortByTimeDescending));
+                grid.SetSortFunction(SaveGameListEntry.SortByTimeDescending);
             }
             catch (Exception e)
             {

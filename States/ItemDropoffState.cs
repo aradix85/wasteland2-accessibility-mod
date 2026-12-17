@@ -54,17 +54,6 @@ namespace Wasteland2AccessibilityMod.States
             public bool IsGive; // true = currently staged in the give/escrow list
         }
 
-        public override bool IsActive
-        {
-            get
-            {
-                var menu = GetMenu();
-                // Only own input while the dropoff popup is the top menu — yield to any
-                // quantity dialog or modal the game stacks on top of it.
-                return menu != null && menu.gameObject.activeInHierarchy && menu.isTopMenu;
-            }
-        }
-
         public override bool HandleInput()
         {
             InputSuppressor.ShouldSuppressGameInput = true;

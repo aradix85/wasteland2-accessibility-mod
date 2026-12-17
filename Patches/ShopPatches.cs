@@ -5,10 +5,8 @@ using Wasteland2AccessibilityMod.Texts;
 namespace Wasteland2AccessibilityMod.Patches
 {
     /// <summary>
-    /// Patch VendorScreen.OnTradeButtonClicked to block auto-finalize when managed.
-    /// The game calls this after every item move (via OnItemDoubleClicked and OnItemDropped).
-    /// When ShopState is managing navigation, we want items to go to escrow only —
-    /// the user finalizes explicitly from the Escrow zone.
+    /// The game trades at once after every move. Here things only lie ready, and the player says when:
+    /// <see cref="ShopState"/> does the trade itself.
     /// </summary>
     [HarmonyPatch(typeof(VendorScreen), "OnTradeButtonClicked")]
     public class VendorScreen_OnTradeButtonClicked_Patch
@@ -16,8 +14,7 @@ namespace Wasteland2AccessibilityMod.Patches
         [HarmonyPrefix]
         public static bool Prefix()
         {
-            // Return false = skip the original method when managed
-            return !ShopState.IsManagedNavigation;
+            return false;
         }
     }
 

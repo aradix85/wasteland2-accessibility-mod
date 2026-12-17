@@ -10,18 +10,18 @@ namespace Wasteland2AccessibilityMod
     /// </summary>
     public class AudioAwareAnnouncementManager
     {
-        private static AudioAwareAnnouncementManager _instance;
+        private static AudioAwareAnnouncementManager instance;
 
         public static AudioAwareAnnouncementManager Instance
         {
             get
             {
-                if (_instance == null)
+                if (instance == null)
                 {
-                    _instance = new AudioAwareAnnouncementManager();
+                    instance = new AudioAwareAnnouncementManager();
                 }
 
-                return _instance;
+                return instance;
             }
         }
 

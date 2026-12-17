@@ -161,7 +161,7 @@ namespace Wasteland2AccessibilityMod.States
                 var item = usableItems[i];
                 if (item == null || item.template == null) continue;
 
-                var usableTemplate = item.template as ItemTemplate_Usable;
+                ItemTemplate_Usable usableTemplate = item.template;
                 if (usableTemplate == null) continue;
 
                 int itemAP = usableTemplate.actionPoints;

@@ -26,7 +26,7 @@ namespace Wasteland2AccessibilityMod.States
         /// <summary>
         /// When true, UIInput.ProcessEvent is blocked.
         /// </summary>
-        internal static bool blockUIInput;
+        internal static bool BlockUIInput;
 
         // Navigation state
         private CharacterInfoMenu.InfoPanel lastPanel = CharacterInfoMenu.InfoPanel.None;
@@ -126,7 +126,7 @@ namespace Wasteland2AccessibilityMod.States
             InputSuppressor.ShouldSuppressGameInput = true;
             InputSuppressor.ShouldSuppressUINavigation = true;
             InputSuppressor.ShouldSuppressButtonEvents = true;
-            blockUIInput = true;
+            BlockUIInput = true;
 
 
             // Detect panel changes
@@ -137,7 +137,7 @@ namespace Wasteland2AccessibilityMod.States
             }
 
             // Delayed initial announcement
-            if (!initialAnnouncementDone && Time.time - activationTime >= ANNOUNCEMENT_DELAY)
+            if (!initialAnnouncementDone && Time.unscaledTime - activationTime >= ANNOUNCEMENT_DELAY)
             {
                 initialAnnouncementDone = true;
                 AnnounceCurrentControl(interrupt: false);
@@ -171,7 +171,7 @@ namespace Wasteland2AccessibilityMod.States
 
         public override void OnActivated()
         {
-            blockUIInput = true;
+            BlockUIInput = true;
             lastAnnouncedText = null;
             lastAnnouncedIndex = -1;
             lastPanel = CharacterInfoMenu.InfoPanel.None;
@@ -181,7 +181,7 @@ namespace Wasteland2AccessibilityMod.States
             infoIndex = -1;
             infoLines.Clear();
             currentStatsSection = StatsSection.Header;
-            activationTime = Time.time;
+            activationTime = Time.unscaledTime;
             initialAnnouncementDone = false;
             logbookDetailMode = false;
             logbookDetailIndex = -1;
@@ -222,7 +222,7 @@ namespace Wasteland2AccessibilityMod.States
             suspendedIndex = controlIndex;
             hasSuspendedState = true;
 
-            blockUIInput = false;
+            BlockUIInput = false;
             lastAnnouncedText = null;
             lastAnnouncedIndex = -1;
             controlList.Clear();
@@ -239,6 +239,8 @@ namespace Wasteland2AccessibilityMod.States
         private void OnPanelChanged(CharacterInfoMenu menu, CharacterInfoMenu.InfoPanel newPanel)
         {
             lastPanel = newPanel;
+            activationTime = Time.unscaledTime;
+            initialAnnouncementDone = false;
             logbookDetailMode = false;
             logbookDetailIndex = -1;
             logbookDetailLines.Clear();
@@ -1078,7 +1080,7 @@ namespace Wasteland2AccessibilityMod.States
             if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) ||
                 Input.GetKeyDown(KeyCode.RightArrow))
             {
-                OpenLogbookDetails(menu);
+                OpenLogbookDetails();
                 return true;
             }
 
@@ -1174,7 +1176,7 @@ namespace Wasteland2AccessibilityMod.States
             return true; // Block all other keys in detail mode
         }
 
-        private void OpenLogbookDetails(CharacterInfoMenu menu)
+        private void OpenLogbookDetails()
         {
             if (controlIndex < 0 || controlIndex >= controlList.Count) return;
 

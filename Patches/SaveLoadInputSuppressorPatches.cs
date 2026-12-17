@@ -33,7 +33,7 @@ namespace Wasteland2AccessibilityMod.Patches
                 return true; // Allow - our mod requested this
             }
 
-            if (GenericMenuState.blockUIInput)
+            if (GenericMenuState.BlockUIInput)
             {
                 ModLog.Debug("[SaveLoadScreen] Blocked native OnSaveClicked");
                 return false;
@@ -55,7 +55,7 @@ namespace Wasteland2AccessibilityMod.Patches
                 return true; // Allow - our mod requested this
             }
 
-            if (GenericMenuState.blockUIInput)
+            if (GenericMenuState.BlockUIInput)
             {
                 ModLog.Debug("[SaveLoadScreen] Blocked native OnLoadClicked");
                 return false;
@@ -71,7 +71,7 @@ namespace Wasteland2AccessibilityMod.Patches
         [HarmonyPrefix]
         public static bool Prefix(string buttonName)
         {
-            if (GenericMenuState.blockUIInput &&
+            if (GenericMenuState.BlockUIInput &&
                 (buttonName == "Attack Current Target" || buttonName == "Controller A"))
             {
                 ModLog.Debug($"[SaveLoadScreen] Blocked native OnButtonDown({buttonName})");

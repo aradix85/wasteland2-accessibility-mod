@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -72,6 +73,17 @@ namespace Wasteland2AccessibilityMod.Tests
         public void TheRuleSeesTheDifference(string statement, int misplaced)
         {
             Assert.Equal(misplaced, Misplaced("Test", "class C { void M() { " + statement + " } }").Count());
+        }
+
+        [Fact]
+        public void EveryTextIsSaidSomewhere()
+        {
+            string mod = string.Join("\n", Sources.Files().Select(File.ReadAllText));
+            IEnumerable<string> texts = typeof(CommonTexts).Assembly.GetTypes()
+                .Where(type => type.Namespace == typeof(CommonTexts).Namespace && type.Name.EndsWith("Texts"))
+                .SelectMany(type => type.GetMembers(BindingFlags.Public | BindingFlags.Static)
+                    .Select(member => type.Name + "." + member.Name)).Distinct();
+            Assert.Empty(texts.Where(text => !Regex.IsMatch(mod, @"\b" + Regex.Escape(text) + @"\b")));
         }
 
         [Fact]

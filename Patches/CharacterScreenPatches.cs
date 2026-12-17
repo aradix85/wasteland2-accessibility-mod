@@ -209,8 +209,8 @@ namespace Wasteland2AccessibilityMod.Patches
         [HarmonyPrefix]
         public static bool Prefix()
         {
-            return !CharacterState.blockUIInput && !CharacterInfoState.blockUIInput && !GenericMenuState.blockUIInput &&
-                   !KeywordEntryState.blockUIInput;
+            return !CharacterState.BlockUIInput && !CharacterInfoState.BlockUIInput && !GenericMenuState.BlockUIInput &&
+                   !KeywordEntryState.BlockUIInput;
         }
     }
 
@@ -225,8 +225,8 @@ namespace Wasteland2AccessibilityMod.Patches
         [HarmonyPrefix]
         public static bool Prefix()
         {
-            return !CharacterState.blockUIInput && !CharacterInfoState.blockUIInput && !GenericMenuState.blockUIInput &&
-                   !KeywordEntryState.blockUIInput;
+            return !CharacterState.BlockUIInput && !CharacterInfoState.BlockUIInput && !GenericMenuState.BlockUIInput &&
+                   !KeywordEntryState.BlockUIInput;
         }
     }
 }

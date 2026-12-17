@@ -819,7 +819,7 @@ namespace Wasteland2AccessibilityMod.States
             // Update the slider position
             if (currentQuantityMenu.slider != null && max > min)
             {
-                currentQuantityMenu.slider.value = (float)(value - min) / (float)(max - min);
+                currentQuantityMenu.slider.value = (value - min) / (float)(max - min);
             }
 
             // Announce if changed

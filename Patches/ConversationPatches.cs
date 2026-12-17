@@ -82,11 +82,7 @@ namespace Wasteland2AccessibilityMod.Patches
                 string name = __instance.npcNameLabel == null
                     ? null
                     : UITextExtractor.CleanText(__instance.npcNameLabel.text);
-                // At once: behind the first line it says nothing new.
-                ScreenReaderManager.SpeakDirect(
-                    string.IsNullOrEmpty(name)
-                        ? ConversationTexts.Conversation
-                        : ConversationTexts.ConversationWith(name), false);
+                ConversationReader.Begin(name);
             }
             catch (Exception ex)
             {
@@ -101,6 +97,7 @@ namespace Wasteland2AccessibilityMod.Patches
         [HarmonyPostfix]
         public static void Postfix()
         {
+            ConversationReader.End();
             ScreenReaderManager.Speak(ConversationTexts.ConversationEnded);
         }
     }

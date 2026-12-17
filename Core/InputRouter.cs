@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using MelonLoader;
 using UnityEngine;
+using Wasteland2AccessibilityMod.Helpers;
 using Wasteland2AccessibilityMod.States;
 using Wasteland2AccessibilityMod.Texts;
 
@@ -141,6 +142,8 @@ namespace Wasteland2AccessibilityMod.Core
             }
 
             InputConsumedThisFrame = state.HandleInput();
+            // The states still to come look at what the key brought about.
+            if (InputConsumedThisFrame) SceneQueryCache.Forget();
             return false;
         }
 
@@ -209,7 +212,7 @@ namespace Wasteland2AccessibilityMod.Core
         /// </summary>
         private static bool IsTextEntryActive()
         {
-            return KeywordEntryState.blockUIInput
+            return KeywordEntryState.BlockUIInput
                    || GenericMenuState.IsEditingTextField
                    || NGUITools.GetActive(UIInput.selection);
         }

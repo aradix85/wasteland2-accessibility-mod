@@ -52,7 +52,7 @@ namespace Wasteland2AccessibilityMod.States
         /// When true, UIInput.ProcessEvent is blocked by Harmony patch.
         /// Set true when CharacterState is active and not editing a text field.
         /// </summary>
-        internal static bool blockUIInput;
+        internal static bool BlockUIInput;
 
         // Announcement tracking
         private float activationTime;
@@ -110,7 +110,7 @@ namespace Wasteland2AccessibilityMod.States
                 if (Input.GetKeyDown(KeyCode.Escape))
                 {
                     isEditingTextField = false;
-                    blockUIInput = true;
+                    BlockUIInput = true;
                     if (UIInput.selection != null)
                         UIInput.selection.isSelected = false;
                     ModLog.Debug("[CharacterState] Exited editing (Escape)");
@@ -121,7 +121,7 @@ namespace Wasteland2AccessibilityMod.States
                 if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
                 {
                     isEditingTextField = false;
-                    blockUIInput = true;
+                    BlockUIInput = true;
                     string value = UIInput.selection != null ? UIInput.selection.value : "";
                     ModLog.Debug(
                         $"[CharacterState] Exited editing (Enter), value='{value}', UIInput.selection={(UIInput.selection != null ? UIInput.selection.name : "null")}");
@@ -157,7 +157,7 @@ namespace Wasteland2AccessibilityMod.States
 
             // Info browser (I-key descriptions) intercepts all input
             if (infoMode != InfoMode.None)
-                return HandleInfoInput(charScreen);
+                return HandleInfoInput();
 
             // Route input based on panel type
             switch (lastPanelType)
@@ -185,7 +185,7 @@ namespace Wasteland2AccessibilityMod.States
 
         public override void OnActivated()
         {
-            blockUIInput = true;
+            BlockUIInput = true;
             lastAnnouncedText = null;
             lastAnnouncedIndex = -1;
             lastPanelType = (CharacterScreen.EditorPanel)(-1);
@@ -212,7 +212,7 @@ namespace Wasteland2AccessibilityMod.States
 
         public override void OnDeactivated()
         {
-            blockUIInput = false;
+            BlockUIInput = false;
             isEditingTextField = false;
             derivedStatsBrowsing = false;
             derivedStatsIndex = -1;
@@ -239,7 +239,7 @@ namespace Wasteland2AccessibilityMod.States
             infoMode = InfoMode.None;
             infoIndex = -1;
             infoLines.Clear();
-            blockUIInput = true;
+            BlockUIInput = true;
             controlList.Clear();
             controlIndex = -1;
 
@@ -1379,11 +1379,11 @@ namespace Wasteland2AccessibilityMod.States
                     if (input != null)
                     {
                         isEditingTextField = true;
-                        blockUIInput = false;
+                        BlockUIInput = false;
                         input.isSelected = true;
                         string label = GetInputFieldLabel(obj, input);
                         ModLog.Debug(
-                            $"[CharacterState] Entered editing mode: label='{label}', UIInput.selection={(UIInput.selection != null ? UIInput.selection.name : "null")}, isSelected={input.isSelected}, blockUIInput={blockUIInput}");
+                            $"[CharacterState] Entered editing mode: label='{label}', UIInput.selection={(UIInput.selection != null ? UIInput.selection.name : "null")}, isSelected={input.isSelected}, BlockUIInput={BlockUIInput}");
                         ScreenReaderManager.SpeakInterrupt(CharacterTexts.EditingPressEnterToConfirm(label));
                     }
                     else
@@ -1663,7 +1663,7 @@ namespace Wasteland2AccessibilityMod.States
             else ScreenReaderManager.Speak(msg);
         }
 
-        private bool HandleInfoInput(CharacterScreen screen)
+        private bool HandleInfoInput()
         {
             if (Input.GetKeyDown(KeyCode.Escape))
             {

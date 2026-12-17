@@ -11,8 +11,6 @@ namespace Wasteland2AccessibilityMod.Texts
         public const string CraftingComponent = ", crafting component";
         public static string Weight(float weight) => $", weight {weight:0.0}";
         public const string NoItemSelected = "No item selected";
-        public static string SlotEmpty(string slotName) => $"{slotName} slot, empty";
-        public static string SlotNameSlotItemInfo(string slotName, string itemInfo) => $"{slotName} slot, {itemInfo}";
         public static string Quantity(int quantity) => $"Quantity: {quantity}";
         public static string EquippedIn(string equippedSlotName) => $"Equipped in: {equippedSlotName}";
         public const string NewItem = "New item";
@@ -33,9 +31,6 @@ namespace Wasteland2AccessibilityMod.Texts
         public const string TookOff = "Took off";
         public const string Added = "Added";
         public const string Removed = "Removed";
-
-        public static string GridPosition(int inventoryGridX, int inventoryGridY) =>
-            $", position {inventoryGridX}, {inventoryGridY}";
 
         public static string InsufficientWeaponsmithingSkillRequiresLevel(int required, int bestSkill) =>
             $"Insufficient weaponsmithing skill. Requires level {required}, party best is {bestSkill}";

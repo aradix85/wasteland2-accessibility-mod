@@ -29,6 +29,12 @@ namespace Wasteland2AccessibilityMod.Helpers
 
         private static GUIScreen[] guiScreens;
 
+        /// <summary>For when something in this frame may have opened or closed a screen.</summary>
+        public static void Forget()
+        {
+            cachedFrame = -1;
+        }
+
         private static void EnsureCurrentFrame()
         {
             int frame = Time.frameCount;

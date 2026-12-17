@@ -26,11 +26,6 @@ namespace Wasteland2AccessibilityMod.States
             return ItemTexts.InventoryHelp;
         }
 
-        /// <summary>
-        /// When true, managed navigation is active and patch-based announcements should be suppressed.
-        /// </summary>
-        public static bool IsManagedNavigation { get; private set; }
-
         // Navigation zones
         private enum NavigationZone
         {
@@ -78,8 +73,8 @@ namespace Wasteland2AccessibilityMod.States
         {
             get
             {
-                PopupInventoryMenu popup = Popup;
-                return popup != null ? (MonoBehaviour)popup : Sheet;
+                MonoBehaviour popup = Popup;
+                return popup != null ? popup : Sheet;
             }
         }
 
@@ -104,38 +99,6 @@ namespace Wasteland2AccessibilityMod.States
                 panel.weaponSlot1, panel.weaponSlot2, panel.ammoSlot1, panel.ammoSlot2,
                 panel.canteenSlot, panel.radSuitSlot, panel.packSlot
             };
-        }
-
-        public override bool IsActive
-        {
-            get
-            {
-                if (!MonoBehaviourSingleton<GUIManager>.HasInstance()) return false;
-
-                var guiManager = MonoBehaviourSingleton<GUIManager>.GetInstance();
-                if (!guiManager.IsAnyMenuActive()) return false;
-
-                // Yield to GenericMenuState when an overlay screen (e.g. ItemInfoMenu) is open
-                if (guiManager.IsItemInfoScreenOpen()) return false;
-
-                // Yield when ModItemMenu (weapon mod attachment popup) is open
-                var modItemMenu = SceneQueryCache.Find<ModItemMenu>();
-                if (modItemMenu != null && modItemMenu.gameObject.activeInHierarchy) return false;
-
-                // Yield when ModalMessageMenu is open (e.g. mod confirmation dialog)
-                // This ensures inventory rebuilds after the dialog closes and items are consumed
-                var modalMenu = SceneQueryCache.Find<ModalMessageMenu>();
-                if (modalMenu != null && modalMenu.gameObject.activeInHierarchy) return false;
-
-                // Yield when the field-strip result popup is open (ItemResultState handles it).
-                // Otherwise this state re-activates the same frame the popup opens and its
-                // OnActivated announcement interrupts the strip result. On close, we re-activate
-                // and re-announce the focused item, which is the desired feedback.
-                var resultMenu = SceneQueryCache.Find<PopupItemResultMenu>();
-                if (resultMenu != null && resultMenu.gameObject.activeInHierarchy) return false;
-
-                return OpenScreen != null;
-            }
         }
 
         public override bool HandleInput()
@@ -188,18 +151,6 @@ namespace Wasteland2AccessibilityMod.States
             if (HandleListKeys()) return true;
 
             return Popup != null ? HandlePopupInventoryInput() : HandleCharacterInfoInput();
-        }
-
-        public override void OnActivated()
-        {
-            IsManagedNavigation = true;
-            base.OnActivated();
-        }
-
-        public override void OnDeactivated()
-        {
-            IsManagedNavigation = false;
-            base.OnDeactivated();
         }
 
         protected override void Open()

@@ -5,7 +5,7 @@
     <AssemblyName>Wasteland2AccessibilityMod</AssemblyName>
     <Description>Screen-reader and keyboard accessibility mod for Wasteland 2 Director's Cut</Description>
     <!-- The one place for the version: the mod, the release and its file names take it from here. -->
-    <Version>0.9.0</Version>
+    <Version>0.9.1</Version>
     <!-- No path of the machine it was built on in the file that goes out. -->
     <PathMap>$(MSBuildProjectDirectory)=.</PathMap>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>

@@ -16,6 +16,7 @@ namespace Wasteland2AccessibilityMod.Core
     public static class ConversationReader
     {
         private const float LongestWaitSeconds = 30f;
+        private const float LongestStartSeconds = 1f;
         private const float SecondsBetweenLooks = 0.2f;
         private const float PauseAfterVoiceSeconds = 0.3f;
         private const float SameLineSeconds = 0.5f;
@@ -35,9 +36,25 @@ namespace Wasteland2AccessibilityMod.Core
         private static readonly Queue<Line> Waiting = new Queue<Line>();
         private static string answer;
         private static bool reading;
+        private static bool begun;
         private static int cancelled;
         private static string lastText;
         private static float lastTime;
+
+        /// <summary>Who it is with, before the first line. The game sometimes says twice that it begins.</summary>
+        public static void Begin(string name)
+        {
+            if (begun) return;
+            begun = true;
+            ScreenReaderManager.SpeakDirect(string.IsNullOrEmpty(name)
+                ? ConversationTexts.Conversation
+                : ConversationTexts.ConversationWith(name), false);
+        }
+
+        public static void End()
+        {
+            begun = false;
+        }
 
         /// <summary>A line as it appears; <paramref name="bubble"/> is null for a remark of the game itself.</summary>
         public static void Add(string text, Bubble bubble)
@@ -91,6 +108,10 @@ namespace Wasteland2AccessibilityMod.Core
             reading = true;
             try
             {
+                // The first line may come a moment before the conversation says that it has begun.
+                for (float waited = 0f; !begun && Drama.isConversationOn && waited < LongestStartSeconds; waited += Time.deltaTime)
+                    yield return null;
+
                 while (Waiting.Count > 0 || answer != null)
                 {
                     Line line = Waiting.Count > 0 ? Waiting.Dequeue() : null;

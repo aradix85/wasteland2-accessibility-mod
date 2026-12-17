@@ -37,6 +37,16 @@ namespace Wasteland2AccessibilityMod.States
         /// <summary>Fills the first list of a screen just opened and says what it is.</summary>
         protected abstract void Open();
 
+        /// <summary>Steps aside for whatever lies over the list, and speaks up again when that is gone.</summary>
+        public override bool IsActive =>
+            MonoBehaviourSingleton<GUIManager>.HasInstance() && OpenScreen != null && !IsCovered;
+
+        private static bool IsCovered =>
+            MonoBehaviourSingleton<GUIManager>.GetInstance().IsItemInfoScreenOpen() ||
+            SceneQueryCache.Find<ModItemMenu>() != null ||
+            SceneQueryCache.Find<ModalMessageMenu>() != null ||
+            SceneQueryCache.Find<PopupItemResultMenu>() != null;
+
         /// <summary>What to say when the zone holds nothing.</summary>
         protected abstract string EmptyMessage { get; }
 

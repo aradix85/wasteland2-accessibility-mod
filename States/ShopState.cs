@@ -26,11 +26,6 @@ namespace Wasteland2AccessibilityMod.States
             return ShopTexts.ShopHelp;
         }
 
-        /// <summary>
-        /// When true, managed navigation is active and patch-based announcements should be suppressed.
-        /// </summary>
-        public static bool IsManagedNavigation { get; private set; }
-
         // Navigation zones
         private enum ShopZone
         {
@@ -88,22 +83,6 @@ namespace Wasteland2AccessibilityMod.States
 
         private static readonly PrivateMethod<InventoryContainer> SetFilter =
             new PrivateMethod<InventoryContainer>("SetFilter", typeof(InventoryFilter));
-
-        public override bool IsActive
-        {
-            get
-            {
-                if (!MonoBehaviourSingleton<GUIManager>.HasInstance()) return false;
-
-                var guiManager = MonoBehaviourSingleton<GUIManager>.GetInstance();
-                if (!guiManager.IsAnyMenuActive()) return false;
-
-                // Yield to GenericMenuState when an overlay screen is open
-                if (guiManager.IsItemInfoScreenOpen()) return false;
-
-                return guiManager.IsVendorScreenOpen();
-            }
-        }
 
         public override bool HandleInput()
         {
@@ -174,18 +153,6 @@ namespace Wasteland2AccessibilityMod.States
 
         protected override MonoBehaviour OpenScreen =>
             MonoBehaviourSingleton<GUIManager>.GetInstance().IsVendorScreenOpen() ? GetVendorScreen() : null;
-
-        public override void OnActivated()
-        {
-            IsManagedNavigation = true;
-            base.OnActivated();
-        }
-
-        public override void OnDeactivated()
-        {
-            IsManagedNavigation = false;
-            base.OnDeactivated();
-        }
 
         protected override void Open()
         {

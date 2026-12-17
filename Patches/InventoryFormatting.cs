@@ -13,8 +13,6 @@ namespace Wasteland2AccessibilityMod.Patches
     /// </summary>
     public static class InventoryFormatting
     {
-        internal static string lastAnnouncedItem = "";
-
         /// <summary>
         /// Formats an ItemInstance for screen reader announcement
         /// </summary>
@@ -71,30 +69,6 @@ namespace Wasteland2AccessibilityMod.Patches
         private static float WeightOf(ItemInstance item)
         {
             return item.GetItemStat(PCStatsManager.weight, true).total;
-        }
-
-        /// <summary>The detail block as one string, for a single announcement.</summary>
-        internal static string FormatDetailedItemInfo(ItemInstance item, PC pc = null)
-        {
-            if (item == null || item.template == null)
-                return ItemTexts.NoItemSelected;
-            return string.Join(", ", BuildItemInfoLines(item, pc).ToArray());
-        }
-
-        /// <summary>
-        /// Formats equipment slot information
-        /// </summary>
-        internal static string FormatEquipmentSlot(EquipmentSlot slot, ItemInstance item)
-        {
-            string slotName = slot.ToString();
-
-            if (item == null)
-            {
-                return ItemTexts.SlotEmpty(slotName);
-            }
-
-            string itemInfo = FormatItemAnnouncement(item, detailed: false);
-            return ItemTexts.SlotNameSlotItemInfo(slotName, itemInfo);
         }
 
         /// <summary>

@@ -5,64 +5,13 @@ using MelonLoader;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
 using Wasteland2AccessibilityMod.Helpers;
-using Wasteland2AccessibilityMod.States;
 using Wasteland2AccessibilityMod.Texts;
 using Object = UnityEngine.Object;
 
 namespace Wasteland2AccessibilityMod.Patches
 {
-    // Harmony patches for inventory accessibility: item focus announcements,
-    // detailed item info, equipment slot changes, add/remove events, mod
-    // attachment, and "Give to" party transfer. Formatting helpers live in
-    // InventoryFormatting.cs.
-
-    /// <summary>
-    /// Patch for INV_DragDropItem.PopulateData - announces when item UI is created/updated
-    /// This is called when inventory items are displayed in the grid
-    /// </summary>
-    [HarmonyPatch(typeof(INV_DragDropItem), "PopulateData")]
-    public class INV_DragDropItem_PopulateData_Patch
-    {
-        [HarmonyPostfix]
-        public static void Postfix(INV_DragDropItem __instance, ItemInstance newItem, Inventory newOwnerInventory,
-            PC pc, EquipmentSlot newSlot)
-        {
-            if (InventoryState.IsManagedNavigation) return;
-
-            // Only announce if this item is currently selected
-            if (UICamera.selectedObject == __instance.gameObject && newItem != null)
-            {
-                string announcement = InventoryFormatting.FormatItemAnnouncement(newItem, detailed: true);
-                ScreenReaderManager.Speak(announcement);
-            }
-        }
-    }
-
-    /// <summary>
-    /// Patch for InventoryGrid.SelectItem - announces when an item is selected in the grid
-    /// </summary>
-    [HarmonyPatch(typeof(InventoryGrid), "SelectItem")]
-    public class InventoryGrid_SelectItem_Patch
-    {
-        [HarmonyPostfix]
-        public static void Postfix(InventoryGrid __instance, ItemInstance itemInstance, bool __result)
-        {
-            if (InventoryState.IsManagedNavigation) return;
-
-            // If selection succeeded and we have a valid item
-            if (__result && itemInstance != null)
-            {
-                string announcement = InventoryFormatting.FormatItemAnnouncement(itemInstance, detailed: true);
-
-                // Only announce if different from last item
-                if (announcement != InventoryFormatting.lastAnnouncedItem)
-                {
-                    InventoryFormatting.lastAnnouncedItem = announcement;
-                    ScreenReaderManager.Speak(announcement);
-                }
-            }
-        }
-    }
+    // What happens to items outside a key of the mod's own: putting on and taking off, getting and
+    // losing, attaching to a weapon, and giving to another ranger.
 
     /// <summary>What a ranger gets or loses, unless it only moves between hand and backpack.</summary>
     internal static class InventoryNews
@@ -148,75 +97,6 @@ namespace Wasteland2AccessibilityMod.Patches
         public static void Postfix(Inventory __instance, ItemInstance item, int numToRemove, bool __result)
         {
             if (__result) InventoryNews.Say(ItemTexts.Removed, __instance, item, numToRemove);
-        }
-    }
-
-    /// <summary>
-    /// Patch for ItemInfoBox.SetItem - announces detailed item information when item is selected
-    /// This is called when clicking/selecting an item to view its details, NOT on hover
-    /// </summary>
-    [HarmonyPatch(typeof(ItemInfoBox), "SetItem")]
-    public class ItemInfoBox_SetItem_Patch
-    {
-        [HarmonyPostfix]
-        public static void Postfix(ItemInfoBox __instance, ItemInstance item, PC currentPC)
-        {
-            if (InventoryState.IsManagedNavigation) return;
-
-            if (item != null)
-            {
-                // Announce comprehensive item details
-                string announcement = InventoryFormatting.FormatDetailedItemInfo(item, currentPC);
-                ScreenReaderManager.Speak(announcement);
-            }
-        }
-    }
-
-    /// <summary>
-    /// Enhanced focus detection for inventory items
-    /// Extends the existing UICamera focus patches to provide more detailed item information
-    /// </summary>
-    [HarmonyPatch(typeof(UICamera), "SetSelection")]
-    public class UICamera_SetSelection_InventoryExtension_Patch
-    {
-        [HarmonyPostfix]
-        public static void Postfix(GameObject go)
-        {
-            if (InventoryState.IsManagedNavigation) return;
-            // Suppress when an InputRouter state is active (e.g. GenericMenuState handling
-            // ModItemMenu's weapon-selection grid) — that state announces focused items itself
-            // with richer owner/equipment context, and we don't want a double-announce.
-            if (InputRouter.IsAnyStateActive()) return;
-            if (go == null) return;
-
-            // Check if the selected object is an inventory item
-            INV_DragDropItem dragDropItem = go.GetComponent<INV_DragDropItem>();
-            if (dragDropItem != null)
-            {
-                ItemInstance item = dragDropItem.GetItem();
-                if (item != null)
-                {
-                    string announcement = InventoryFormatting.FormatItemAnnouncement(item, detailed: true);
-
-                    // Add grid position if available
-                    if (item.inventoryGridX >= 0 && item.inventoryGridY >= 0)
-                    {
-                        announcement += ItemTexts.GridPosition(item.inventoryGridX + 1, item.inventoryGridY + 1);
-                    }
-
-                    // Add equipment slot context if this is in an equipment slot
-                    if (dragDropItem.slot != EquipmentSlot.None)
-                    {
-                        announcement = InventoryFormatting.FormatEquipmentSlot(dragDropItem.slot, item);
-                    }
-
-                    if (announcement != InventoryFormatting.lastAnnouncedItem)
-                    {
-                        InventoryFormatting.lastAnnouncedItem = announcement;
-                        ScreenReaderManager.Speak(announcement);
-                    }
-                }
-            }
         }
     }
 
@@ -537,7 +417,7 @@ namespace Wasteland2AccessibilityMod.Patches
                 1, // min
                 maxQty, // max
                 Language.Localize("<@>Okay", false, false, string.Empty),
-                (ModalMessageMenu menu) =>
+                menu =>
                 {
                     AskQuantityMenu askMenu = menu as AskQuantityMenu;
                     if (askMenu != null)

@@ -24,7 +24,7 @@ namespace Wasteland2AccessibilityMod.States
     /// ModalInputMenu (see DialogState.IsModalDialogOpen) so the two never fight.
     ///
     /// Like KeypadState, this state takes full ownership of typing: it writes characters into
-    /// the modal's UIInput via reflection and blocks the native UIInput processing (blockUIInput)
+    /// the modal's UIInput via reflection and blocks the native UIInput processing (BlockUIInput)
     /// so keystrokes aren't captured twice.
     /// </summary>
     public class KeywordEntryState : AccessibilityStateBase
@@ -41,7 +41,7 @@ namespace Wasteland2AccessibilityMod.States
         /// Set while this state owns input. Checked by the UIInput Harmony patches
         /// (see CharacterScreenPatches) so the modal's own UIInput doesn't also capture keys.
         /// </summary>
-        public static bool blockUIInput;
+        public static bool BlockUIInput;
 
         /// <summary>
         /// True when the submission now reaching the modal's OK delegate came from Escape
@@ -145,7 +145,7 @@ namespace Wasteland2AccessibilityMod.States
 
         public override void OnActivated()
         {
-            blockUIInput = true;
+            BlockUIInput = true;
             LastSubmitWasCancel = false;
             cachedMenu = Object.FindObjectOfType<ModalInputMenu>();
 
@@ -167,7 +167,7 @@ namespace Wasteland2AccessibilityMod.States
 
         public override void OnDeactivated()
         {
-            blockUIInput = false;
+            BlockUIInput = false;
             cachedMenu = null;
             base.OnDeactivated();
         }
@@ -190,7 +190,7 @@ namespace Wasteland2AccessibilityMod.States
                     "OnClick", SendMessageOptions.DontRequireReceiver);
             }
 
-            blockUIInput = false;
+            BlockUIInput = false;
             cachedMenu = null;
         }
     }

@@ -58,12 +58,12 @@ namespace Wasteland2AccessibilityMod.States
             if (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.RightArrow))
             {
                 SwitchTab();
-            }
-            else if (showsInfo ? infoBrowser.HandleKeys() : actions.HandleKeys())
-            {
                 return;
             }
-            else if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
+
+            if (showsInfo ? infoBrowser.HandleKeys() : actions.HandleKeys()) return;
+
+            if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
             {
                 if (!showsInfo) actions.ExecuteCurrent();
             }
@@ -105,7 +105,7 @@ namespace Wasteland2AccessibilityMod.States
             var ranged = pc.pcStats.GetWeaponInstance() as ItemInstance_WeaponRanged;
             if (ranged == null || ranged.currentAmmo == null) return null;
 
-            var ammoTemplate = ranged.currentAmmo.template as ItemTemplate_Ammo;
+            var ammoTemplate = ranged.currentAmmo.template;
             if (ammoTemplate == null) return null;
 
             var parts = new List<string>();
