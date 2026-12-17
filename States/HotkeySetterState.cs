@@ -23,7 +23,7 @@ namespace Wasteland2AccessibilityMod.States
         }
 
         public override string Name => "HotkeySetter";
-        public override int Priority => 56;
+        public override int Priority => 57;
         public override bool IsActive => SceneQueryCache.Find<HUD_HotkeySetter>() != null;
 
         public override string GetHelpText()

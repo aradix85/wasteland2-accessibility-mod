@@ -13,12 +13,11 @@ namespace Wasteland2AccessibilityMod.States
     /// Handles two contexts:
     /// 1. CharacterInfoMenu inventory panel (equipment + backpack)
     /// 2. PopupInventoryMenu (loot containers)
-    /// Priority 50 - same level as CharacterState/ConversationState.
     /// </summary>
     public class InventoryState : AccessibilityStateBase
     {
         public override string Name => "Inventory";
-        public override int Priority => 51;
+        public override int Priority => 50;
 
         public override string GetHelpText()
         {

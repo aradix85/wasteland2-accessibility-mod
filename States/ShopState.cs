@@ -12,12 +12,11 @@ namespace Wasteland2AccessibilityMod.States
     /// Full keyboard navigation and screen reader support for the vendor/shop screen.
     /// Handles buying and selling with NPCs via the VendorScreen.
     /// Four navigation zones: PlayerInventory, Escrow, VendorInventory, Filters.
-    /// Priority 50 - same level as InventoryState (mutually exclusive).
     /// </summary>
     public class ShopState : AccessibilityStateBase
     {
         public override string Name => "Shop";
-        public override int Priority => 50;
+        public override int Priority => 49;
 
         public override string GetHelpText()
         {

@@ -11,12 +11,11 @@ namespace Wasteland2AccessibilityMod.States
     /// <summary>
     /// Keyboard navigation and screen reader support for the in-game CharacterInfoMenu
     /// on non-Inventory tabs: Attributes, Skills, Traits, Dossier, Logbook.
-    /// Priority 50 - same level as InventoryState/CharacterState.
     /// </summary>
     public class CharacterInfoState : CharacterSheetState
     {
         public override string Name => "CharacterInfo";
-        public override int Priority => 54;
+        public override int Priority => 53;
 
         public override string GetHelpText()
         {

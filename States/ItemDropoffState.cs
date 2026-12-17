@@ -20,7 +20,7 @@ namespace Wasteland2AccessibilityMod.States
     ///
     /// Two zones (Left/Right): "Your inventory" and "Items to give". Up/Down navigate,
     /// Enter moves the selected item across, G (or the finalize entry) hands everything
-    /// over, Escape cancels. Priority 54 keeps it above ConversationState (52), which is
+    /// over, Escape cancels. Its priority keeps it above ConversationState, which is
     /// otherwise still "active" (waiting) behind the popup.
     /// </summary>
     public class ItemDropoffState : AccessibilityStateBase

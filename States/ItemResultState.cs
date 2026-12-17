@@ -10,9 +10,9 @@ namespace Wasteland2AccessibilityMod.States
     /// breaking down a weapon for parts. The popup is purely informational — it lists
     /// the items the working PC received — and is dismissed with a single "Back" action.
     ///
-    /// Priority 56: above the 50-54 inventory/shop cluster (the popup overlays the
+    /// Above the inventory/shop cluster (the popup overlays the
     /// inventory, which would otherwise stay active and trap input) and above
-    /// GenericMenuState (55), but below KeypadState (58) and DialogState (70).
+    /// GenericMenuState, but below KeypadState and DialogState.
     ///
     /// Without this state the popup is silent and InputSuppressor (set by the still-active
     /// InventoryState) prevents the game from routing Back to close it.

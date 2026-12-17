@@ -18,7 +18,7 @@ namespace Wasteland2AccessibilityMod.States
     /// prompt for a location label. Anything spoken here therefore stays generic; the modal's
     /// title carries the specifics.
     ///
-    /// Priority 72 - above DialogState (70) so this state owns the ModalInputMenu instead of
+    /// Above DialogState so this state owns the ModalInputMenu instead of
     /// DialogState treating it as a generic yes/no modal. DialogState explicitly skips
     /// ModalInputMenu (see DialogState.IsModalDialogOpen) so the two never fight.
     ///

@@ -17,7 +17,7 @@ namespace Wasteland2AccessibilityMod.States
         }
 
         public override string Name => "Credits";
-        public override int Priority => 61;
+        public override int Priority => 63;
 
         public override bool IsActive
         {

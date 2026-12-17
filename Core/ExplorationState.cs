@@ -8,7 +8,7 @@ namespace Wasteland2AccessibilityMod.Core
     /// Handles keyboard input during exploration mode.
     /// Provides interactable cycling (PageUp/Down), category filtering (Ctrl+PageUp/Down),
     /// and the scrap query (Shift+apostrophe).
-    /// Lowest priority (10) - only handles input when no menus or cursor are active.
+    /// Lowest priority - only handles input when no menus or cursor are active.
     /// </summary>
     public class ExplorationState : AccessibilityStateBase
     {

@@ -11,7 +11,7 @@ namespace Wasteland2AccessibilityMod.States
     /// Accessibility state for combat. Provides a grid preview cursor that is
     /// always active during combat, plus an initiative tracker (T key).
     /// Arrow keys move one grid cell at a time reporting tile contents.
-    /// Priority 45 - above MapCursorState(30) but below menu states(50+).
+    /// Above MapCursorState but below menu states.
     /// </summary>
     public class CombatState : GridCursorState
     {
@@ -70,7 +70,7 @@ namespace Wasteland2AccessibilityMod.States
                     MonoBehaviourSingleton<GUIManager>.GetInstance().IsAnyMenuActive())
                     return false;
                 // Note: Do NOT check Drama.isConversationOn here — combat barks set it
-                // true during combat, which would disable us. ConversationState (priority 50)
+                // true during combat, which would disable us. ConversationState
                 // handles real conversations above us already.
 
                 return true;

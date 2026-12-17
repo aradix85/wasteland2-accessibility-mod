@@ -8,14 +8,14 @@ namespace Wasteland2AccessibilityMod.States
 {
     /// <summary>
     /// Handles keyboard navigation for the main menu.
-    /// Priority 60 - above conversation/inventory but below dialogs.
+    /// Above conversation/inventory but below dialogs.
     /// Implements direct keyboard navigation since the game's UIButtonKeys
     /// may not be configured for keyboard-only use.
     /// </summary>
     public class MainMenuState : AccessibilityStateBase
     {
         public override string Name => "MainMenu";
-        public override int Priority => 60;
+        public override int Priority => 61;
 
         public override string GetHelpText()
         {

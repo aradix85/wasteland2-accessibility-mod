@@ -11,7 +11,7 @@ namespace Wasteland2AccessibilityMod.States
     /// H elevation, L line-of-sight) are kept for power users; this menu is an additional
     /// front-end over the same ModConfig values.
     ///
-    /// Priority 90 - above every other state, including the text-entry states (KeywordEntry
+    /// Above every other state, including the text-entry states (KeywordEntry
     /// 72, Dialog 70). While open it is fully modal: it owns all input and suppresses game
     /// input so nothing underneath reacts. Open/close is driven entirely by the static
     /// isOpen flag, which only this state and InputRouter touch.
@@ -28,7 +28,7 @@ namespace Wasteland2AccessibilityMod.States
         private bool inGlossary = false;
         private int glossaryIndex = 0;
 
-        // Clear-all-labels confirmation sub-mode. This state is fully modal at priority 90,
+        // Clear-all-labels confirmation sub-mode. This state is fully modal at the highest priority,
         // so the game's own yes/no modal would never see a keystroke (DialogState, which
         // reads those, sits at 70 and never gets a turn while this is open). The confirm
         // therefore lives here, in the same shape as the glossary sub-mode.

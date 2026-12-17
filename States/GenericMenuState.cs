@@ -10,7 +10,7 @@ namespace Wasteland2AccessibilityMod.States
 {
     /// <summary>
     /// Handles keyboard navigation for generic popup menus (Options, Load/Save, etc.).
-    /// Priority 55 - below MainMenu but above conversation states.
+    /// Below MainMenu but above conversation states.
     /// Builds custom navigation for the Options menu since it has no native keyboard support.
     /// </summary>
     public class GenericMenuState : AccessibilityStateBase

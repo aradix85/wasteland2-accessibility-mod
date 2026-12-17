@@ -11,12 +11,11 @@ namespace Wasteland2AccessibilityMod.States
     /// <summary>
     /// Full keyboard navigation and screen reader support for the character creation / squad creation screen.
     /// Handles all 8 panel types: UseDefaultParty, Party, AddCharacter, Attributes, Skills, Traits, Dossier, Flavor.
-    /// Priority 50 - same as Inventory/Conversation.
     /// </summary>
     public class CharacterState : CharacterSheetState
     {
         public override string Name => "Character";
-        public override int Priority => 53;
+        public override int Priority => 52;
 
         public override string GetHelpText()
         {

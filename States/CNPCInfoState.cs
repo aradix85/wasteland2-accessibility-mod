@@ -24,15 +24,15 @@ namespace Wasteland2AccessibilityMod.States
     /// This state replaces that with a named list: the prospective companion first, then
     /// each follower. Enter accepts on the prospective entry and dismisses on a follower;
     /// both routes end in the game's own "Are you sure?" ModalMessageMenu, which DialogState
-    /// (priority 70) already reads and which outranks this state while it is up.
+    /// already reads and which outranks this state while it is up.
     ///
-    /// Priority 57 — above GenericMenuState (55) so it claims this screen, below KeypadState
-    /// (58) and DialogState (70).
+    /// Above GenericMenuState so it claims this screen, below KeypadState
+    /// and DialogState.
     /// </summary>
     public class CNPCInfoState : AccessibilityStateBase
     {
         public override string Name => "CNPCInfo";
-        public override int Priority => 57;
+        public override int Priority => 58;
 
         public override string GetHelpText()
         {

@@ -16,7 +16,7 @@ namespace Wasteland2AccessibilityMod.States
     public class ConversationState : AccessibilityStateBase
     {
         public override string Name => "Conversation";
-        public override int Priority => 52;
+        public override int Priority => 51;
 
         public override string GetHelpText()
         {

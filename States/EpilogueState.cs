@@ -16,7 +16,7 @@ namespace Wasteland2AccessibilityMod.States
         private bool askedToSkip;
 
         public override string Name => "Epilogue";
-        public override int Priority => 61;
+        public override int Priority => 62;
         public override bool IsActive => EpilogueMenu.isActive;
 
         public override string GetHelpText()

@@ -21,15 +21,15 @@ namespace Wasteland2AccessibilityMod.States
     ///   $10..$1F eight obstacle pointers     $20,$22,.. snake segment pointers (head $20)
     /// Game over / win halts the CPU (regPC pins at $FFFF).
     ///
-    /// Priority 59: above GenericMenuState (55, which otherwise grabs the ComputerMenu
-    /// GUIScreen) and KeypadState (58), below DialogState (70). This state never sets
+    /// Above GenericMenuState (which otherwise grabs the ComputerMenu
+    /// GUIScreen) and KeypadState, below DialogState. This state never sets
     /// the InputSuppressor flags, so the game keeps receiving W/A/S/D (read directly by
     /// Computer.Update via Input.inputString) and Escape (native Back closes the menu).
     /// </summary>
     public class ComputerGameState : AccessibilityStateBase
     {
         public override string Name => "ComputerGame";
-        public override int Priority => 59;
+        public override int Priority => 60;
 
         private const int Screen = 0x0400;      // low-res graphics page (cell 0)
         private const int GridW = 32;

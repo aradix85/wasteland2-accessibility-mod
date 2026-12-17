@@ -9,7 +9,7 @@ namespace Wasteland2AccessibilityMod.States
 {
     /// <summary>
     /// Keyboard navigation for modal dialogs (Yes/No confirmations, tutorials).
-    /// Higher priority (70) than conversation/inventory so it captures input
+    /// Higher priority than conversation/inventory so it captures input
     /// when a dialog appears over other screens.
     /// </summary>
     public class DialogState : AccessibilityStateBase

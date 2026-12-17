@@ -20,13 +20,13 @@ namespace Wasteland2AccessibilityMod.States
     /// spoken label and the action it performs always come from the same button (no
     /// hard-coded label/action mapping to drift out of sync with the prefab).
     ///
-    /// Priority 62 - above GenericMenuState (55) and MainMenuState (60). GenericMenuState
+    /// Above GenericMenuState and MainMenuState. GenericMenuState
     /// also yields on GameOverScreen so only this state drives it.
     /// </summary>
     public class GameOverState : AccessibilityStateBase
     {
         public override string Name => "GameOver";
-        public override int Priority => 62;
+        public override int Priority => 64;
 
         public override string GetHelpText()
         {

@@ -6,14 +6,14 @@ namespace Wasteland2AccessibilityMod.States
 {
     /// <summary>
     /// Handles the safe / passcode keypad popup (KeypadMenu).
-    /// Priority 58 - above GenericMenuState (55) so the keypad gets specialized
-    /// digit-entry handling, below DialogState (70) so the "Incorrect Passcode"
+    /// Above GenericMenuState so the keypad gets specialized
+    /// digit-entry handling, below DialogState so the "Incorrect Passcode"
     /// modal that appears after a wrong entry takes over cleanly.
     /// </summary>
     public class KeypadState : AccessibilityStateBase
     {
         public override string Name => "Keypad";
-        public override int Priority => 58;
+        public override int Priority => 59;
 
         public override string GetHelpText()
         {

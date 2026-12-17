@@ -85,34 +85,34 @@ namespace Wasteland2AccessibilityMod
             CameraLock.Initialize();
 
             // Register accessibility states with input router (order doesn't matter - sorted by priority)
-            InputRouter.Register(new ExplorationState());  // Priority 10 - exploration cycling
+            InputRouter.Register(new ExplorationState());  // exploration cycling
 
-            InputRouter.Register(new HelpState());         // Priority 96 - the keys of a screen, line by line (Shift+/)
-            InputRouter.Register(new HistoryState());      // Priority 95 - the last lines read back (Shift+backslash)
-            InputRouter.Register(new SettingsMenuState()); // Priority 90 - modal mod-settings menu (Shift+S)
-            InputRouter.Register(new KeywordEntryState()); // Priority 72 - conversation custom-keyword/password text box
-            InputRouter.Register(new DialogState());       // Priority 70 - modal dialogs (highest menu priority)
-            InputRouter.Register(new GameOverState());     // Priority 62 - game-over screen (party wiped) options
-            InputRouter.Register(new EpilogueState());     // Priority 61 - the end of the story, page by page
-            InputRouter.Register(new CreditsState());      // Priority 61 - the credits, line by line
-            InputRouter.Register(new MainMenuState());     // Priority 60 - main menu navigation
-            InputRouter.Register(new ComputerGameState()); // Priority 59 - Snake Easter-egg computer sonification
-            InputRouter.Register(new KeypadState());       // Priority 58 - safe/passcode keypad popup
-            InputRouter.Register(new CNPCInfoState());     // Priority 57 - companion join / dismiss roster screen
-            InputRouter.Register(new ItemResultState());   // Priority 56 - field-strip result popup (overlays inventory)
-            InputRouter.Register(new HotkeySetterState()); // Priority 56 - what goes under a number key (Shift+1 to 9)
-            InputRouter.Register(new GenericMenuState());  // Priority 55 - generic popup menus (Options, Load/Save, etc.)
-            InputRouter.Register(new ItemDropoffState());   // Priority 54 - conversation give-item screen (ItemDropoffMenu)
-            InputRouter.Register(new ConversationState()); // Priority 50 - dialogue navigation
-            InputRouter.Register(new InventoryState());    // Priority 50 - inventory navigation
-            InputRouter.Register(new ShopState());         // Priority 50 - vendor/shop navigation
-            InputRouter.Register(new CharacterState());    // Priority 50 - character creation navigation
-            InputRouter.Register(new CharacterInfoState()); // Priority 50 - in-game character info (Attributes/Skills/Traits/Dossier)
+            InputRouter.Register(new HelpState());         // the keys of a screen, line by line (Shift+/)
+            InputRouter.Register(new HistoryState());      // the last lines read back (Shift+backslash)
+            InputRouter.Register(new SettingsMenuState()); // modal mod-settings menu (Shift+S)
+            InputRouter.Register(new KeywordEntryState()); // conversation custom-keyword/password text box
+            InputRouter.Register(new DialogState());       // modal dialogs (highest menu priority)
+            InputRouter.Register(new GameOverState());     // game-over screen (party wiped) options
+            InputRouter.Register(new EpilogueState());     // the end of the story, page by page
+            InputRouter.Register(new CreditsState());      // the credits, line by line
+            InputRouter.Register(new MainMenuState());     // main menu navigation
+            InputRouter.Register(new ComputerGameState()); // Snake Easter-egg computer sonification
+            InputRouter.Register(new KeypadState());       // safe/passcode keypad popup
+            InputRouter.Register(new CNPCInfoState());     // companion join / dismiss roster screen
+            InputRouter.Register(new ItemResultState());   // field-strip result popup (overlays inventory)
+            InputRouter.Register(new HotkeySetterState()); // what goes under a number key (Shift+1 to 9)
+            InputRouter.Register(new GenericMenuState());  // generic popup menus (Options, Load/Save, etc.)
+            InputRouter.Register(new ItemDropoffState());   // conversation give-item screen (ItemDropoffMenu)
+            InputRouter.Register(new ConversationState()); // dialogue navigation
+            InputRouter.Register(new InventoryState());    // inventory navigation
+            InputRouter.Register(new ShopState());         // vendor/shop navigation
+            InputRouter.Register(new CharacterState());    // character creation navigation
+            InputRouter.Register(new CharacterInfoState()); // in-game character info (Attributes/Skills/Traits/Dossier)
 
-            InputRouter.Register(new CombatState());  // Priority 45 - combat initiative tracker and accessibility
+            InputRouter.Register(new CombatState());  // combat initiative tracker and accessibility
 
-            InputRouter.Register(new MapCursorState());    // Priority 30 - virtual map cursor (M to toggle)
-            InputRouter.Register(new WorldMapState());     // Priority 20 - world map review cursor and navigation
+            InputRouter.Register(new MapCursorState());    // virtual map cursor (M to toggle)
+            InputRouter.Register(new WorldMapState());     // world map review cursor and navigation
 
         }
 

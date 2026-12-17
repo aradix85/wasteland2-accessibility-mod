@@ -13,7 +13,7 @@ namespace Wasteland2AccessibilityMod.States
     /// exploration when a grid is available. Arrow keys move one grid cell at a
     /// time in cardinal directions (N/E/S/W), announcing tile coordinates and
     /// whatever objects are on the tile.
-    /// Priority 30 - below menu states but above exploration cycling.
+    /// Below menu states but above exploration cycling.
     /// </summary>
     public class MapCursorState : GridCursorState
     {
@@ -451,7 +451,7 @@ namespace Wasteland2AccessibilityMod.States
         /// <summary>
         /// Opens the game's text-input modal to name the cursor's tile, pre-filled with any
         /// existing label so the same key edits rather than only creates. KeywordEntryState
-        /// (priority 72) takes over the typing accessibly as soon as the modal appears.
+        /// takes over the typing accessibly as soon as the modal appears.
         /// </summary>
         private void LabelCurrentTile()
         {
