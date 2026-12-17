@@ -1,6 +1,4 @@
 using System.Collections.Generic;
-using System.Reflection;
-using MelonLoader;
 using UnityEngine;
 
 namespace Wasteland2AccessibilityMod.Helpers

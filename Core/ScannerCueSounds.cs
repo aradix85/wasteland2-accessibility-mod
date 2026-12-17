@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using MelonLoader;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace Wasteland2AccessibilityMod.Core
 {
@@ -139,7 +140,7 @@ namespace Wasteland2AccessibilityMod.Core
             if (audioReady) return;
 
             root = new GameObject("ScannerCueSoundsRoot");
-            UnityEngine.Object.DontDestroyOnLoad(root);
+            Object.DontDestroyOnLoad(root);
 
             source = root.AddComponent<AudioSource>();
             source.playOnAwake = false;

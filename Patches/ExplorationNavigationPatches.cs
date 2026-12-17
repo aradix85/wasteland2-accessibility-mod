@@ -1,6 +1,7 @@
+using System;
 using HarmonyLib;
-using UnityEngine;
 using MelonLoader;
+using UnityEngine;
 
 namespace Wasteland2AccessibilityMod.Patches
 {
@@ -9,7 +10,7 @@ namespace Wasteland2AccessibilityMod.Patches
     // which is routed through Core/InputRouter.cs.
 
     [HarmonyPatch(typeof(InputManager), "SelectNextInteractable",
-        new System.Type[] { typeof(bool), typeof(bool), typeof(bool) })]
+        new Type[] { typeof(bool), typeof(bool), typeof(bool) })]
     public class InputManager_SelectNextInteractable_Patch
     {
         private static InteractableNexus lastSelectedInteractable = null;
@@ -34,7 +35,7 @@ namespace Wasteland2AccessibilityMod.Patches
                     lastSelectedInteractable = null;
                 }
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 MelonLogger.Error($"Error in SelectNextInteractable_Patch: {ex.Message}");
                 MelonLogger.Error(ex.StackTrace);
@@ -116,7 +117,7 @@ namespace Wasteland2AccessibilityMod.Patches
                 }
                 ModLog.Debug($"[HiddenShortcut] InteractableNexus.interactables: {total} total, {visible} visible");
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 MelonLogger.Error($"[HiddenShortcut] Examine patch error: {ex}");
             }

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using MelonLoader;
 
 namespace Wasteland2AccessibilityMod.Helpers
 {

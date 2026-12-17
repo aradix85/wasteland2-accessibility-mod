@@ -1,5 +1,4 @@
 using System;
-using MelonLoader;
 using UnityEngine;
 
 namespace Wasteland2AccessibilityMod.Helpers

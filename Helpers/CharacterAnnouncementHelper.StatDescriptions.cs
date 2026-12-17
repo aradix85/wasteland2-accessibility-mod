@@ -1,6 +1,5 @@
-using System;
 using System.Collections.Generic;
-using MelonLoader;
+using System.Text;
 using UnityEngine;
 
 namespace Wasteland2AccessibilityMod.Helpers
@@ -113,7 +112,7 @@ namespace Wasteland2AccessibilityMod.Helpers
             string flat = text.Replace("\r\n", " ").Replace("\n", " ").Trim();
             if (flat.Length == 0) return;
 
-            var current = new System.Text.StringBuilder();
+            var current = new StringBuilder();
             for (int i = 0; i < flat.Length; i++)
             {
                 char c = flat[i];
@@ -142,7 +141,7 @@ namespace Wasteland2AccessibilityMod.Helpers
             // so any CHA_DescriptionPanel in the scene works — active or not.
             // We try the in-game / character-creation menus' sub-panels first,
             // then fall back to a scene-wide scan including inactive objects.
-            var infoMenu = UnityEngine.Object.FindObjectOfType<CharacterInfoMenu>();
+            var infoMenu = Object.FindObjectOfType<CharacterInfoMenu>();
             if (infoMenu != null)
             {
                 if (infoMenu.attributePanel != null && infoMenu.attributePanel.descriptionPanel != null)
@@ -167,7 +166,7 @@ namespace Wasteland2AccessibilityMod.Helpers
             }
 
             // Active first, then any
-            var active = UnityEngine.Object.FindObjectOfType<CHA_DescriptionPanel>();
+            var active = Object.FindObjectOfType<CHA_DescriptionPanel>();
             if (active != null) return active;
 
             var all = Resources.FindObjectsOfTypeAll<CHA_DescriptionPanel>();

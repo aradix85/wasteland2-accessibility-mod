@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
-using System.Reflection;
 using MelonLoader;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
 using Wasteland2AccessibilityMod.Helpers;
+using Object = UnityEngine.Object;
 
 namespace Wasteland2AccessibilityMod.States
 {
@@ -260,7 +260,7 @@ namespace Wasteland2AccessibilityMod.States
             }
 
             // Queue after tutorial if one appeared with this panel change, otherwise interrupt
-            var tutPopup = UnityEngine.Object.FindObjectOfType<TutorialPopupMenu>();
+            var tutPopup = Object.FindObjectOfType<TutorialPopupMenu>();
             if (tutPopup != null && tutPopup.gameObject.activeInHierarchy)
                 ScreenReaderManager.Speak(announcement);
             else
@@ -788,7 +788,7 @@ namespace Wasteland2AccessibilityMod.States
                     return "Empty slot, press Enter to add a ranger";
                 }
 
-                var parts = new System.Collections.Generic.List<string>();
+                var parts = new List<string>();
 
                 // Name
                 string name = entry.nameLabel != null ? UITextExtractor.CleanText(entry.nameLabel.text) : "";
@@ -840,7 +840,7 @@ namespace Wasteland2AccessibilityMod.States
             string[] names = namesText.Split('\n');
             string[] values = valuesText.Split('\n');
 
-            var pairs = new System.Collections.Generic.List<string>();
+            var pairs = new List<string>();
             int count = Math.Min(names.Length, values.Length);
             for (int i = 0; i < count; i++)
             {

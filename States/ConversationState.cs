@@ -1,7 +1,5 @@
-using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Reflection;
 using MelonLoader;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
@@ -170,7 +168,7 @@ namespace Wasteland2AccessibilityMod.States
                 // is up. It's a PopupMenu, not a VendorScreen, so IsVendorScreenOpen() above
                 // does not catch it; without this, ConversationState would sit "loading"
                 // behind it and trap the keys.
-                var dropoff = Helpers.SceneQueryCache.Find<ItemDropoffMenu>();
+                var dropoff = SceneQueryCache.Find<ItemDropoffMenu>();
                 if (dropoff != null && dropoff.gameObject.activeInHierarchy)
                     return false;
 

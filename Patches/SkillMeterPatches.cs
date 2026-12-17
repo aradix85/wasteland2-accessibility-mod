@@ -1,3 +1,4 @@
+using System;
 using HarmonyLib;
 using MelonLoader;
 
@@ -31,7 +32,7 @@ namespace Wasteland2AccessibilityMod.Patches
                 ModLog.Debug("[SkillMeter] Announcing wait hint");
                 ScreenReaderManager.Speak("please wait");
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 MelonLogger.Error($"[SkillMeter] Error: {ex.Message}");
             }

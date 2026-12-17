@@ -1,3 +1,4 @@
+using System;
 using HarmonyLib;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Helpers;
@@ -12,7 +13,7 @@ namespace Wasteland2AccessibilityMod.Patches
     public class SkillObject_Examine_ChallengeObject_Patch
     {
         /// <summary>A ranger noticed this, and it was said.</summary>
-        public static event System.Action<InteractableNexus> Noticed;
+        public static event Action<InteractableNexus> Noticed;
 
         [HarmonyPrefix]
         public static void Prefix(SkillObject_Examine __instance, out bool __state)

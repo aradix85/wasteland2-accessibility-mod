@@ -1,5 +1,4 @@
-using System.Reflection;
-using MelonLoader;
+using System.Collections.Generic;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
 using Wasteland2AccessibilityMod.Helpers;
@@ -640,7 +639,7 @@ namespace Wasteland2AccessibilityMod.States
 
         private void AnnounceCursorSummary()
         {
-            var parts = new System.Collections.Generic.List<string>();
+            var parts = new List<string>();
 
             // Step size
             parts.Add($"Step size {cursorKeys.StepSize}");

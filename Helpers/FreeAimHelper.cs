@@ -1,5 +1,4 @@
-using System;
-using MelonLoader;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Wasteland2AccessibilityMod.Helpers
@@ -83,11 +82,11 @@ namespace Wasteland2AccessibilityMod.Helpers
         /// off-tile but whose collider reaches onto it.
         /// </summary>
         /// <param name="matchRadius">Tile-match half-extent for the registry sweep.</param>
-        public static System.Collections.Generic.List<TargetableObject> FindDestructiblesAt(
+        public static List<TargetableObject> FindDestructiblesAt(
             Vector3 worldPos, float matchRadius)
         {
-            var found = new System.Collections.Generic.List<TargetableObject>();
-            var seen = new System.Collections.Generic.HashSet<TargetableObject>();
+            var found = new List<TargetableObject>();
+            var seen = new HashSet<TargetableObject>();
 
             if (MonoBehaviourSingleton<Game>.HasInstance())
             {

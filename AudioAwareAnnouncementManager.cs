@@ -1,9 +1,6 @@
+using System.Collections.Generic;
 using MelonLoader;
 using UnityEngine;
-using System;
-using System.Collections.Generic;
-using System.Reflection;
-using Wasteland2AccessibilityMod.Helpers;
 
 namespace Wasteland2AccessibilityMod
 {

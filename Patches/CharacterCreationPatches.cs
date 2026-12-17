@@ -1,6 +1,4 @@
 using HarmonyLib;
-using UnityEngine;
-using System.Reflection;
 using Wasteland2AccessibilityMod.Core;
 
 namespace Wasteland2AccessibilityMod.Patches

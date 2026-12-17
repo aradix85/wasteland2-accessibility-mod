@@ -1,5 +1,3 @@
-using MelonLoader;
-
 namespace Wasteland2AccessibilityMod.Core
 {
     /// <summary>

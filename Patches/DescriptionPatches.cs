@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using HarmonyLib;
 using MelonLoader;
@@ -74,7 +75,7 @@ namespace Wasteland2AccessibilityMod.Patches
                 // that might be part of a multi-line examine
                 ScreenReaderManager.Speak(announcement);
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 MelonLogger.Error($"Error in QueueTextDescription_Patch: {ex.Message}");
             }

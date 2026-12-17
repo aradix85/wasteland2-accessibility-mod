@@ -1,6 +1,6 @@
 using System;
-using MelonLoader;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace Wasteland2AccessibilityMod
 {
@@ -92,7 +92,7 @@ namespace Wasteland2AccessibilityMod
                 toneClip = GenerateSineClip(440f, 1f);
 
             root = new GameObject("WallSonificationRoot");
-            UnityEngine.Object.DontDestroyOnLoad(root);
+            Object.DontDestroyOnLoad(root);
 
             sources = new AudioSource[4];
             for (int i = 0; i < 4; i++)

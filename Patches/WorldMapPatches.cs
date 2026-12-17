@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using HarmonyLib;
 using MelonLoader;
@@ -79,7 +80,7 @@ namespace Wasteland2AccessibilityMod.Patches
                 ScreenReaderManager.Speak(announcement);
                 ModLog.Debug($"[WorldMapPatches] {announcement}");
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 MelonLogger.Warning($"[WorldMapPatches] Error in Discover postfix: {ex.Message}");
             }
@@ -119,7 +120,7 @@ namespace Wasteland2AccessibilityMod.Patches
                 // when the panel opens, so just log here to avoid duplicate/competing speech
                 ModLog.Debug($"[WorldMapState] Instigating POI: {name}");
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 MelonLogger.Warning($"[WorldMapPatches] Error in Instigate postfix: {ex.Message}");
             }
@@ -170,7 +171,7 @@ namespace Wasteland2AccessibilityMod.Patches
                 string severity = level >= 3 ? "lethal" : level == 2 ? "high" : "low";
                 ScreenReaderManager.Speak($"Radiation detected, level {level} {severity}{directionInfo}");
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 MelonLogger.Warning($"[WorldMapPatches] Error in radiation discovery postfix: {ex.Message}");
             }
@@ -211,7 +212,7 @@ namespace Wasteland2AccessibilityMod.Patches
                     ScreenReaderManager.SpeakInterrupt($"In radiation zone, level {cloudLevel}, {severity}");
                 }
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 MelonLogger.Warning($"[WorldMapPatches] Error in radiation level postfix: {ex.Message}");
             }

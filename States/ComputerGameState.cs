@@ -1,5 +1,5 @@
 using System;
-using System.Reflection;
+using System.Text;
 using p6502;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
@@ -278,7 +278,7 @@ namespace Wasteland2AccessibilityMod.States
         {
             try
             {
-                var sb = new System.Text.StringBuilder(512);
+                var sb = new StringBuilder(512);
                 for (int a = 0x0200; a < 0x0400; a++)
                 {
                     int c = mem[a] & 0xFF;

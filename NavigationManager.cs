@@ -1,8 +1,8 @@
+using System;
 using System.Collections.Generic;
-using System.Linq;
-using MelonLoader;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Helpers;
+using Object = UnityEngine.Object;
 
 namespace Wasteland2AccessibilityMod
 {
@@ -59,7 +59,7 @@ namespace Wasteland2AccessibilityMod
         public static string SelectedPointLabel => found == null ? null : found.Label;
 
         /// <summary>The scanner stands on something else now; the tile cursor goes along to its tile.</summary>
-        public static event System.Action<Vector3> SelectionMoved;
+        public static event Action<Vector3> SelectionMoved;
 
         private static void MoveSelectionTo(Vector3 position)
         {
@@ -223,7 +223,7 @@ namespace Wasteland2AccessibilityMod
         /// </summary>
         private static void AddCoverPoints()
         {
-            var covers = UnityEngine.Object.FindObjectsOfType<Cover>();
+            var covers = Object.FindObjectsOfType<Cover>();
             foreach (var cover in covers)
             {
                 if (cover == null || cover.gameObject == null) continue;

@@ -1,6 +1,7 @@
 using System;
 using MelonLoader;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace Wasteland2AccessibilityMod
 {
@@ -40,7 +41,7 @@ namespace Wasteland2AccessibilityMod
             try
             {
                 host = new GameObject("Wasteland2AccessibilitySnakeAudio");
-                UnityEngine.Object.DontDestroyOnLoad(host);
+                Object.DontDestroyOnLoad(host);
                 host.hideFlags = HideFlags.HideAndDontSave;
 
                 source = host.AddComponent<AudioSource>();

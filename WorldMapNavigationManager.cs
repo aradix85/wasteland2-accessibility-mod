@@ -1,8 +1,10 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
-using MelonLoader;
+using System.Text.RegularExpressions;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Helpers;
+using Object = UnityEngine.Object;
 
 namespace Wasteland2AccessibilityMod
 {
@@ -38,7 +40,7 @@ namespace Wasteland2AccessibilityMod
 
         public static void NextCategory(Vector3 relativeTo)
         {
-            int currentIdx = System.Array.IndexOf(categoryOrder, currentCategory);
+            int currentIdx = Array.IndexOf(categoryOrder, currentCategory);
             currentIdx = (currentIdx + 1) % categoryOrder.Length;
             currentCategory = categoryOrder[currentIdx];
 
@@ -55,7 +57,7 @@ namespace Wasteland2AccessibilityMod
 
         public static void PreviousCategory(Vector3 relativeTo)
         {
-            int currentIdx = System.Array.IndexOf(categoryOrder, currentCategory);
+            int currentIdx = Array.IndexOf(categoryOrder, currentCategory);
             currentIdx--;
             if (currentIdx < 0) currentIdx = categoryOrder.Length - 1;
             currentCategory = categoryOrder[currentIdx];
@@ -323,7 +325,7 @@ namespace Wasteland2AccessibilityMod
             if (string.IsNullOrEmpty(name)) return "Unknown location";
 
             name = name.Replace("(Clone)", "");
-            name = System.Text.RegularExpressions.Regex.Replace(name, @"_\d+$", "");
+            name = Regex.Replace(name, @"_\d+$", "");
             name = name.Replace("_", " ");
             return name.Trim();
         }

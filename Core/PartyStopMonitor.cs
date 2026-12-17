@@ -1,6 +1,8 @@
+using System;
 using System.Collections.Generic;
 using MelonLoader;
 using UnityEngine;
+using Wasteland2AccessibilityMod.States;
 
 namespace Wasteland2AccessibilityMod.Core
 {
@@ -149,7 +151,7 @@ namespace Wasteland2AccessibilityMod.Core
                 if (pc == null) continue;
 
                 int id = pc.GetInstanceID();
-                if (States.PartyWalk.IsWalking(pc))
+                if (PartyWalk.IsWalking(pc))
                 {
                     wasMoving.Add(id);
                     stopPendingSince.Remove(id);
@@ -203,7 +205,7 @@ namespace Wasteland2AccessibilityMod.Core
                 return UITextExtractor.CleanText(
                     Language.Localize(pc.pcTemplate.displayName, false, false, string.Empty));
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 MelonLogger.Warning($"[PartyStopMonitor] Could not resolve PC name: {ex.Message}");
                 return "Ranger";
@@ -214,7 +216,7 @@ namespace Wasteland2AccessibilityMod.Core
         /// Drop tracking for ids no longer in the party (a member left / died) so the sets
         /// don't retain stale handles across roster changes.
         /// </summary>
-        private static void PruneStaleMembers(System.Collections.Generic.List<PC> party)
+        private static void PruneStaleMembers(List<PC> party)
         {
             if (wasMoving.Count == 0 && stopPendingSince.Count == 0) return;
 

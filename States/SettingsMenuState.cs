@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
 
@@ -225,7 +226,7 @@ namespace Wasteland2AccessibilityMod.States
         private static int ClearLabelsIndexFor(int settingsCount) => settingsCount + 1;
 
         /// <summary>Toggle the focused setting, or run the focused trailing action.</summary>
-        private void ActivateCurrent(System.Collections.Generic.List<ModConfig.Setting> settings)
+        private void ActivateCurrent(List<ModConfig.Setting> settings)
         {
             if (index == GlossaryIndexFor(settings.Count))
             {

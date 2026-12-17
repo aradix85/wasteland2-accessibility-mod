@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
-using System.Reflection;
 using MelonLoader;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
 using Wasteland2AccessibilityMod.Helpers;
 using Wasteland2AccessibilityMod.Patches;
+using Object = UnityEngine.Object;
 
 namespace Wasteland2AccessibilityMod.States
 {
@@ -120,19 +120,19 @@ namespace Wasteland2AccessibilityMod.States
                 if (guiManager.IsItemInfoScreenOpen()) return false;
 
                 // Yield when ModItemMenu (weapon mod attachment popup) is open
-                var modItemMenu = Helpers.SceneQueryCache.Find<ModItemMenu>();
+                var modItemMenu = SceneQueryCache.Find<ModItemMenu>();
                 if (modItemMenu != null && modItemMenu.gameObject.activeInHierarchy) return false;
 
                 // Yield when ModalMessageMenu is open (e.g. mod confirmation dialog)
                 // This ensures inventory rebuilds after the dialog closes and items are consumed
-                var modalMenu = Helpers.SceneQueryCache.Find<ModalMessageMenu>();
+                var modalMenu = SceneQueryCache.Find<ModalMessageMenu>();
                 if (modalMenu != null && modalMenu.gameObject.activeInHierarchy) return false;
 
                 // Yield when the field-strip result popup is open (ItemResultState handles it).
                 // Otherwise this state re-activates the same frame the popup opens and its
                 // OnActivated announcement interrupts the strip result. On close, we re-activate
                 // and re-announce the focused item, which is the desired feedback.
-                var resultMenu = Helpers.SceneQueryCache.Find<PopupItemResultMenu>();
+                var resultMenu = SceneQueryCache.Find<PopupItemResultMenu>();
                 if (resultMenu != null && resultMenu.gameObject.activeInHierarchy) return false;
 
                 return OpenScreen != null;
@@ -415,7 +415,7 @@ namespace Wasteland2AccessibilityMod.States
 
         private void BuildContainerItemList()
         {
-            var popupInv = UnityEngine.Object.FindObjectOfType<PopupInventoryMenu>();
+            var popupInv = Object.FindObjectOfType<PopupInventoryMenu>();
             if (popupInv == null) return;
 
             // Get items from inventoryContainer.table
@@ -473,7 +473,7 @@ namespace Wasteland2AccessibilityMod.States
         /// </summary>
         private PopupLootDropoffMenu GetDropoffMenu()
         {
-            var popupInv = UnityEngine.Object.FindObjectOfType<PopupInventoryMenu>();
+            var popupInv = Object.FindObjectOfType<PopupInventoryMenu>();
             var dropoff = popupInv as PopupLootDropoffMenu;
             return (dropoff != null && dropoff.gameObject.activeInHierarchy) ? dropoff : null;
         }
@@ -695,7 +695,7 @@ namespace Wasteland2AccessibilityMod.States
                 return;
             }
 
-            var popupInv = UnityEngine.Object.FindObjectOfType<PopupInventoryMenu>();
+            var popupInv = Object.FindObjectOfType<PopupInventoryMenu>();
             if (popupInv == null) return;
 
             ItemInstance item = dragDropItem.GetItem();
@@ -741,7 +741,7 @@ namespace Wasteland2AccessibilityMod.States
 
         private void TakeAll()
         {
-            var popupInv = UnityEngine.Object.FindObjectOfType<PopupInventoryMenu>();
+            var popupInv = Object.FindObjectOfType<PopupInventoryMenu>();
             if (popupInv == null) return;
 
             popupInv.OnTakeAllClicked();
@@ -751,7 +751,7 @@ namespace Wasteland2AccessibilityMod.States
 
         private void DistributeAll()
         {
-            var popupInv = UnityEngine.Object.FindObjectOfType<PopupInventoryMenu>();
+            var popupInv = Object.FindObjectOfType<PopupInventoryMenu>();
             if (popupInv == null) return;
 
             popupInv.OnDistributeAllClicked();
@@ -763,7 +763,7 @@ namespace Wasteland2AccessibilityMod.States
         {
             // Prevent the "Back" event from bleeding into the next frame and opening the pause menu
             EventManager.ignoreNextBack = true;
-            var charInfoMenu = UnityEngine.Object.FindObjectOfType<CharacterInfoMenu>();
+            var charInfoMenu = Object.FindObjectOfType<CharacterInfoMenu>();
             if (charInfoMenu != null)
             {
                 charInfoMenu.Close();
@@ -775,7 +775,7 @@ namespace Wasteland2AccessibilityMod.States
         {
             // Prevent the "Back" event from bleeding into the next frame and opening the pause menu
             EventManager.ignoreNextBack = true;
-            var popupInv = UnityEngine.Object.FindObjectOfType<PopupInventoryMenu>();
+            var popupInv = Object.FindObjectOfType<PopupInventoryMenu>();
             if (popupInv != null)
             {
                 popupInv.Close();
@@ -785,7 +785,7 @@ namespace Wasteland2AccessibilityMod.States
 
         private void SwitchCharacterInfoTab(int direction)
         {
-            var charInfoMenu = UnityEngine.Object.FindObjectOfType<CharacterInfoMenu>();
+            var charInfoMenu = Object.FindObjectOfType<CharacterInfoMenu>();
             if (charInfoMenu == null) return;
 
             // Use the shared cycle that includes Dossier (the game's own GoToNextPanel
@@ -844,7 +844,7 @@ namespace Wasteland2AccessibilityMod.States
 
         private void SwitchPopupPartyMember(int index)
         {
-            var popupInv = UnityEngine.Object.FindObjectOfType<PopupInventoryMenu>();
+            var popupInv = Object.FindObjectOfType<PopupInventoryMenu>();
             if (popupInv == null) return;
 
             if (!MonoBehaviourSingleton<Game>.HasInstance()) return;
@@ -1044,7 +1044,7 @@ namespace Wasteland2AccessibilityMod.States
 
         private INV_MainPanel GetINV_MainPanel()
         {
-            var charInfoMenu = UnityEngine.Object.FindObjectOfType<CharacterInfoMenu>();
+            var charInfoMenu = Object.FindObjectOfType<CharacterInfoMenu>();
             if (charInfoMenu == null) return null;
 
             return charInfoMenu.GetComponentInChildren<INV_MainPanel>();
@@ -1111,7 +1111,7 @@ namespace Wasteland2AccessibilityMod.States
                 return;
             }
 
-            var charInfoMenu = UnityEngine.Object.FindObjectOfType<CharacterInfoMenu>();
+            var charInfoMenu = Object.FindObjectOfType<CharacterInfoMenu>();
             if (charInfoMenu == null)
             {
                 ScreenReaderManager.SpeakInterrupt("Dismiss unavailable");
@@ -1140,7 +1140,7 @@ namespace Wasteland2AccessibilityMod.States
         {
             if (Popup == null)
             {
-                var charInfoMenu = UnityEngine.Object.FindObjectOfType<CharacterInfoMenu>();
+                var charInfoMenu = Object.FindObjectOfType<CharacterInfoMenu>();
                 if (charInfoMenu != null)
                 {
                     return SheetPC.Get(charInfoMenu);
@@ -1148,7 +1148,7 @@ namespace Wasteland2AccessibilityMod.States
             }
             else
             {
-                var popupInv = UnityEngine.Object.FindObjectOfType<PopupInventoryMenu>();
+                var popupInv = Object.FindObjectOfType<PopupInventoryMenu>();
                 if (popupInv != null)
                 {
                     return LootingPC.Get(popupInv);
@@ -1174,14 +1174,14 @@ namespace Wasteland2AccessibilityMod.States
                     if (dropoff != null) return dropoff.playerInventoryContainer;
                 }
 
-                var popupInv = UnityEngine.Object.FindObjectOfType<PopupInventoryMenu>();
+                var popupInv = Object.FindObjectOfType<PopupInventoryMenu>();
                 return popupInv?.inventoryContainer;
             }
 
             if (Popup == null)
             {
                 // CharacterInfoMenu uses CHA_InventoryPanel which has an InventoryContainer
-                var charInfoMenu = UnityEngine.Object.FindObjectOfType<CharacterInfoMenu>();
+                var charInfoMenu = Object.FindObjectOfType<CharacterInfoMenu>();
                 if (charInfoMenu != null)
                 {
                     var invPanel = charInfoMenu.GetComponentInChildren<CHA_InventoryPanel>();
@@ -1197,7 +1197,7 @@ namespace Wasteland2AccessibilityMod.States
 
         private string GetContainerName()
         {
-            var popupInv = UnityEngine.Object.FindObjectOfType<PopupInventoryMenu>();
+            var popupInv = Object.FindObjectOfType<PopupInventoryMenu>();
             if (popupInv == null) return "Unknown";
 
             if (popupInv.sourceLabel != null && !string.IsNullOrEmpty(popupInv.sourceLabel.text))

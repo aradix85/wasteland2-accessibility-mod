@@ -1,4 +1,3 @@
-using System.Reflection;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
 using Wasteland2AccessibilityMod.Helpers;
@@ -36,7 +35,7 @@ namespace Wasteland2AccessibilityMod.States
         {
             get
             {
-                var menu = Helpers.SceneQueryCache.Find<KeypadMenu>();
+                var menu = SceneQueryCache.Find<KeypadMenu>();
                 return menu != null && menu.gameObject.activeInHierarchy;
             }
         }
@@ -45,7 +44,7 @@ namespace Wasteland2AccessibilityMod.States
         {
             if (cachedMenu == null || !cachedMenu.gameObject.activeInHierarchy)
             {
-                cachedMenu = UnityEngine.Object.FindObjectOfType<KeypadMenu>();
+                cachedMenu = Object.FindObjectOfType<KeypadMenu>();
                 if (cachedMenu == null) return false;
             }
 
@@ -102,7 +101,7 @@ namespace Wasteland2AccessibilityMod.States
         public override void OnActivated()
         {
             Active = true;
-            cachedMenu = UnityEngine.Object.FindObjectOfType<KeypadMenu>();
+            cachedMenu = Object.FindObjectOfType<KeypadMenu>();
             ScreenReaderManager.SpeakInterrupt(
                 "Enter passcode. Type digits, Backspace to delete, C to clear, Enter to submit, Escape to cancel.");
             base.OnActivated();

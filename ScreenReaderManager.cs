@@ -1,5 +1,6 @@
-using MelonLoader;
 using System;
+using MelonLoader;
+using Wasteland2AccessibilityMod.States;
 
 namespace Wasteland2AccessibilityMod
 {
@@ -122,7 +123,7 @@ namespace Wasteland2AccessibilityMod
             {
                 text = UITextExtractor.CleanText(text);
                 if (string.IsNullOrEmpty(text)) return;
-                States.HistoryState.Remember(text);
+                HistoryState.Remember(text);
                 Output(text, interrupt);
             }
         }

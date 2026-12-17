@@ -1,10 +1,7 @@
-using System;
 using System.Collections.Generic;
-using MelonLoader;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
 using Wasteland2AccessibilityMod.Helpers;
-using Wasteland2AccessibilityMod.Patches;
 
 namespace Wasteland2AccessibilityMod.States
 {

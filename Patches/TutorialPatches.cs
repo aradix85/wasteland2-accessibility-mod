@@ -1,6 +1,6 @@
+using System;
 using HarmonyLib;
 using MelonLoader;
-using System;
 
 namespace Wasteland2AccessibilityMod.Patches
 {

@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
-using System.Reflection;
 using MelonLoader;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
 using Wasteland2AccessibilityMod.Helpers;
 using Wasteland2AccessibilityMod.Patches;
+using Object = UnityEngine.Object;
 
 namespace Wasteland2AccessibilityMod.States
 {
@@ -1103,7 +1103,7 @@ namespace Wasteland2AccessibilityMod.States
             if (cachedVendorScreen != null && cachedVendorScreen.gameObject.activeInHierarchy)
                 return cachedVendorScreen;
 
-            cachedVendorScreen = UnityEngine.Object.FindObjectOfType<VendorScreen>();
+            cachedVendorScreen = Object.FindObjectOfType<VendorScreen>();
             return cachedVendorScreen;
         }
 

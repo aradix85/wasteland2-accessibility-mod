@@ -1,6 +1,5 @@
-using HarmonyLib;
-using UnityEngine;
 using System;
+using HarmonyLib;
 using Wasteland2AccessibilityMod.States;
 
 namespace Wasteland2AccessibilityMod.Patches

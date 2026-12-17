@@ -1,13 +1,12 @@
-using HarmonyLib;
-using UnityEngine;
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Reflection;
+using HarmonyLib;
 using MelonLoader;
+using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
 using Wasteland2AccessibilityMod.Helpers;
 using Wasteland2AccessibilityMod.States;
+using Object = UnityEngine.Object;
 
 namespace Wasteland2AccessibilityMod.Patches
 {
@@ -171,8 +170,8 @@ namespace Wasteland2AccessibilityMod.Patches
             // chain isn't reliably walkable yet (parent activeInHierarchy timing), so the
             // transform-based guard misses and the user hears "0 items visible" /
             // "N items visible" before the managed loot announcement.
-            if (UnityEngine.Object.FindObjectOfType<PopupInventoryMenu>() != null) return;
-            var charInfoMenu = UnityEngine.Object.FindObjectOfType<CharacterInfoMenu>();
+            if (Object.FindObjectOfType<PopupInventoryMenu>() != null) return;
+            var charInfoMenu = Object.FindObjectOfType<CharacterInfoMenu>();
             if (charInfoMenu != null && charInfoMenu.gameObject.activeInHierarchy) return;
 
             // Count items in the grid
@@ -592,7 +591,7 @@ namespace Wasteland2AccessibilityMod.Patches
                     AskQuantityMenu askMenu = menu as AskQuantityMenu;
                     if (askMenu != null)
                     {
-                        int qty = UnityEngine.Mathf.Clamp(askMenu.GetQuantity(), 1, maxQty);
+                        int qty = Mathf.Clamp(askMenu.GetQuantity(), 1, maxQty);
                         ExecuteTransfer(dragDropItem, targetPC, qty);
                     }
                 },
@@ -659,7 +658,7 @@ namespace Wasteland2AccessibilityMod.Patches
                 // Destroy the now-empty drag drop widget
                 if (dragDropItem.gameObject != null)
                 {
-                    UnityEngine.Object.Destroy(dragDropItem.gameObject, 0.05f);
+                    Object.Destroy(dragDropItem.gameObject, 0.05f);
                 }
             }
             else
@@ -703,7 +702,7 @@ namespace Wasteland2AccessibilityMod.Patches
         [HarmonyPostfix]
         public static void Postfix()
         {
-            Helpers.InventoryChangeTracker.Bump();
+            InventoryChangeTracker.Bump();
         }
     }
 }

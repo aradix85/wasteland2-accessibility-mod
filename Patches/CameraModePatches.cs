@@ -1,5 +1,4 @@
 using HarmonyLib;
-using MelonLoader;
 
 namespace Wasteland2AccessibilityMod.Patches
 {

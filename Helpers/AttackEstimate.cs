@@ -1,3 +1,5 @@
+using UnityEngine;
+
 namespace Wasteland2AccessibilityMod.Helpers
 {
     /// <summary>
@@ -20,8 +22,8 @@ namespace Wasteland2AccessibilityMod.Helpers
             Targetable.DamageMitigation mitigation;
             var estimate = new AttackEstimate
             {
-                Hit = UnityEngine.Mathf.Clamp(pc.CalculateChanceToHitTarget(data), 0, 100),
-                Crit = UnityEngine.Mathf.Clamp(pc.CalculateChanceToCriticalHitTarget(data), 0, 100),
+                Hit = Mathf.Clamp(pc.CalculateChanceToHitTarget(data), 0, 100),
+                Crit = Mathf.Clamp(pc.CalculateChanceToCriticalHitTarget(data), 0, 100),
                 // Last: the damage calculation adds situations to the data.
                 MinDamage = pc.CalculateDamage(data, out mitigation, false, Mob.DamageCalc.MIN_DAMAGE_ONLY),
                 MaxDamage = pc.CalculateDamage(data, out mitigation, false, Mob.DamageCalc.MAX_DAMAGE_ONLY)

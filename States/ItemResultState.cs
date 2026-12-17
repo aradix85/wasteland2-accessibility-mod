@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
+using Wasteland2AccessibilityMod.Helpers;
 using Wasteland2AccessibilityMod.Patches;
 
 namespace Wasteland2AccessibilityMod.States
@@ -33,7 +34,7 @@ namespace Wasteland2AccessibilityMod.States
         {
             get
             {
-                var menu = Helpers.SceneQueryCache.Find<PopupItemResultMenu>();
+                var menu = SceneQueryCache.Find<PopupItemResultMenu>();
                 return menu != null && menu.gameObject.activeInHierarchy;
             }
         }
@@ -49,7 +50,7 @@ namespace Wasteland2AccessibilityMod.States
 
             if (cachedMenu == null || !cachedMenu.gameObject.activeInHierarchy)
             {
-                cachedMenu = UnityEngine.Object.FindObjectOfType<PopupItemResultMenu>();
+                cachedMenu = Object.FindObjectOfType<PopupItemResultMenu>();
                 if (cachedMenu == null) return true;
             }
 
@@ -66,7 +67,7 @@ namespace Wasteland2AccessibilityMod.States
 
         public override void OnActivated()
         {
-            cachedMenu = UnityEngine.Object.FindObjectOfType<PopupItemResultMenu>();
+            cachedMenu = Object.FindObjectOfType<PopupItemResultMenu>();
             if (cachedMenu != null)
                 ScreenReaderManager.SpeakInterrupt(BuildAnnouncement(cachedMenu));
             base.OnActivated();

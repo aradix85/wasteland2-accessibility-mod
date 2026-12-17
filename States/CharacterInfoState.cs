@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
-using System.Reflection;
 using MelonLoader;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
 using Wasteland2AccessibilityMod.Helpers;
+using Object = UnityEngine.Object;
 
 namespace Wasteland2AccessibilityMod.States
 {
@@ -95,7 +95,7 @@ namespace Wasteland2AccessibilityMod.States
                 // Yield to GenericMenuState when an overlay screen is open
                 if (guiManager.IsItemInfoScreenOpen()) return false;
 
-                var charInfoMenu = Helpers.SceneQueryCache.Find<CharacterInfoMenu>();
+                var charInfoMenu = SceneQueryCache.Find<CharacterInfoMenu>();
                 if (charInfoMenu == null || !charInfoMenu.gameObject.activeInHierarchy)
                     return false;
 
@@ -112,7 +112,7 @@ namespace Wasteland2AccessibilityMod.States
 
         public override bool HandleInput()
         {
-            var charInfoMenu = UnityEngine.Object.FindObjectOfType<CharacterInfoMenu>();
+            var charInfoMenu = Object.FindObjectOfType<CharacterInfoMenu>();
             if (charInfoMenu == null) return false;
 
             InputSuppressor.ShouldSuppressGameInput = true;
@@ -181,7 +181,7 @@ namespace Wasteland2AccessibilityMod.States
             currentLogbookEntryName = null;
 
 
-            var charInfoMenu = UnityEngine.Object.FindObjectOfType<CharacterInfoMenu>();
+            var charInfoMenu = Object.FindObjectOfType<CharacterInfoMenu>();
             if (charInfoMenu != null)
             {
                 // Restore from suspension
@@ -1618,12 +1618,12 @@ namespace Wasteland2AccessibilityMod.States
 
         protected override void OpenStatDescription(GameObject stat)
         {
-            OpenInfoBrowser(UnityEngine.Object.FindObjectOfType<CharacterInfoMenu>(), InfoMode.StatDescription, statObj: stat);
+            OpenInfoBrowser(Object.FindObjectOfType<CharacterInfoMenu>(), InfoMode.StatDescription, statObj: stat);
         }
 
         protected override void OpenTraitDescription(Trait trait)
         {
-            OpenInfoBrowser(UnityEngine.Object.FindObjectOfType<CharacterInfoMenu>(), InfoMode.TraitDescription, trait: trait);
+            OpenInfoBrowser(Object.FindObjectOfType<CharacterInfoMenu>(), InfoMode.TraitDescription, trait: trait);
         }
 
         #endregion

@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
-using MelonLoader;
+using System.Text;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
 using Wasteland2AccessibilityMod.Helpers;
+using Wasteland2AccessibilityMod.Patches;
+using Object = UnityEngine.Object;
 
 namespace Wasteland2AccessibilityMod.States
 {
@@ -209,7 +211,7 @@ namespace Wasteland2AccessibilityMod.States
                     // Trigger save with the entered name
                     if (cachedSaveLoadScreen != null)
                     {
-                        Patches.SaveLoadScreenSuppressor.AllowNextAction = true;
+                        SaveLoadScreenSuppressor.AllowNextAction = true;
                         cachedSaveLoadScreen.OnSaveClicked();
                     }
 
@@ -508,7 +510,7 @@ namespace Wasteland2AccessibilityMod.States
         private string FormatCamelCase(string text)
         {
             if (string.IsNullOrEmpty(text)) return text;
-            var sb = new System.Text.StringBuilder();
+            var sb = new StringBuilder();
             sb.Append(text[0]);
             for (int i = 1; i < text.Length; i++)
             {
@@ -1478,7 +1480,7 @@ namespace Wasteland2AccessibilityMod.States
                     saveLoadScreen.OnEntrySelected(saveEntry);
 
                     // Set the allow flag so our Harmony prefix lets this call through
-                    Patches.SaveLoadScreenSuppressor.AllowNextAction = true;
+                    SaveLoadScreenSuppressor.AllowNextAction = true;
                     if (saveLoadScreen.IsLoading())
                         saveLoadScreen.OnLoadClicked();
                     else
@@ -1507,14 +1509,14 @@ namespace Wasteland2AccessibilityMod.States
                 }
                 if (cachedSaveLoadScreen.saveButton != null && current == cachedSaveLoadScreen.saveButton.gameObject)
                 {
-                    Patches.SaveLoadScreenSuppressor.AllowNextAction = true;
+                    SaveLoadScreenSuppressor.AllowNextAction = true;
                     cachedSaveLoadScreen.OnSaveClicked();
                     ModLog.Debug("[GenericMenuState] SaveLoad save button activated");
                     return;
                 }
                 if (cachedSaveLoadScreen.loadButton != null && current == cachedSaveLoadScreen.loadButton.gameObject)
                 {
-                    Patches.SaveLoadScreenSuppressor.AllowNextAction = true;
+                    SaveLoadScreenSuppressor.AllowNextAction = true;
                     cachedSaveLoadScreen.OnLoadClicked();
                     ModLog.Debug("[GenericMenuState] SaveLoad load button activated");
                     return;
@@ -1630,7 +1632,7 @@ namespace Wasteland2AccessibilityMod.States
 
         private void CloseMenu()
         {
-            GUIScreen[] screens = UnityEngine.Object.FindObjectsOfType<GUIScreen>();
+            GUIScreen[] screens = Object.FindObjectsOfType<GUIScreen>();
             GUIScreen topScreen = null;
 
             foreach (var screen in screens)

@@ -1,10 +1,6 @@
-using System;
 using System.Collections.Generic;
-using System.Reflection;
-using MelonLoader;
-using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
-using Wasteland2AccessibilityMod.Helpers;
+using Wasteland2AccessibilityMod.Patches;
 
 namespace Wasteland2AccessibilityMod.States
 {
@@ -19,7 +15,7 @@ namespace Wasteland2AccessibilityMod.States
                 () => ScreenReaderManager.SpeakInterrupt(CurrentLine()), sideways: false);
         }
 
-        private static List<string> Log => Patches.HUD_Controller_QueueTextDescription_Patch.CombatLog;
+        private static List<string> Log => HUD_Controller_QueueTextDescription_Patch.CombatLog;
 
         public bool IsOpen { get; private set; }
 

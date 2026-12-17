@@ -1,5 +1,5 @@
+using System;
 using System.Collections.Generic;
-using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
 using Wasteland2AccessibilityMod.Helpers;
 using Wasteland2AccessibilityMod.Patches;
@@ -300,7 +300,7 @@ namespace Wasteland2AccessibilityMod.States
         }
 
         /// <summary>Rangers first, with a choice when several share the tile, then anyone else alive. False without any.</summary>
-        private bool UseOnCreature(string question, string what, System.Action<Mob> use)
+        private bool UseOnCreature(string question, string what, Action<Mob> use)
         {
             List<PC> pcs = contents.FindPCs();
             if (pcs.Count > 1)
@@ -324,7 +324,7 @@ namespace Wasteland2AccessibilityMod.States
             return true;
         }
 
-        private static void UseOn(Mob target, string what, System.Action<Mob> use)
+        private static void UseOn(Mob target, string what, Action<Mob> use)
         {
             SayUsing(what, ObjectNames.OfMob(target));
             use(target);

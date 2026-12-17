@@ -4,6 +4,7 @@ using MelonLoader;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
 using Wasteland2AccessibilityMod.Helpers;
+using Object = UnityEngine.Object;
 
 namespace Wasteland2AccessibilityMod.States
 {
@@ -56,7 +57,7 @@ namespace Wasteland2AccessibilityMod.States
 
         public override void OnActivated()
         {
-            cachedScreen = UnityEngine.Object.FindObjectOfType<GameOverScreen>();
+            cachedScreen = Object.FindObjectOfType<GameOverScreen>();
             index = 0;
             announcedDeath = false;
             announcedOptions = false;
@@ -77,7 +78,7 @@ namespace Wasteland2AccessibilityMod.States
         {
             if (cachedScreen == null || !cachedScreen.gameObject.activeInHierarchy)
             {
-                cachedScreen = UnityEngine.Object.FindObjectOfType<GameOverScreen>();
+                cachedScreen = Object.FindObjectOfType<GameOverScreen>();
                 if (cachedScreen == null) return false;
             }
 

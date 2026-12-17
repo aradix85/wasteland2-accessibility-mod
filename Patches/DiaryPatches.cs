@@ -1,3 +1,4 @@
+using System;
 using HarmonyLib;
 using MelonLoader;
 
@@ -38,7 +39,7 @@ namespace Wasteland2AccessibilityMod.Patches
                 ModLog.Debug($"[DiaryPatches] Diary opened: {title}");
                 ScreenReaderManager.SpeakInterrupt(announcement);
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 MelonLogger.Error($"Error in BeekersDiaryMenu_PopulateData_Patch: {ex.Message}");
             }
@@ -65,7 +66,7 @@ namespace Wasteland2AccessibilityMod.Patches
                 ModLog.Debug("[DiaryPatches] Diary page changed");
                 ScreenReaderManager.SpeakInterrupt(entry);
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 MelonLogger.Error($"Error in BeekersDiaryMenu_SetPage_Patch: {ex.Message}");
             }

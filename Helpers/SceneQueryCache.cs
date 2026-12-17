@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace Wasteland2AccessibilityMod.Helpers
 {
@@ -22,8 +23,8 @@ namespace Wasteland2AccessibilityMod.Helpers
     public static class SceneQueryCache
     {
         private static int cachedFrame = -1;
-        private static readonly Dictionary<Type, UnityEngine.Object> singletons =
-            new Dictionary<Type, UnityEngine.Object>();
+        private static readonly Dictionary<Type, Object> singletons =
+            new Dictionary<Type, Object>();
         private static GUIScreen[] guiScreens;
 
         private static void EnsureCurrentFrame()
@@ -44,14 +45,14 @@ namespace Wasteland2AccessibilityMod.Helpers
         /// later in the frame still compares == null via Unity's overloaded operator,
         /// so callers' "!= null && activeInHierarchy" guards stay correct.
         /// </summary>
-        public static T Find<T>() where T : UnityEngine.Object
+        public static T Find<T>() where T : Object
         {
             EnsureCurrentFrame();
             Type key = typeof(T);
-            UnityEngine.Object cached;
+            Object cached;
             if (!singletons.TryGetValue(key, out cached))
             {
-                cached = UnityEngine.Object.FindObjectOfType<T>();
+                cached = Object.FindObjectOfType<T>();
                 singletons[key] = cached;
             }
             return cached as T;
@@ -65,7 +66,7 @@ namespace Wasteland2AccessibilityMod.Helpers
         {
             EnsureCurrentFrame();
             if (guiScreens == null)
-                guiScreens = UnityEngine.Object.FindObjectsOfType<GUIScreen>();
+                guiScreens = Object.FindObjectsOfType<GUIScreen>();
             return guiScreens;
         }
     }

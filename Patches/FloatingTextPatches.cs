@@ -1,3 +1,4 @@
+using System;
 using HarmonyLib;
 using MelonLoader;
 using UnityEngine;
@@ -44,7 +45,7 @@ namespace Wasteland2AccessibilityMod.Patches
                 // Use non-interrupting speech to avoid cutting off combat descriptions
                 ScreenReaderManager.Speak(announcement);
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 MelonLogger.Error($"[FloatingText] Error: {ex.Message}");
             }

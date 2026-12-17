@@ -1,6 +1,9 @@
+using System;
+using System.Collections.Generic;
 using MelonLoader;
-using Wasteland2AccessibilityMod.Helpers;
 using UnityEngine;
+using Wasteland2AccessibilityMod.Helpers;
+using Wasteland2AccessibilityMod.States;
 
 namespace Wasteland2AccessibilityMod.Core
 {
@@ -174,7 +177,7 @@ namespace Wasteland2AccessibilityMod.Core
 
         private static void StopPartyMovement()
         {
-            if (States.PartyWalk.Stop()) ScreenReaderManager.SpeakInterrupt("Party stopped");
+            if (PartyWalk.Stop()) ScreenReaderManager.SpeakInterrupt("Party stopped");
         }
 
         private static bool HandlePartySwitch()
@@ -255,7 +258,7 @@ namespace Wasteland2AccessibilityMod.Core
 
                 ScreenReaderManager.SpeakInterrupt("Cannot interact with this object");
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 MelonLogger.Error($"Error interacting with selected: {ex.Message}");
             }
@@ -275,7 +278,7 @@ namespace Wasteland2AccessibilityMod.Core
                 return false;
 
             // Collect needed item names for announcement if none are found
-            var neededItems = new System.Collections.Generic.List<string>();
+            var neededItems = new List<string>();
 
             foreach (var acceptor in acceptors)
             {
@@ -370,7 +373,7 @@ namespace Wasteland2AccessibilityMod.Core
                 ModLog.Debug($"Toggle group mode: {mode}");
                 ScreenReaderManager.SpeakInterrupt($"Party {mode}");
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 MelonLogger.Error($"Error toggling group mode: {ex.Message}");
             }
@@ -388,7 +391,7 @@ namespace Wasteland2AccessibilityMod.Core
                 ModLog.Debug($"Announcing party scrap: {scrap}");
                 ScreenReaderManager.SpeakInterrupt(announcement);
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 MelonLogger.Error($"Error announcing scrap: {ex.Message}");
             }

@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
-using System.Reflection;
 using MelonLoader;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
 using Wasteland2AccessibilityMod.Helpers;
+using Object = UnityEngine.Object;
 
 namespace Wasteland2AccessibilityMod.States
 {
@@ -77,7 +77,7 @@ namespace Wasteland2AccessibilityMod.States
             if (buttons.Count == 0) return false;
 
             // Every key is an answer here, and the game listens for it.
-            if (Helpers.SceneQueryCache.Find<RebindPopupMenu>() != null)
+            if (SceneQueryCache.Find<RebindPopupMenu>() != null)
             {
                 InputSuppressor.ShouldSuppressUINavigation = true;
                 return true;
@@ -278,7 +278,7 @@ namespace Wasteland2AccessibilityMod.States
             // some callers (e.g. PassphraseInventoryObject_Sturdy.OnKeypadEnter) create the
             // modal via CreateMessageMenu() without calling AddScreen, so the modal never
             // appears in GUIManager.screens even though it is visible and interactive.
-            var modal = Helpers.SceneQueryCache.Find<ModalMessageMenu>();
+            var modal = SceneQueryCache.Find<ModalMessageMenu>();
             // ModalInputMenu (custom-keyword / password text entry) is owned by KeywordEntryState,
             // which needs higher priority for typing. Don't treat it as a generic yes/no modal.
             if (modal is ModalInputMenu) return false;
@@ -303,13 +303,13 @@ namespace Wasteland2AccessibilityMod.States
 
         private bool IsTutorialPopupMenuOpen()
         {
-            var popup = Helpers.SceneQueryCache.Find<TutorialPopupMenu>();
+            var popup = SceneQueryCache.Find<TutorialPopupMenu>();
             return popup != null && popup.gameObject.activeInHierarchy;
         }
 
         private bool IsPOIPanelOpen()
         {
-            var panel = Helpers.SceneQueryCache.Find<HUD_POIPanel>();
+            var panel = SceneQueryCache.Find<HUD_POIPanel>();
             return panel != null && panel.gameObject.activeInHierarchy && !panel.isClosing;
         }
 
@@ -324,7 +324,7 @@ namespace Wasteland2AccessibilityMod.States
 
             // Check for ModalMessageMenu (includes DifficultySelectionMenu which inherits from it).
             // ModalInputMenu is excluded — KeywordEntryState owns the keyword/password text box.
-            ModalMessageMenu modal = UnityEngine.Object.FindObjectOfType<ModalMessageMenu>();
+            ModalMessageMenu modal = Object.FindObjectOfType<ModalMessageMenu>();
             if (modal != null && !(modal is ModalInputMenu) && modal.gameObject.activeInHierarchy)
             {
                 // Check if this is the difficulty selection screen
@@ -393,7 +393,7 @@ namespace Wasteland2AccessibilityMod.States
             }
 
             // Check for TutorialPopupMenu (GUIScreen-based tutorials, e.g. character creation)
-            var tutorialPopupMenu = UnityEngine.Object.FindObjectOfType<TutorialPopupMenu>();
+            var tutorialPopupMenu = Object.FindObjectOfType<TutorialPopupMenu>();
             if (tutorialPopupMenu != null && tutorialPopupMenu.gameObject.activeInHierarchy)
             {
                 string dialogId = "tutmenu_" + (tutorialPopupMenu.titleLabel != null ? tutorialPopupMenu.titleLabel.text : "unknown");
@@ -453,7 +453,7 @@ namespace Wasteland2AccessibilityMod.States
             }
 
             // Check for HUD_POIPanel (world map oasis, location, encounter, cache dialogs)
-            var poiPanel = UnityEngine.Object.FindObjectOfType<HUD_POIPanel>();
+            var poiPanel = Object.FindObjectOfType<HUD_POIPanel>();
             if (poiPanel != null && poiPanel.gameObject.activeInHierarchy && !poiPanel.isClosing)
             {
                 string dialogId = "poi_" + (poiPanel.titleLabel != null ? poiPanel.titleLabel.text : "unknown");
@@ -554,7 +554,7 @@ namespace Wasteland2AccessibilityMod.States
         private void AnnounceDialog()
         {
             // Announce the full dialog content when it first appears
-            ModalMessageMenu modal = UnityEngine.Object.FindObjectOfType<ModalMessageMenu>();
+            ModalMessageMenu modal = Object.FindObjectOfType<ModalMessageMenu>();
             if (modal != null && modal.gameObject.activeInHierarchy)
             {
                 // DifficultySelectionMenu gets a specialized announcement
@@ -647,7 +647,7 @@ namespace Wasteland2AccessibilityMod.States
             }
 
             // HUD_POIPanel (world map dialogs)
-            var poiPanel = UnityEngine.Object.FindObjectOfType<HUD_POIPanel>();
+            var poiPanel = Object.FindObjectOfType<HUD_POIPanel>();
             if (poiPanel != null && poiPanel.gameObject.activeInHierarchy && !poiPanel.isClosing)
             {
                 string title = poiPanel.titleLabel != null ? UITextExtractor.CleanText(poiPanel.titleLabel.text) : "";
@@ -669,7 +669,7 @@ namespace Wasteland2AccessibilityMod.States
             }
 
             // TutorialPopupMenu (GUIScreen-based)
-            var tutorialPopupMenu = UnityEngine.Object.FindObjectOfType<TutorialPopupMenu>();
+            var tutorialPopupMenu = Object.FindObjectOfType<TutorialPopupMenu>();
             if (tutorialPopupMenu != null && tutorialPopupMenu.gameObject.activeInHierarchy)
             {
                 string title = "";

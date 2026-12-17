@@ -1,4 +1,3 @@
-using System.Reflection;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Core;
 using Wasteland2AccessibilityMod.Helpers;
@@ -62,7 +61,7 @@ namespace Wasteland2AccessibilityMod.States
         {
             get
             {
-                var menu = Helpers.SceneQueryCache.Find<ModalInputMenu>();
+                var menu = SceneQueryCache.Find<ModalInputMenu>();
                 return menu != null && menu.gameObject.activeInHierarchy;
             }
         }
@@ -71,7 +70,7 @@ namespace Wasteland2AccessibilityMod.States
         {
             if (cachedMenu == null || !cachedMenu.gameObject.activeInHierarchy)
             {
-                cachedMenu = UnityEngine.Object.FindObjectOfType<ModalInputMenu>();
+                cachedMenu = Object.FindObjectOfType<ModalInputMenu>();
                 if (cachedMenu == null) return false;
             }
 
@@ -148,7 +147,7 @@ namespace Wasteland2AccessibilityMod.States
         {
             blockUIInput = true;
             LastSubmitWasCancel = false;
-            cachedMenu = UnityEngine.Object.FindObjectOfType<ModalInputMenu>();
+            cachedMenu = Object.FindObjectOfType<ModalInputMenu>();
 
             // The modal's own title says what is being asked for (the game sets "Custom
             // Keyword"; the mod sets its own when it opens one for a location label), so

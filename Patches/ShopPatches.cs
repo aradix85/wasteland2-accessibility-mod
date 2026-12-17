@@ -1,6 +1,4 @@
 using HarmonyLib;
-using UnityEngine;
-using MelonLoader;
 using Wasteland2AccessibilityMod.States;
 
 namespace Wasteland2AccessibilityMod.Patches

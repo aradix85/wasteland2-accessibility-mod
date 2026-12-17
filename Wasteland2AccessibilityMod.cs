@@ -3,10 +3,12 @@ using System.Runtime.CompilerServices;
 using HarmonyLib;
 using MelonLoader;
 using UnityEngine;
+using Wasteland2AccessibilityMod;
 using Wasteland2AccessibilityMod.Core;
 using Wasteland2AccessibilityMod.States;
+using BuildInfo = Wasteland2AccessibilityMod.BuildInfo;
 
-[assembly: MelonInfo(typeof(Wasteland2AccessibilityMod.AccessibilityMod), Wasteland2AccessibilityMod.AccessibilityMod.Name, Wasteland2AccessibilityMod.BuildInfo.Version, "Berenion, aradix85", "https://github.com/aradix85/wasteland2-accessibility-mod")]
+[assembly: MelonInfo(typeof(AccessibilityMod), AccessibilityMod.Name, BuildInfo.Version, "Berenion, aradix85", "https://github.com/aradix85/wasteland2-accessibility-mod")]
 [assembly: MelonGame("inXile Entertainment", "Wasteland 2 Director's Cut")]
 [assembly: HarmonyDontPatchAll]
 
