@@ -75,7 +75,7 @@ namespace Wasteland2AccessibilityMod.Helpers
         }
 
         // Returns a comma-separated state suffix (without leading comma) such as
-        // "open", "closed", "closed, locked", "destroyed", "exploded" — or null
+        // "open", "closed", "closed, locked", "broken", "exploded" — or null
         // when there's no relevant state to announce. "locked" is only included
         // once the player has actually examined the object — `isPerceived` is
         // true by default for objects with no perception challenge, so it would
@@ -94,7 +94,7 @@ namespace Wasteland2AccessibilityMod.Helpers
             if (io != null)
             {
                 if (io.isExploded) return isDoor ? "destroyed" : "exploded";
-                if (io.isBroken) return "destroyed";
+                if (io.isBroken) return "broken";
             }
 
             var parts = new List<string>(2);

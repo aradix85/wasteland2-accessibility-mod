@@ -84,15 +84,8 @@ namespace Wasteland2AccessibilityMod.Patches
                 tooltipText = textTooltip.label.text;
             }
 
-            // Try to get ItemInfoTooltip component if no TextTooltip
-            if (string.IsNullOrEmpty(tooltipText))
-            {
-                ItemInfoTooltip itemTooltip = popup.GetComponent<ItemInfoTooltip>();
-                if (itemTooltip != null && itemTooltip.nameLabel != null)
-                {
-                    tooltipText = itemTooltip.nameLabel.text;
-                }
-            }
+            // The one of an item is left alone: the mod reads items itself, and this one comes up
+            // wherever the mouse happens to lie.
 
             // Announce if we found tooltip text
             if (!string.IsNullOrEmpty(tooltipText))

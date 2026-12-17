@@ -1,7 +1,4 @@
-using System;
-using System.Collections;
 using System.Collections.Generic;
-using MelonLoader;
 using UnityEngine;
 using Wasteland2AccessibilityMod.Helpers;
 
@@ -63,6 +60,12 @@ namespace Wasteland2AccessibilityMod
                 bubble.textKind == BubbleTextKind.AudioConversation && HasVoice(bubble));
         }
 
+        /// <summary>A text that waits for its turn to appear.</summary>
+        public static bool HasTextToCome()
+        {
+            return Bubbles.Exists(bubble => bubble.timeStarted == -1f);
+        }
+
         /// <summary>
         /// A description is shown. Next to a voiced line it means that the text just added is the
         /// description, to be read at once, and not the subtitle of the voice to come.
@@ -79,28 +82,6 @@ namespace Wasteland2AccessibilityMod
         public static bool HasActiveBarkBubbles()
         {
             return Bubbles.Exists(bubble => bubble.isBarkText && bubble.textKind != BubbleTextKind.Label);
-        }
-
-        private static float RemainingTime()
-        {
-            float longest = 0f;
-            foreach (Bubble bubble in Bubbles)
-                longest = Math.Max(longest, bubble.AudioClipTime() - bubble.AudioTimeElapsed());
-            return longest;
-        }
-
-        /// <summary>Queues a text for when the voice is done.</summary>
-        public static void SpeakWithVoiceoverDelay(string text, float additionalDelay)
-        {
-            float delay = RemainingTime() + additionalDelay;
-            if (delay > 0.1f) MelonCoroutines.Start(DelayedSpeak(text, delay));
-            else ScreenReaderManager.Speak(text);
-        }
-
-        private static IEnumerator DelayedSpeak(string text, float delay)
-        {
-            yield return new WaitForSeconds(delay);
-            ScreenReaderManager.Speak(text);
         }
     }
 }

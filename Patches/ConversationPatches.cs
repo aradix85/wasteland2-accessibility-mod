@@ -79,9 +79,9 @@ namespace Wasteland2AccessibilityMod.Patches
             {
                 string name = __instance.npcNameLabel == null
                     ? null : UITextExtractor.CleanText(__instance.npcNameLabel.text);
-                VoiceoverHelper.SpeakWithVoiceoverDelay(
-                    string.IsNullOrEmpty(name) ? "Conversation started" : "Conversation started with " + name,
-                    additionalDelay: 0.3f);
+                // At once: behind the first line it says nothing new.
+                ScreenReaderManager.SpeakDirect(
+                    string.IsNullOrEmpty(name) ? "Conversation" : "Conversation with " + name, false);
             }
             catch (Exception ex)
             {

@@ -116,11 +116,8 @@ namespace Wasteland2AccessibilityMod
             }
             // Skip type for UIButton - it's obvious from context
 
-            // Build final text
-            if (string.IsNullOrEmpty(labelText))
-            {
-                labelText = go.name; // Fallback to GameObject name
-            }
+            // Without a text on it there is only the name the designers gave it, which says nothing.
+            if (string.IsNullOrEmpty(labelText)) return null;
 
             if (!string.IsNullOrEmpty(elementType))
             {

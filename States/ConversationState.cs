@@ -27,10 +27,6 @@ namespace Wasteland2AccessibilityMod.States
 
         private int selectedIndex = -1;
         private readonly List<ConversationOption> currentOptions = new List<ConversationOption>();
-        private int lastKnownButtonCount;
-
-        // Used to cancel pending queued announcements when user navigates manually
-        private static int announcementGeneration;
 
         // Throttle for the "loading, please wait" cue during the pre-input dead zone.
         private float lastLoadingAnnounceTime = -10f;
@@ -141,7 +137,9 @@ namespace Wasteland2AccessibilityMod.States
         /// <summary>
         /// True while a conversation is on but the game is not yet ready for input or
         /// advance (DramaGUI.waitState == None) — the "loading" dead zone right after
-        /// landing/conversation start where arrows and Enter would otherwise be silent.
+        /// landing/conversation start where arrows and Enter would otherwise be silent. Also while a
+        /// line waits for a key before the answers count: left to the game, Tab would go to its
+        /// farewell button and the next Enter would end the conversation.
         /// </summary>
         private bool IsConversationLoading
         {
@@ -149,7 +147,8 @@ namespace Wasteland2AccessibilityMod.States
             {
                 if (!Drama.isConversationOn) return false;
                 if (!MonoBehaviourSingleton<ConversationHUD>.HasInstance()) return false;
-                return DramaGUI.waitState == DramaGUI.WaitState.None;
+                return DramaGUI.waitState == DramaGUI.WaitState.None ||
+                    (DramaGUI.waitState == DramaGUI.WaitState.ForInput && IsAwaitingAdvance());
             }
         }
 
@@ -185,7 +184,6 @@ namespace Wasteland2AccessibilityMod.States
             if (!IsInInputMode)
             {
                 selectedIndex = -1;
-                lastKnownButtonCount = 0;
             }
 
             // === Advance mode: voiceover/text playing, Enter to skip ===
@@ -203,7 +201,8 @@ namespace Wasteland2AccessibilityMod.States
                 // yet — the game is waiting for them to advance the line. Say so instead of
                 // leaving the key silent.
                 if (Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.DownArrow) ||
-                    Input.GetKeyDown(KeyCode.Home) || Input.GetKeyDown(KeyCode.End))
+                    Input.GetKeyDown(KeyCode.Home) || Input.GetKeyDown(KeyCode.End) ||
+                    Input.GetKeyDown(KeyCode.Tab))
                 {
                     SpeakHintThrottled("Press Enter to continue");
                     InputSuppressor.ShouldSuppressUINavigation = true;
@@ -229,7 +228,8 @@ namespace Wasteland2AccessibilityMod.States
             {
                 bool advanceKey = Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter);
                 bool navKey = Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.DownArrow) ||
-                              Input.GetKeyDown(KeyCode.Home) || Input.GetKeyDown(KeyCode.End);
+                              Input.GetKeyDown(KeyCode.Home) || Input.GetKeyDown(KeyCode.End) ||
+                              Input.GetKeyDown(KeyCode.Tab);
                 if (!advanceKey && !navKey) return false;
 
                 bool awaitingAdvance = IsAwaitingAdvance();
@@ -263,21 +263,12 @@ namespace Wasteland2AccessibilityMod.States
             }
 
             // === Input mode: full option navigation ===
+            bool newAnswers = selectedIndex < 0;
             RefreshOptions();
 
             if (currentOptions.Count == 0) return false;
 
-            // Check if button list changed (new options appeared)
-            if (currentOptions.Count != lastKnownButtonCount)
-            {
-                lastKnownButtonCount = currentOptions.Count;
-                // If new buttons appeared and we had no selection, select first
-                if (selectedIndex < 0)
-                {
-                    selectedIndex = 0;
-                    AnnounceCurrentOptionQueued();
-                }
-            }
+            if (newAnswers) AnnounceCurrentOptionQueued();
 
             if (Input.GetKeyDown(KeyCode.Tab))
             {
@@ -342,39 +333,15 @@ namespace Wasteland2AccessibilityMod.States
 
         public override void OnActivated()
         {
-            lastKnownButtonCount = 0;
-
-            // Only refresh options if in input mode (buttons exist)
-            if (IsInInputMode)
-            {
-                selectedIndex = 0;
-                RefreshOptions();
-
-                if (currentOptions.Count > 0)
-                {
-                    lastKnownButtonCount = currentOptions.Count;
-                    // Queue the first option so it plays after any pending subtitle TTS
-                    AnnounceCurrentOptionQueued();
-                }
-
-                ModLog.Debug($"[ConversationState] Activated with {currentOptions.Count} options");
-            }
-            else
-            {
-                // Activated in advance or loading mode. Leave selectedIndex < 0 so that when
-                // input mode is later reached *without* a fresh OnActivated (the state now
-                // stays active through the loading/None gap), HandleInput's "new options
-                // appeared" branch announces the first option.
-                selectedIndex = -1;
-                ModLog.Debug("[ConversationState] Activated in advance/loading mode (Enter to skip / wait)");
-            }
+            selectedIndex = -1;
+            base.OnActivated();
         }
 
         public override void OnDeactivated()
         {
+            ConversationReader.DropAnswer();
             selectedIndex = -1;
             currentOptions.Clear();
-            lastKnownButtonCount = 0;
 
             base.OnDeactivated();
         }
@@ -445,24 +412,14 @@ namespace Wasteland2AccessibilityMod.States
                 currentOptions.Add(option);
             }
 
-            // Append a synthetic "Enter a keyword or password" option whenever the conversation
-            // accepts manually typed keywords. The game's keyword text box is always present in
-            // keyboard conversations, but secret keywords (passwords like Red's computer access
-            // code) are never shown as buttons — this surfaces that typing path to the navigation.
+            // The game keeps its farewell first but shows it at the bottom, apart from what there is to
+            // talk about. Above it comes typing a word of one's own: the box for that is always there,
+            // and a password never has a button.
+            List<ConversationOption> goodbyes = currentOptions.FindAll(option => option.IsGoodbye);
+            currentOptions.RemoveAll(option => option.IsGoodbye);
             if (IsManualKeywordInputAvailable(hud))
-            {
-                var keywordOption = new ConversationOption
-                {
-                    DisplayText = "Enter a keyword or password",
-                    IsKeywordEntry = true,
-                };
-                // Place it just before Goodbye ("leave it") so that stays the last option.
-                int goodbyeIndex = currentOptions.FindIndex(o => o.IsGoodbye);
-                if (goodbyeIndex >= 0)
-                    currentOptions.Insert(goodbyeIndex, keywordOption);
-                else
-                    currentOptions.Add(keywordOption);
-            }
+                currentOptions.Add(new ConversationOption { DisplayText = "Enter a keyword or password", IsKeywordEntry = true });
+            currentOptions.AddRange(goodbyes);
 
             // Clamp selected index to valid range
             if (selectedIndex >= currentOptions.Count)
@@ -529,7 +486,7 @@ namespace Wasteland2AccessibilityMod.States
 
         /// <summary>
         /// Announces the current option with queued speech (doesn't interrupt).
-        /// If voiceover is still playing, polls until it finishes before speaking.
+        /// It comes after every line before it and their voices.
         /// Used for auto-focus when options first appear.
         /// </summary>
         private void AnnounceCurrentOptionQueued()
@@ -537,16 +494,7 @@ namespace Wasteland2AccessibilityMod.States
             if (selectedIndex < 0 || selectedIndex >= currentOptions.Count) return;
             string announcement = BuildOptionAnnouncement(currentOptions[selectedIndex]);
 
-            if (VoiceoverHelper.IsVoiceoverPlaying() || VoiceoverHelper.HasPendingOrActiveVoicedAudio())
-            {
-                int gen = ++announcementGeneration;
-                MelonCoroutines.Start(SpeakOptionAfterVoiceover(announcement, gen));
-            }
-            else
-            {
-                // No voiceover — queue with Tolk (plays after any current TTS)
-                ScreenReaderManager.SpeakDirect(announcement, false);
-            }
+            ConversationReader.SayAnswer(announcement);
         }
 
         /// <summary>
@@ -556,32 +504,9 @@ namespace Wasteland2AccessibilityMod.States
         private void AnnounceCurrentOption()
         {
             if (selectedIndex < 0 || selectedIndex >= currentOptions.Count) return;
-            announcementGeneration++; // Cancel any pending queued announcement
+            ConversationReader.DropAnswer();
             string announcement = BuildOptionAnnouncement(currentOptions[selectedIndex]);
             ScreenReaderManager.SpeakInterrupt(announcement);
-        }
-
-        /// <summary>
-        /// Polls until voiceover finishes, then speaks the option announcement.
-        /// Cancels itself if the user navigates manually (generation mismatch).
-        /// </summary>
-        private static IEnumerator SpeakOptionAfterVoiceover(string text, int generation)
-        {
-            float maxWait = 30f;
-            float waited = 0f;
-            while (waited < maxWait)
-            {
-                if (announcementGeneration != generation) yield break;
-                if (!VoiceoverHelper.IsVoiceoverPlaying() && !VoiceoverHelper.HasPendingOrActiveVoicedAudio())
-                    break;
-                yield return new WaitForSeconds(0.2f);
-                waited += 0.2f;
-            }
-            if (announcementGeneration != generation) yield break;
-            yield return new WaitForSeconds(0.3f);
-            if (announcementGeneration != generation) yield break;
-            // Queue with Tolk (don't interrupt any subtitle TTS that may be speaking)
-            ScreenReaderManager.SpeakDirect(text, false);
         }
 
         private string BuildOptionAnnouncement(ConversationOption opt)
@@ -669,9 +594,10 @@ namespace Wasteland2AccessibilityMod.States
                 hud.OnTopicPressed(opt.ButtonObject);
             }
 
+            ConversationReader.DropAnswer();
+
             // Reset state for next set of options
             selectedIndex = 0;
-            lastKnownButtonCount = 0;
 
             ModLog.Debug($"[ConversationState] Selected: {opt.KeywordLabel}");
         }

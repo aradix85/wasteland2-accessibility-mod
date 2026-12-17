@@ -10,7 +10,7 @@ namespace Wasteland2AccessibilityMod.Core
     /// <summary>
     /// Reads the lines of a conversation in the order they come, a voiced one after its voice. The game
     /// often shows two or three lines a frame apart behind one key press, so they wait for each other:
-    /// the newest alone would lose the others.
+    /// the newest alone would lose the others. The first answer one can give comes after all of them.
     /// </summary>
     public static class ConversationReader
     {
@@ -32,6 +32,7 @@ namespace Wasteland2AccessibilityMod.Core
         }
 
         private static readonly Queue<Line> Waiting = new Queue<Line>();
+        private static string answer;
         private static bool reading;
         private static int cancelled;
         private static string lastText;
@@ -59,6 +60,19 @@ namespace Wasteland2AccessibilityMod.Core
             if (!reading) MelonCoroutines.Start(Read());
         }
 
+        /// <summary>The answer that is chosen at first, to say once everything before it has been said.</summary>
+        public static void SayAnswer(string text)
+        {
+            answer = text;
+            if (!reading) MelonCoroutines.Start(Read());
+        }
+
+        /// <summary>The player has already chosen.</summary>
+        public static void DropAnswer()
+        {
+            answer = null;
+        }
+
         /// <summary>The player went on: what was still waiting is no longer said.</summary>
         public static void Cancel()
         {
@@ -76,24 +90,30 @@ namespace Wasteland2AccessibilityMod.Core
             reading = true;
             try
             {
-                while (Waiting.Count > 0)
+                while (Waiting.Count > 0 || answer != null)
                 {
-                    Line line = Waiting.Dequeue();
+                    Line line = Waiting.Count > 0 ? Waiting.Dequeue() : null;
                     int before = cancelled;
-                    if (line.AfterVoice)
+                    if (line == null || line.AfterVoice)
                     {
                         float waited = 0f;
                         float silent = 0f;
-                        while (waited < LongestWaitSeconds && before == cancelled && VoiceIsNear() &&
-                               silent < VoiceStartSeconds)
+                        while (waited < LongestWaitSeconds && before == cancelled && silent < VoiceStartSeconds &&
+                               (VoiceIsNear() || (line == null && VoiceoverHelper.HasTextToCome())))
                         {
                             yield return new WaitForSeconds(SecondsBetweenLooks);
                             waited += SecondsBetweenLooks;
                             silent = VoiceoverHelper.IsVoiceoverPlaying() ? 0f : silent + SecondsBetweenLooks;
                         }
-                        if (before == cancelled) yield return new WaitForSeconds(PauseAfterVoiceSeconds);
+                        if (line != null && before == cancelled) yield return new WaitForSeconds(PauseAfterVoiceSeconds);
                     }
-                    if (before == cancelled) Say(line);
+
+                    if (line != null && before == cancelled) Say(line);
+                    if (line == null && Waiting.Count == 0 && answer != null)
+                    {
+                        ScreenReaderManager.SpeakDirect(answer, false);
+                        answer = null;
+                    }
                 }
             }
             finally
